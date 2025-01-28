@@ -10,6 +10,7 @@ This project is being developed for the University of Arizona's Department of Sy
 - Alek Sepulveda
 - Emil Fischer
 - Jacob Mooney
+- Eric Stewart
 
 ## Project Description
 
