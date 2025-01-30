@@ -12,6 +12,7 @@ This project is being developed for the University of Arizona's Department of Sy
 - Jacob Mooney
 - Eric Stewart
 - Kyle Letsinger
+- Connor Johnson
   
 ## Project Description
 
