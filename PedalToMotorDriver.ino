@@ -41,10 +41,19 @@ void loop()
 {
   
   int pedalVal = analogRead(A0);  //173-858
-  int S1_sig = (int)((pedalVal / 8) + 69); //90-176
 
-  ST1.write(S1_sig);
-  
+  if(pedalVal < 200){ //Deadzone for consistency
+    S1_sig = (90);  //Power Off
+  } else if (pedalVal < 420){
+    S1_sig = (120); //Low Power
+  } else if (pedalVal < 640){
+    S1_sig = (150); //Mid Power
+  } else if (pedalVal < 860){
+    S1_sig = (180); //High Power
+  } else if (pedalVal > 860){ //if there is a noticable shift in what is read from the pedal then take another look at it to not mess with the speed in the long run
+    S1_sig = (90);  //Power Off
+  }
 
+  ST1.write(S1_sig);  //M1A and M1B Motor
 
 }
