@@ -42,18 +42,30 @@ void loop()
   
   int pedalVal = analogRead(A0);  //173-858
 
-  if(pedalVal < 200){ //Deadzone for consistency
-    S1_sig = (90);  //Power Off
-  } else if (pedalVal < 420){
-    S1_sig = (120); //Low Power
-  } else if (pedalVal < 640){
-    S1_sig = (150); //Mid Power
-  } else if (pedalVal < 860){
-    S1_sig = (180); //High Power
-  } else if (pedalVal > 860){ //if there is a noticable shift in what is read from the pedal then take another look at it to not mess with the speed in the long run
-    S1_sig = (90);  //Power Off
-  }
+  int S1_sig;
 
+  if(pedalVal < 375 ){ //Deadzone for consistency
+    S1_sig = 90;  //Power Off
+  } else if (pedalVal < 515){
+    S1_sig = 120; //Low Power
+  } else if (pedalVal < 654){
+    S1_sig = 150; //Mid Power
+  } else if (pedalVal < 890){
+    S1_sig = 180; //High Power
+  } else if (pedalVal > 890){ //if there is a noticable shift in what is read from the pedal then take another look at it to not mess with the speed in the long run
+    S1_sig = 90;  //Power Off
+  }
+  Serial.println(S1_sig);
+  //
+  // stages
+  // off - 30% - <= 375
+  // low - 20 % - (376 - 515)
+  // medium - 20 % - (516 - 654)
+  // high - 30% - (655 - 863) + headroom 
+  // off
+
+  // range 163 - 863 + (27 headroom)
+  //actual ranges should be 167 - 863, but I added headroom
   ST1.write(S1_sig);  //M1A and M1B Motor
 
 }
