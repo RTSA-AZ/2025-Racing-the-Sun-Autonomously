@@ -28,7 +28,7 @@ Servo ST1, ST2; // We'll name the Sabertooth servo channel objects ST1 and ST2.
 //Arduino Pin A0 -> Green wire Pedal
 //Arduino Pin 5V -> Red wire Pedal
 //Arduino Pin GND -> Black wire Pedal
-//LOWEST : 173, HIGHEST : 858
+//LOWEST : 173, HIGHEST : 858  <-- ORIGINALLY BUT MAY CHANGE OVER TIME, KEEP AN EYE OUT
 
 void setup()
 {
