@@ -47,11 +47,11 @@ void loop()
   if(pedalVal < 375 ){ //Deadzone for consistency
     S1_sig = 90;  //Power Off
   } else if (pedalVal < 515){
-    S1_sig = 120; //Low Power
+    S1_sig = 110; //Low Power
   } else if (pedalVal < 654){
-    S1_sig = 150; //Mid Power
+    S1_sig = 130; //Mid Power
   } else if (pedalVal < 890){
-    S1_sig = 180; //High Power
+    S1_sig = 150; //High Power      NOTE: We probably do not want the motor to run at full power continuously as it could damage the motor. We should try to keep S1_sig below 180.
   } else if (pedalVal > 890){ //if there is a noticable shift in what is read from the pedal then take another look at it to not mess with the speed in the long run
     S1_sig = 90;  //Power Off
   }
