@@ -11,6 +11,7 @@ Servo ST1, ST2;
 
 int currentDrive = 90;           //90-180
 int desiredDrive = 90;           //90-180
+bool shutDownDrive = false;
 
 void setup() {
   Serial.begin(9600);
@@ -18,6 +19,7 @@ void setup() {
   ST2.attach(10, 1000, 2000); //MOTOR 2
 }
 
+//CHECKING STAGES
 int checkDesiredDrive(int PEDAL_VAL){
   int DESIRED_DRIVE;
 
@@ -32,6 +34,26 @@ int checkDesiredDrive(int PEDAL_VAL){
   }
 
   return DESIRED_DRIVE;
+}
+
+//EMERGENCY SHUTDOWN
+bool emergencyDriveDown(int CURRDRIVE){
+  int N = abs(CURRDRIVE - 90);
+  bool SHUTDOWNDRIVE = true;
+
+  for(int i = 0; i < N; i++){
+    if(CURRDRIVE > 90){
+        CURRDRIVE--;
+      } else if(CURRDRIVE < 90){
+        CURRDRIVE++;
+      } else {
+        CURRDRIVE = 90;
+      }
+    ST1.write(CURRDRIVE);
+    delay(100);
+  }
+
+  return SHUTDOWNDRIVE;
 }
 
 void loop() {
@@ -50,7 +72,7 @@ void loop() {
     } else if (currentDrive == desiredDrive){
       //Do Nothing
     } else {
-      currentDrive = 90;
+      shutDownDrive = emergencyDriveDown(currentDrive);
     }
   } else {
     ///IF WE HAVE A FLY WHEEL SCRAP THE REST
@@ -58,10 +80,15 @@ void loop() {
     if(currentDrive > 90){
       currentDrive = currentDrive - 2;
     } else if(currentDrive < 90){
-      currentDrive = currentDrive + 2;
+      currentDrive = currentDrive - 2;
     } else {
       currentDrive = 90;
     }
+  }
+
+  //IF EMERGENCY SHUTDOWN OCCURRED
+  if(shutDownDrive == true){
+    currentDrive = 90;
   }
 
   //APPLY TO MOTOR
