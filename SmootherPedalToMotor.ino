@@ -64,26 +64,14 @@ void loop() {
   desiredDrive = checkDesiredDrive(pedalVal);
 
   //RAMP UP OR DOWN
-  if(desiredDrive != 90){
-    if(currentDrive < desiredDrive){
+  if(currentDrive < desiredDrive){
       currentDrive++;
-    } else if (currentDrive > desiredDrive){
+  } else if (currentDrive > desiredDrive){
       currentDrive--;
-    } else if (currentDrive == desiredDrive){
+  } else if (currentDrive == desiredDrive){
       //Do Nothing
-    } else {
-      shutDownDrive = emergencyDriveDown(currentDrive);
-    }
   } else {
-    ///IF WE HAVE A FLY WHEEL SCRAP THE REST
-    ///currentDrive = 90;
-    if(currentDrive > 90){
-      currentDrive = currentDrive - 2;
-    } else if(currentDrive < 90){
-      currentDrive = currentDrive - 2;
-    } else {
-      currentDrive = 90;
-    }
+      shutDownDrive = emergencyDriveDown(currentDrive);
   }
 
   //IF EMERGENCY SHUTDOWN OCCURRED
