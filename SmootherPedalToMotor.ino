@@ -25,10 +25,10 @@ int checkDesiredDrive(int PEDAL_VAL){
 
   if(PEDAL_VAL < 376){
     DESIRED_DRIVE = 90;       //off
-  }else if(PEDAL_VAL < 618){
-    DESIRED_DRIVE = 130;      //mid
+  }else if(PEDAL_VAL < 700){
+    DESIRED_DRIVE = 110;      //mid
   }else if(PEDAL_VAL < 900){
-    DESIRED_DRIVE = 150;      //high
+    DESIRED_DRIVE = 130;      //high
   }else{
     DESIRED_DRIVE = 90;       //off
   }
@@ -74,6 +74,9 @@ void loop() {
       shutDownDrive = emergencyDriveDown(currentDrive);
   }
 
+  if((currentDrive > 130) || (currentDrive < 90)){
+    shutDownDrive = emergencyDriveDown(currentDrive);
+  }
   //IF EMERGENCY SHUTDOWN OCCURRED
   if(shutDownDrive == true){
     currentDrive = 90;
