@@ -24,9 +24,9 @@ pip install opencv-python opencv-contrib-python numpy gdown
 ### Single files
 ```bash
 # Lap 1
-gdown <LAP1_FILE_ID> -O Lap1.mp4
+gdown 1wbgE3VadTs6OfPvtoB0ii3fFbGPjM8-k -O Lap1.mp4
 # SpeedTest 1
-gdown <SPEEDTEST1_FILE_ID> -O SpeedTest1.mp4
+gdown 1CRGjhmZv2MxJ7bPHZYZtwY34wUp834VL -O SpeedTest1.mp4
 ```
 ### Whole folder (folder ID `1ehWaRlEMvVSvvzA1nFHC-sQtFQ2FD3U4`)
 ```bash
