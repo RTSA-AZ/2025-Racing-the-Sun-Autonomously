@@ -8,6 +8,7 @@ This project is being developed for the University of Arizona's Department of Sy
 ## Team
 
 - Alek Sepulveda
+- Koby Butler
 - Emil Fischer
 - Jacob Mooney
 - Eric Stewart
