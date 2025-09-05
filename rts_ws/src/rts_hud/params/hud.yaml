@@ -1,0 +1,7 @@
+overlay_node:
+  ros__parameters:
+    pano_topic: "/camera/pano"
+    centerline_topic: "/cv/centerline"
+    gps_topic: "/gps_path"
+    out_topic: "/hud/image"
+

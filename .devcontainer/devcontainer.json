@@ -1,0 +1,21 @@
+{
+  "name": "RTS ROS2 Humble",
+  "build": { "dockerfile": "Dockerfile" },
+  "workspaceFolder": "/workspaces/Racing-the-Sun-Autonomously",
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {},
+    "ghcr.io/devcontainers/features/git:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-iot.vscode-ros",
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ]
+    }
+  },
+  "runArgs": ["--device=/dev/video0","--device=/dev/video1","--device=/dev/video2"],
+  "postCreateCommand": "bash .devcontainer/postCreate.sh"
+}
+
