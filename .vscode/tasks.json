@@ -4,7 +4,7 @@
     {
       "label": "colcon build",
       "type": "shell",
-      "command": "cd rts_ws && colcon build",
+      "command": "mkdir -p rts_ws/src && cd rts_ws && colcon build --merge-install --symlink-install",
       "group": "build",
       "problemMatcher": []
     },
@@ -12,9 +12,34 @@
       "label": "launch (USB cameras)",
       "type": "shell",
       "command": "bash -lc 'source /opt/ros/humble/setup.bash && source rts_ws/install/setup.bash && ros2 launch rts_bringup video_path_usb.launch.py'",
-      "options": { "cwd": "${workspaceFolder}" },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "dependsOn": "colcon build",
       "problemMatcher": []
+    },
+    {
+      "label": "launch (simulated)",
+      "type": "shell",
+      "command": "bash -lc 'source /opt/ros/humble/setup.bash && source rts_ws/install/setup.bash && ros2 launch rts_bringup video_path_sim.launch.py'",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "dependsOn": "colcon build",
+      "problemMatcher": []
+    },
+    {
+      "label": "view (HUD image)",
+      "type": "shell",
+      "command": "bash -lc 'source /opt/ros/humble/setup.bash && source rts_ws/install/setup.bash || true && ros2 run rqt_image_view rqt_image_view --ros-args -r image:=/hud/image'",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
     }
   ]
 }

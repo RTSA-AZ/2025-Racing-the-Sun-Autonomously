@@ -1,0 +1,14 @@
+# ROS 2 / colcon
+rts_ws/build/
+rts_ws/install/
+rts_ws/log/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Editors/OS cruft
+.vscode/
+.DS_Store
+Thumbs.db
