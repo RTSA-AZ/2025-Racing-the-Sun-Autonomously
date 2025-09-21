@@ -61,7 +61,7 @@ void setup() {
 
   checkThrottle();  //Safety on startup
 
-  delay(1000);
+  delay(100);
 }
 
 void loop() {
@@ -100,6 +100,7 @@ void checkThrottle(){
 
 void checkSignal(unsigned long THROTTLE){
   if(THROTTLE < noSigCeil){
+    Serial.print("SIGNAL "); Serial.println(THROTTLE);
     isNoSignal = true;
     checkTimeout();
   }else{
@@ -110,7 +111,6 @@ void checkSignal(unsigned long THROTTLE){
 
 
 void checkTimeout(){
-  Serial.println("chek");
   if(currentTime - previousHit > timeoutDurationMs){
     ERROR = "RC TIMED OUT";
     stopDrivingMotor();
@@ -119,7 +119,8 @@ void checkTimeout(){
 
 
 void checkEStop(unsigned long ESTOP, unsigned long THROTTLE){
-  if((ESTOP > 1500) || (ESTOP == 0) || (THROTTLE == 0)){
+  if((ESTOP > 1500) || (ESTOP == 0) || (THROTTLE < 10)){
+    Serial.print("ESTOP "); Serial.println(THROTTLE);
     ERROR = "checkEStop";
     isShutdown = true;
     stopDrivingMotor();
