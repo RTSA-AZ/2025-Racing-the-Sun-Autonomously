@@ -31,7 +31,7 @@ int desiredDrive = 90;
 
 //THROTTLE RANGES
 const int noSigCeil = 1050;
-const int noDriveCeil = 1200;
+const int noDriveCeil = 1275;
 const int lowDriveCeil = 1400;
 const int midDriveCeil = 1700;
 const int highDriveCeil = 1920; //extra slack
@@ -53,11 +53,15 @@ int timeoutDurationMs = 3000;
 
 void setup() {
   Serial.begin(9600);
-  pinMode(2, INPUT); //Throttle (NO THROTTLE : 1100-1110, HIGH THROTTLE : 1865-1886)
+  pinMode(2, INPUT_PULLUP); //Throttle (NO THROTTLE : 1100-1110, HIGH THROTTLE : 1865-1886)
   //pinMode(3, INPUT); //Steering (LEFT MOST : 1890, AT REST : 1495 - 1501, RIGHT MOST : 1099)
-  pinMode(4, INPUT); //EStop  (Down : 1886-1892, Up : 1094) //BEFORE RC IS ON = 0 //PHYSICALLY DISCONNECTED ~ 10000 //RECONNECTED = NORMAL
+  pinMode(4, INPUT_PULLUP); //EStop  (Down : 1886-1892, Up : 1094) //BEFORE RC IS ON = 0 //PHYSICALLY DISCONNECTED ~ 10000 //RECONNECTED = NORMAL
   ST1.attach( 9, 1000, 2000); //MOTOR 1
   ST2.attach(10, 1000, 2000); //MOTOR 2
+
+  checkThrottle();  //Safety on startup
+
+  delay(1000);
 }
 
 void loop() {
@@ -67,25 +71,16 @@ void loop() {
   int desiredDrive = checkDesiredDrive(throttle, currentDrive);
   currentTime = millis();
 
-  checkSignal(throttle);
   checkEStop(eStop, throttle);
+  checkSignal(throttle);
   driveMotor(currentDrive, desiredDrive, isShutdown);
 
   //APPLY TO MOTOR
   ST1.write(currentDrive);
   //PRINT FOR DEBUGGING
-  if(!isShutdown){
     Serial.print("THROTTLE : "); Serial.print(throttle);
     Serial.print(", CURRENT SPEED : "); Serial.print(currentDrive);
     Serial.print(", DESIRED SPEED : "); Serial.println(desiredDrive);
-  }else{
-    Serial.println(ERROR);
-    Serial.print("THROTTLE : "); Serial.print(throttle);
-    Serial.print(", ESTOP : "); Serial.println(eStop);
-    Serial.print("CURRENT SPEED : "); Serial.print(currentDrive);
-    Serial.print(", DESIRED SPEED : "); Serial.println(desiredDrive);
-    delay(3000);
-  }
 
   delay(startingDelay);
 
@@ -93,6 +88,15 @@ void loop() {
 
 
 ////////////////// UDFs /////////////////////////
+void checkThrottle(){
+    unsigned long THROTTLE = pulseIn(2, HIGH);
+  while(THROTTLE > noDriveCeil){
+    Serial.println("WARNING, THROTTLE HIGH");
+    Serial.println(THROTTLE);
+    delay(1000);
+    THROTTLE = pulseIn(2, HIGH);
+  }
+}
 
 void checkSignal(unsigned long THROTTLE){
   if(THROTTLE < noSigCeil){
@@ -106,8 +110,7 @@ void checkSignal(unsigned long THROTTLE){
 
 
 void checkTimeout(){
-  Serial.println(currentTime);
-  Serial.println(previousHit);
+  Serial.println("chek");
   if(currentTime - previousHit > timeoutDurationMs){
     ERROR = "RC TIMED OUT";
     stopDrivingMotor();
@@ -119,6 +122,7 @@ void checkEStop(unsigned long ESTOP, unsigned long THROTTLE){
   if((ESTOP > 1500) || (ESTOP == 0) || (THROTTLE == 0)){
     ERROR = "checkEStop";
     isShutdown = true;
+    stopDrivingMotor();
   } else {
     isShutdown = false;
   }
