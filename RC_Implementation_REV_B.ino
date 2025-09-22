@@ -134,6 +134,7 @@ void checkEStop(unsigned long ESTOP, unsigned long THROTTLE){
 void stopDrivingMotor(){
   while(currentDrive > 90){
     currentDrive--;
+    ST1.write(currentDrive);
     Serial.println(currentDrive);
     delay(stoppingDelay);
   }
@@ -193,6 +194,7 @@ void lockedLoop(){
 
   while(true){
     Serial.println(ERROR);
+    Serial.println(currentDrive);
     delay(5000);
   }
 
