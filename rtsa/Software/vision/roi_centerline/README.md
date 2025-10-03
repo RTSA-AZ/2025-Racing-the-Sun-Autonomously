@@ -1,20 +1,36 @@
-ROI + Centerline Extraction
+# ROI Tuner GUI Controls
 
-Purpose: Mask ROI, run Canny edges, compute per-row centerline midpoints.
+This GUI is used for interactively tuning road/lane detection. Below are the descriptions of each trackbar (slider):
 
-Run (synthetic video example):
-- Ensure venv deps (see tools/build_drive_drops.ps1) or install opencv-python and numpy.
-- Generate test video: run gen_synth.py
-- Example command:
-  python roi_centerline.py --video synth_lane.mp4 --out ./sample_outputs --roi "0.05w,0.55h; 0.95w,0.55h; 1.0w,1.0h; 0.0w,1.0h" --track_width_ft 36 --sample_every 10 --limit_frames 180
+### ROI (yellow polygon defining the search area)
 
-Inputs:
-- --video: path to mp4
-- --roi: polygon string x,y; x,y; ... Units allowed: pixels (e.g., 120,300) or percentages (e.g., 0.1w,0.7h or 10%,70%).
+- **TL_x% / TL_y%** – top-left corner of ROI polygon (percent of frame width/height).
+- **TR_x% / TR_y%** – top-right corner of ROI polygon.
+- **BR_x% / BR_y%** – bottom-right corner.
+- **BL_x% / BL_y%** – bottom-left corner.  
+  → The ROI constrains detection to a trapezoid covering the visible road.
 
-Outputs:
-- sample_outputs/frame_*.jpg (annotated)
-- sample_outputs/centerline.csv (frame,x_px,y_px)
+### Edge detection
 
-Notes:
-- track_width_ft sets a simple pixel-to-feet scale near bottom of the frame.
+- **method (0=c,1=s)** – edge detection method. `0=Canny` (recommended), `1=Sobel`.
+- **canny_low / canny_high** – thresholds for Canny edge detection. Lower = more edges (noisier); higher = fewer edges (cleaner).
+- **blur_idx(0..N)** – how much Gaussian blur to apply before edge detection. Larger = smoother edges but may lose fine details.
+- **dilate_iters** – how many times to dilate (thicken) detected edges. Useful to connect broken edges.
+
+### Raw lane extraction
+
+- **raw_y_step** – vertical spacing between sampled rows. Smaller = denser sampling but slower.
+- **raw_min_gap** – minimum pixel gap between left and right lane boundaries for that row to count as valid.
+- **arrow_hop** – spacing between direction arrows drawn along the centerline.
+
+### Seeded road mask
+
+- **use_seed_mask (0/1)** – whether to enable bottom-centered flood-fill mask. When ON, only road interior edges are kept.
+- **mask_close** – morphological “close” iterations to seal gaps in the inverse edge map before flood fill.
+- **mask_expand** – dilates the filled mask outward so that boundary edges are included.
+- **seed_y_off** – how far above the bottom of the frame to place the flood-fill seed point.
+
+### Centerline smoothing
+
+- **center_med_win** – median filter window size for x-values along the centerline. Larger = smoother but less responsive.
+- **center_jump_px** – maximum allowed pixel jump between adjacent rows of the centerline. Filters out spikes/outliers.
