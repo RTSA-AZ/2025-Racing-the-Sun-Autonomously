@@ -1113,7 +1113,7 @@ void setup() {
 }
 
 void loop() {
-    if (estop = 1){
+    if (estop == 1){
         selectedMode = NONE;
         lv_timer_handler(); 
         delay(100);    
@@ -1141,10 +1141,10 @@ void loop() {
         // updateAutonomousRunningLaps();
         selectedMode = MODE_AUTONOMOUS; 
         }else if (currentScreen == AUTONOMOUS_CALIBRATION) {
-            updateAutonomousCalibration();
+            //updateAutonomousCalibration();
         }
 
-        updateDigitalOutputs();
+        //updateDigitalOutputs();
         lv_timer_handler(); 
         delay(20);          
     }
