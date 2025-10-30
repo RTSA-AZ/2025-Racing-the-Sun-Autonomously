@@ -1,4 +1,0 @@
-# Optional Python deps for development; ROS packages provide most dependencies.
-numpy
-matplotlib
-PyYAML
