@@ -1,0 +1,12 @@
+<package format="3">
+  <name>rtsa_camera_publisher</name>
+  <version>0.0.1</version>
+  <description>RTSA Camera Node</description>
+  <maintainer email="rtsa@ua.edu">RTSA</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>std_msgs</depend>
+</package>
