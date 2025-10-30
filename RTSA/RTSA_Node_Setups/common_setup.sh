@@ -9,7 +9,7 @@ echo "[RTSA] Updating base system..."
 sudo apt update -y && sudo apt upgrade -y
 sudo apt install -y curl gnupg lsb-release git build-essential net-tools chrony rsync python3-colcon-common-extensions python3-rosdep python3-vcstool
 
-# Detect if running on Ubuntu or Debian (Raspberry Pi OS)
+# Detect OS
 OS_ID=$(grep '^ID=' /etc/os-release | cut -d'=' -f2 | tr -d '"')
 OS_VERSION=$(grep '^VERSION_CODENAME=' /etc/os-release | cut -d'=' -f2 | tr -d '"')
 
@@ -18,8 +18,8 @@ echo "[RTSA] Detected OS: ${OS_ID} (${OS_VERSION})"
 # ---- ROS 2 Installation / Setup ----
 if [ -d "$HOME/ros2_humble/install" ]; then
     echo "[RTSA] Found existing local ROS 2 Humble build at ~/ros2_humble."
-    echo "[RTSA] Using pre-built ROS 2 installation."
     source ~/ros2_humble/install/setup.bash
+
 elif [[ "$OS_ID" == "ubuntu" && "$OS_VERSION" == "jammy" ]]; then
     echo "[RTSA] Installing ROS 2 Humble via apt (Ubuntu 22.04 detected)..."
     sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
@@ -28,9 +28,35 @@ elif [[ "$OS_ID" == "ubuntu" && "$OS_VERSION" == "jammy" ]]; then
     sudo apt update
     sudo apt install -y ros-${ROS_DISTRO}-desktop
     source /opt/ros/${ROS_DISTRO}/setup.bash
+
+elif [[ "$OS_ID" == "debian" ]]; then
+    echo "[RTSA] Debian detected – checking for local ROS 2 source build..."
+    if [ ! -d "$HOME/ros2_humble/install" ]; then
+        echo "[RTSA] No local ROS 2 found – building ROS 2 Humble from source (this will take ~2 hours)..."
+        sudo apt install -y build-essential cmake git python3-colcon-common-extensions \
+            python3-rosdep python3-vcstool python3-pip libasio-dev libtinyxml2-dev \
+            libeigen3-dev libyaml-cpp-dev wget
+
+        mkdir -p ~/ros2_humble/src
+        cd ~/ros2_humble
+        wget https://raw.githubusercontent.com/ros2/ros2/humble/ros2.repos -O ros2.repos
+        vcs import src < ros2.repos
+
+        echo "[RTSA] Initializing rosdep..."
+        sudo rosdep init || true
+        rosdep update
+        rosdep install --from-paths src --ignore-src -y
+
+        echo "[RTSA] Starting ROS 2 build, this will take 1–2 hours..."
+        colcon build --symlink-install --parallel-workers $(nproc) | tee ~/ros2_build.log
+        echo "[RTSA] ROS 2 build complete."
+    else
+        echo "[RTSA] Existing ROS 2 source build detected – skipping rebuild."
+    fi
+    source ~/ros2_humble/install/setup.bash
+
 else
-    echo "[RTSA] No local ROS 2 build found, and apt-based install not supported for this OS."
-    echo "[RTSA] Please build ROS 2 Humble manually on this Pi (see setup guide Option 2)."
+    echo "[RTSA] Unsupported OS detected. Please build ROS 2 Humble manually."
     exit 1
 fi
 
