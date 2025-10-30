@@ -6,6 +6,17 @@ export PYTHONWARNINGS="ignore"
 ROS_DISTRO="humble"
 DOMAIN_ID="42"
 
+# --- Safe sourcing function (prevents unbound variable errors) ---
+safe_source() {
+  local target="$1"
+  if [ -f "$target" ]; then
+    set +u        # disable nounset temporarily
+    # shellcheck source=/dev/null
+    source "$target"
+    set -u        # re-enable nounset
+  fi
+}
+
 echo "[RTSA] ====== Starting RTSA Common Setup ======"
 
 # ---- 0. Verify Internet Connectivity ----
@@ -21,7 +32,7 @@ sudo apt install -y curl gnupg lsb-release git build-essential net-tools chrony 
   python3-colcon-common-extensions python3-rosdep python3-vcstool python3-pip \
   libasio-dev libtinyxml2-dev libeigen3-dev libyaml-cpp-dev wget
 
-# Create swap if needed (safety for Pi 5 builds)
+# Create swap if needed (for Pi 5 builds)
 if [ "$(free -m | awk '/Swap:/ {print $2}')" -lt 2000 ]; then
   echo "[RTSA] Enabling temporary 2 GB swap for build safety..."
   sudo fallocate -l 2G /swapfile || true
@@ -65,16 +76,9 @@ else
   echo "[RTSA] Found existing ROS 2 build at ~/ros2_humble."
 fi
 
-# ---- 3. Source ROS Environment (COLCON_TRACE fix) ----
-if [ -f ~/ros2_humble/install/setup.bash ]; then
-  echo "[RTSA] Sourcing ROS 2 environment safely..."
-  set +u
-  source ~/ros2_humble/install/setup.bash
-  set -u
-else
-  echo "[RTSA] ❌ Missing ROS 2 install folder — build may have failed."
-  exit 1
-fi
+# ---- 3. Source ROS Environment safely ----
+echo "[RTSA] Sourcing ROS 2 environment safely..."
+safe_source ~/ros2_humble/install/setup.bash
 
 # ---- 4. Detect & Rebuild Partial Build (ros2cli missing) ----
 if [ ! -d ~/ros2_humble/install/ros2cli ]; then
@@ -82,9 +86,7 @@ if [ ! -d ~/ros2_humble/install/ros2cli ]; then
   cd ~/ros2_humble
   colcon build --symlink-install --parallel-workers $(nproc) --continue-on-error \
     --packages-skip iceoryx_hoofs foonathan_memory_vendor pybind11_vendor uncrustify_vendor fastrtps rviz_ogre_vendor || true
-  set +u
-  source ~/ros2_humble/install/setup.bash
-  set -u
+  safe_source ~/ros2_humble/install/setup.bash
 fi
 
 # ---- 5. RTSA Workspace Setup ----
@@ -99,10 +101,7 @@ else
   echo "[RTSA] ⚠️ Project repo not found, skipping copy."
 fi
 
-set +u
-source ~/ros2_humble/install/setup.bash
-set -u
-
+safe_source ~/ros2_humble/install/setup.bash
 echo "[RTSA] Building RTSA workspace..."
 rosdep install -i --from-path src -y || true
 colcon build --symlink-install --continue-on-error || true
@@ -220,7 +219,7 @@ if command -v ros2 >/dev/null 2>&1; then
     echo "[RTSA] ⚠️ Talker did not publish. Check $LOGFILE"
   fi
 else
-  echo "[RTSA] ❌ ROS 2 CLI missing — something went wrong with build."
+  echo "[RTSA] ❌ ROS 2 CLI missing — build may have failed."
   exit 1
 fi
 
