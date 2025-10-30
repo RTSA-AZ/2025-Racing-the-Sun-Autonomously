@@ -1,0 +1,70 @@
+RTSA Raspberry Pi Cluster — Role-Based Setup (ROS 2 Humble, Domain ID 42)
+================================================================================
+
+Nodes & Roles (hostnames pre-set during imaging)
+------------------------------------------------
+- Manager         : rpi5-node1 (192.168.137.2) — Camera 1 publisher
+- Image Processing: rpi5-node2 (192.168.137.3) — Cam2 + Stitcher + Centerline + Arduino bridge
+- Database        : rpi5-node3 (192.168.137.4) — Cam3 + /drive_cmd logger
+
+Arduino Control (Master)
+------------------------
+- UDP 5006: 'rtsa_start' → each Pi launches its role
+- UDP 5006: 'rtsa_stop'  → each Pi stops its role
+- UDP 5005: 'rtsa_shutdown' → safe poweroff
+
+Quick Start
+-----------
+1) Copy ZIP to each Pi and unpack:
+   unzip RTSA_Node_Setups_Final.zip -d ~
+
+2) On each Pi, run ONE role script (they call common_setup.sh automatically):
+   - Manager         : ~/RTSA_Node_Setups/manager_setup.sh
+   - Image Processing: ~/RTSA_Node_Setups/image_processing_setup.sh
+   - Database        : ~/RTSA_Node_Setups/database_setup.sh
+
+3) Reboot all Pis:
+   sudo reboot
+
+4) From Arduino, broadcast:
+   - Start:    'rtsa_start'  to UDP 5006 (broadcast or per-IP)
+   - Stop:     'rtsa_stop'   to UDP 5006
+   - Shutdown: 'rtsa_shutdown' to UDP 5005
+
+What the Scripts Do
+-------------------
+- Install ROS 2 Humble, Picamera2, OpenCV, CV Bridge
+- Configure ROS_DOMAIN_ID=42
+- Clone your repo branch: rtsa_cluster
+  https://github.com/aleksepulveda/Racing-the-Sun-Autonomously.git
+- Build workspace in ~/rts_ws
+- Install and enable services at boot:
+  * rtsa-run-listener (port 5006)
+  * rtsa-shutdown-listener (port 5005)
+- Create per-role launch scripts and register them with run-listener via /etc/rtsa/launch_script
+
+Topics
+------
+- Cameras (RAW): /cam1/image, /cam2/image, /cam3/image
+- Pano         : /camera/pano
+- Centerline   : /cv/centerline
+- Drive cmd    : /drive_cmd
+
+Verification
+------------
+- ros2 topic list
+- ros2 run image_view image_view --ros-args -r image:=/cam1/image
+- ros2 run image_view image_view --ros-args -r image:=/camera/pano
+- ros2 topic echo /drive_cmd
+
+Troubleshooting
+---------------
+- sudo systemctl status rtsa-run-listener rtsa-shutdown-listener
+- journalctl -u rtsa-run-listener -f
+- v4l2-ctl --list-devices
+
+Notes
+-----
+- Arduino bridge sends /drive_cmd as UDP strings to 192.168.137.10:6000.
+- Database node logs /drive_cmd to ~/rts_ws/var/drive_cmd.log (placeholder).
+
