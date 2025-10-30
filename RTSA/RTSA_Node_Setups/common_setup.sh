@@ -5,29 +5,47 @@ ROS_DISTRO="humble"
 WORKSPACE="~/rts_ws"
 DOMAIN_ID="42"
 
-echo "[RTSA] Installing ROS 2 Humble and dependencies..."
+echo "[RTSA] Updating base system..."
 sudo apt update -y && sudo apt upgrade -y
-sudo apt install -y curl gnupg lsb-release git build-essential net-tools chrony rsync
+sudo apt install -y curl gnupg lsb-release git build-essential net-tools chrony rsync python3-colcon-common-extensions python3-rosdep python3-vcstool
 
+# Detect if running on Ubuntu or Debian (Raspberry Pi OS)
+OS_ID=$(grep '^ID=' /etc/os-release | cut -d'=' -f2 | tr -d '"')
+OS_VERSION=$(grep '^VERSION_CODENAME=' /etc/os-release | cut -d'=' -f2 | tr -d '"')
 
-sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/ros2.list >/dev/null
+echo "[RTSA] Detected OS: ${OS_ID} (${OS_VERSION})"
 
-sudo apt update
-sudo apt install -y ros-${ROS_DISTRO}-desktop python3-colcon-common-extensions python3-rosdep python3-vcstool
-sudo apt install -y python3-opencv python3-picamera2 ros-${ROS_DISTRO}-cv-bridge v4l-utils ffmpeg
+# ---- ROS 2 Installation / Setup ----
+if [ -d "$HOME/ros2_humble/install" ]; then
+    echo "[RTSA] Found existing local ROS 2 Humble build at ~/ros2_humble."
+    echo "[RTSA] Using pre-built ROS 2 installation."
+    source ~/ros2_humble/install/setup.bash
+elif [[ "$OS_ID" == "ubuntu" && "$OS_VERSION" == "jammy" ]]; then
+    echo "[RTSA] Installing ROS 2 Humble via apt (Ubuntu 22.04 detected)..."
+    sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main" | \
+        sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+    sudo apt update
+    sudo apt install -y ros-${ROS_DISTRO}-desktop
+    source /opt/ros/${ROS_DISTRO}/setup.bash
+else
+    echo "[RTSA] No local ROS 2 build found, and apt-based install not supported for this OS."
+    echo "[RTSA] Please build ROS 2 Humble manually on this Pi (see setup guide Option 2)."
+    exit 1
+fi
 
-sudo rosdep init || true
-rosdep update
-
-echo "[RTSA] Setting environment variables..."
+# ---- ROS Environment Configuration ----
 if ! grep -q "ROS_DOMAIN_ID" ~/.bashrc; then
 cat <<EOF >> ~/.bashrc
 
 # ==== RTSA ROS 2 Environment ====
-source /opt/ros/humble/setup.bash
 export ROS_DOMAIN_ID=${DOMAIN_ID}
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+if [ -f ~/ros2_humble/install/setup.bash ]; then
+  source ~/ros2_humble/install/setup.bash
+elif [ -f /opt/ros/${ROS_DISTRO}/setup.bash ]; then
+  source /opt/ros/${ROS_DISTRO}/setup.bash
+fi
 if [ -f ~/rts_ws/install/setup.bash ]; then
   source ~/rts_ws/install/setup.bash
 fi
@@ -35,16 +53,17 @@ fi
 EOF
 fi
 
-echo "[RTSA] Building existing workspace..."
-source /opt/ros/${ROS_DISTRO}/setup.bash
+# ---- Build workspace (if exists) ----
 mkdir -p ~/rts_ws
 cd ~/rts_ws
 rosdep install -i --from-path src -y || true
 colcon build --symlink-install || true
 
-echo "[RTSA] Installing UDP listeners..."
+# ---- Enable services and listeners ----
+echo "[RTSA] Enabling UDP listeners..."
 sudo mkdir -p /etc/rtsa
 
+# Shutdown listener
 cat <<'PYEOF' | sudo tee /usr/local/bin/rtsa_shutdown_listener.py >/dev/null
 #!/usr/bin/env python3
 import socket, os
@@ -54,13 +73,13 @@ sock.bind(("0.0.0.0", UDP_PORT))
 print("[Shutdown Listener] Active on UDP port", UDP_PORT)
 while True:
     msg, addr = sock.recvfrom(1024)
-    data = msg.decode().strip()
-    if data == "rtsa_shutdown":
+    if msg.decode().strip() == "rtsa_shutdown":
         print("[Shutdown] Command received, powering off...")
         os.system("sudo shutdown -h now")
 PYEOF
 sudo chmod +x /usr/local/bin/rtsa_shutdown_listener.py
 
+# Run listener
 cat <<'PYEOF' | sudo tee /usr/local/bin/rtsa_run_listener.py >/dev/null
 #!/usr/bin/env python3
 import socket, subprocess, os, signal, time
@@ -69,27 +88,27 @@ sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("0.0.0.0", UDP_PORT))
 print("[Run Listener] Active on UDP port", UDP_PORT)
 proc = None
-
 while True:
     msg, addr = sock.recvfrom(1024)
-    data = msg.decode().strip()
-    if data == "rtsa_start":
+    cmd = msg.decode().strip()
+    if cmd == "rtsa_start":
         if not proc or proc.poll() is not None:
             with open("/etc/rtsa/launch_script") as f:
-                launch = f.read().strip()
-            print("[Run] Starting", launch)
-            proc = subprocess.Popen(["/bin/bash", "-lc", f"exec {launch}"], preexec_fn=os.setsid)
-    elif data == "rtsa_stop":
+                path = f.read().strip()
+            print(f"[Run] Starting {path}")
+            proc = subprocess.Popen(["/bin/bash", "-lc", f"exec {path}"], preexec_fn=os.setsid)
+    elif cmd == "rtsa_stop":
         if proc and proc.poll() is None:
             print("[Run] Stopping process...")
             os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
             time.sleep(1)
             proc = None
     else:
-        print("[Run] Ignored:", data)
+        print(f"[Run] Ignored: {cmd}")
 PYEOF
 sudo chmod +x /usr/local/bin/rtsa_run_listener.py
 
+# Systemd service setup
 sudo tee /etc/systemd/system/rtsa-shutdown-listener.service >/dev/null <<'UNIT'
 [Unit]
 Description=RTSA UDP Shutdown Listener
@@ -116,6 +135,6 @@ UNIT
 
 sudo systemctl daemon-reload
 sudo systemctl enable rtsa-shutdown-listener rtsa-run-listener
-sudo systemctl start rtsa-shutdown-listener rtsa-run-listener
+sudo systemctl restart rtsa-shutdown-listener rtsa-run-listener
 
-echo "[RTSA] Common setup complete."
+echo "[RTSA] Common setup complete!"
