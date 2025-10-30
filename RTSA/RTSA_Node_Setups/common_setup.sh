@@ -14,19 +14,40 @@ echo "==============================="
 echo " RTSA Common Setup (ROS 2 Jazzy)"
 echo "==============================="
 
+# ---------------------------------------------------------------
+# 1. System packages and dependencies
+# ---------------------------------------------------------------
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl gnupg2 lsb-release build-essential git                     python3-pip python3-venv python3-colcon-common-extensions                     python3-rosdep python3-vcstool net-tools chrony rsync                     v4l-utils python3-opencv openssh-client ffmpeg
+sudo apt install -y curl gnupg2 lsb-release build-essential git \
+    python3-pip python3-venv python3-colcon-common-extensions \
+    python3-rosdep2 python3-vcstool net-tools chrony rsync \
+    v4l-utils python3-opencv openssh-client ffmpeg
 
+# ---------------------------------------------------------------
+# 2. Add ROS 2 Jazzy repository and GPG key
+# ---------------------------------------------------------------
 if [ ! -f /usr/share/keyrings/ros-archive-keyring.gpg ]; then
-  sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key     -o /usr/share/keyrings/ros-archive-keyring.gpg
+  sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
+    -o /usr/share/keyrings/ros-archive-keyring.gpg
 fi
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu noble main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] \
+http://packages.ros.org/ros2/ubuntu noble main" | \
+sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
 
 sudo apt update
-sudo apt install -y ros-${ROS_DISTRO}-ros-base
+sudo apt install -y ros-${ROS_DISTRO}-ros-base ros-${ROS_DISTRO}-rmw-cyclonedds-cpp
+
+# ---------------------------------------------------------------
+# 3. Initialize rosdep
+# ---------------------------------------------------------------
 sudo rosdep init || true
 rosdep update
+sudo rosdep fix-permissions
 
+# ---------------------------------------------------------------
+# 4. SSH key setup for GitHub (idempotent)
+# ---------------------------------------------------------------
 if [ ! -f ~/.ssh/id_ed25519 ]; then
   echo "[RTSA] Generating SSH key for GitHub..."
   ssh-keygen -t ed25519 -C "rtsa@$(hostname)" -N "" -f ~/.ssh/id_ed25519
@@ -39,6 +60,9 @@ fi
 eval "$(ssh-agent -s)"
 ssh-add ~/.ssh/id_ed25519
 
+# ---------------------------------------------------------------
+# 5. Persistent environment configuration
+# ---------------------------------------------------------------
 if ! grep -q "ROS_DOMAIN_ID" ~/.bashrc; then
 cat <<EOF >> ~/.bashrc
 
@@ -52,8 +76,12 @@ fi
 # ========================================
 EOF
 fi
+
 source /opt/ros/${ROS_DISTRO}/setup.bash
 
+# ---------------------------------------------------------------
+# 6. Workspace creation and build
+# ---------------------------------------------------------------
 mkdir -p ${WORKSPACE}/src
 cd ${WORKSPACE}
 if [ ! -d "${WORKSPACE}/src/Racing-the-Sun-Autonomously" ]; then
@@ -61,7 +89,11 @@ if [ ! -d "${WORKSPACE}/src/Racing-the-Sun-Autonomously" ]; then
 fi
 
 colcon build --symlink-install
+source ${WORKSPACE}/install/local_setup.bash
 
+# ---------------------------------------------------------------
+# 7. RTSA UDP Shutdown Listener
+# ---------------------------------------------------------------
 sudo tee /usr/local/bin/rtsa_shutdown_listener.py > /dev/null <<'PYEOF'
 #!/usr/bin/env python3
 import socket, os
@@ -90,6 +122,9 @@ User=root
 WantedBy=multi-user.target
 EOF
 
+# ---------------------------------------------------------------
+# 8. RTSA UDP Run-Control Listener
+# ---------------------------------------------------------------
 sudo tee /usr/local/bin/rtsa_run_listener.py > /dev/null <<'PYEOF'
 #!/usr/bin/env python3
 import socket, os
@@ -124,8 +159,13 @@ User=root
 WantedBy=multi-user.target
 EOF
 
+# ---------------------------------------------------------------
+# 9. Finalization
+# ---------------------------------------------------------------
 sudo systemctl daemon-reload
 sudo systemctl enable rtsa-shutdown-listener.service rtsa-run-listener.service
 sudo systemctl start  rtsa-shutdown-listener.service rtsa-run-listener.service
 
-echo "✅ Common setup complete. Reboot recommended."
+echo
+echo "✅ Common setup complete (Ubuntu + ROS 2 Jazzy)"
+echo "Reboot recommended: sudo reboot"

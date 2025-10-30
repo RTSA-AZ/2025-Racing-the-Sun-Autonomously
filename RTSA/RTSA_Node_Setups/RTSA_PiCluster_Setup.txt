@@ -15,9 +15,39 @@ Assigned Static IPs:
 
 --------------------------------------------------------------------
 
+Network Configuration (copy-paste template)
+-------------------------------------------
+During initial flashing, edit the "network-config" file on each SD card, or modify
+/etc/netplan/50-cloud-init.yaml after first boot.
+
+Replace the IP address below with the correct one for each Pi
+(192.168.137.2 → Manager, 192.168.137.3 → Image Processing, 192.168.137.4 → Database)
+
+----- BEGIN COPY -----
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: false
+      addresses:
+        - 192.168.137.X/24     # replace X with 2, 3, or 4 for each Pi
+      gateway4: 192.168.137.1
+      nameservers:
+        addresses: [8.8.8.8, 1.1.1.1]
+----- END COPY -----
+
+Apply the configuration:
+    sudo netplan apply
+
+Verify:
+    ip addr show eth0
+    ping -c 3 192.168.137.1
+
+--------------------------------------------------------------------
+
 Step 1: Connect to Each Pi via SSH
 ----------------------------------
-After flashing Ubuntu Server 24.04 and setting static IPs in the network-config file, connect via SSH.
+After flashing Ubuntu Server 24.04 and setting static IPs, connect via SSH.
 
 Default login credentials:
     Username: rtsa
@@ -43,7 +73,6 @@ If using Windows Internet Connection Sharing (ICS):
 3. Each Pi should have gateway set to 192.168.137.1.
 
 Verify from each Pi:
-    ping -c 3 192.168.137.1     # test laptop gateway
     ping -c 3 8.8.8.8           # test external Internet
     ping -c 3 github.com        # test DNS resolution
 
@@ -64,7 +93,7 @@ Then verify:
     ssh -T git@github.com
 
 Expected response:
-    Hi aleksepulveda! You've successfully authenticated...
+    Hi <github_username> You've successfully authenticated...
 
 --------------------------------------------------------------------
 
