@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>rts_bringup</name>
+  <version>0.1.0</version>
+  <description>Launch files for RTS video path stack</description>
+  <maintainer email="team@ua">RTS Team</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <exec_depend>rts_stitcher</exec_depend>
+  <exec_depend>rts_centerline</exec_depend>
+  <exec_depend>rts_gps</exec_depend>
+  <exec_depend>rts_hud</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

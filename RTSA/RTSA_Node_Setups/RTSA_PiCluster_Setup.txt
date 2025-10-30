@@ -1,0 +1,41 @@
+RTSA Raspberry Pi Cluster Setup Guide
+====================================
+
+Step 0: Clone the repository
+----------------------------
+git clone -b rtsa_cluster https://github.com/aleksepulveda/Racing-the-Sun-Autonomously.git
+cd Racing-the-Sun-Autonomously/RTSA/RTSA_Node_Setups
+
+Step 1: Run the common setup
+----------------------------
+bash common_setup.sh
+
+Step 2: Run the node-specific setup
+-----------------------------------
+- Manager Node (192.168.137.2):
+    bash manager_setup.sh
+
+- Image Processing Node (192.168.137.3):
+    bash image_processing_setup.sh
+
+- Database Node (192.168.137.4):
+    bash database_setup.sh
+
+Step 3: Reboot
+--------------
+sudo reboot
+
+Step 4: Control from Arduino
+----------------------------
+UDP Commands (to all Pis):
+- 'rtsa_start'    → UDP 5006 (starts roles)
+- 'rtsa_stop'     → UDP 5006 (stops roles)
+- 'rtsa_shutdown' → UDP 5005 (safe poweroff)
+
+Verification
+------------
+ros2 topic list
+ros2 topic echo /drive_cmd
+ros2 run image_view image_view --ros-args -r image:=/cam1/image
+
+All services auto-start on boot after initial setup.
