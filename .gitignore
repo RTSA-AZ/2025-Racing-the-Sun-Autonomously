@@ -2,11 +2,24 @@
 rts_ws/build/
 rts_ws/install/
 rts_ws/log/
+/build/
+/install/
+/log/
+/rts_ws/build/
+/rts_ws/install/
+/.colcon*
+rts_ws/build/
+rts_ws/install/
+.colcon*
 
 # Python
 __pycache__/
 *.py[cod]
 *.egg-info/
+**/__pycache__/
+**/*.pyc
+.venv/
+*.egg-info
 
 # Editors/OS cruft
 .vscode/
@@ -18,3 +31,14 @@ __pycache__/
 *.pyc
 log/
 log/latest_build/
+
+# IDE
+.vscode/
+.idea/
+
+# Media and data
+road_videos/
+*.mp4
+*.mov
+*.avi
+*.mkv
