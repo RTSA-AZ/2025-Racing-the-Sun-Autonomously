@@ -1,0 +1,40 @@
+@startuml
+skinparam dpi 120
+skinparam shadowing false
+skinparam componentStyle rectangle
+title RTS Autonomous Subsystem - Component Diagram
+
+package "Vision" {
+  [rts_stitcher.pano_node] as pano
+  [rts_centerline.centerline_node] as center
+  [rts_centerline.decompose_node] as decomp
+}
+
+package "Telemetry" {
+  [rts_gps.gps_logger] as gps
+  [rts_hud.overlay_node] as hud
+}
+
+() "/camera/pano: Image" as pano_topic
+() "/cv/centerline: Path" as cl_topic
+() "/gps_path: Path" as gps_topic
+() "/cv/steering_deg: Float32" as steer_topic
+() "/cv/target_speed: Float32" as speed_topic
+
+pano --> pano_topic
+pano_topic --> center
+center --> cl_topic
+cl_topic --> decomp
+pano_topic --> hud
+cl_topic --> hud
+gps --> gps_topic
+gps_topic --> hud
+decomp --> steer_topic
+decomp --> speed_topic
+
+[actuator_node (external)] as act
+steer_topic --> act
+speed_topic --> act
+
+@enduml
+

@@ -9,6 +9,7 @@ def generate_launch_description():
     center_share = get_package_share_directory("rts_centerline")
     gps_share = get_package_share_directory("rts_gps")
     hud_share = get_package_share_directory("rts_hud")
+    actuator_share = get_package_share_directory("rts_actuator")
 
     return LaunchDescription(
         [
@@ -49,6 +50,12 @@ def generate_launch_description():
                 executable="overlay_node",
                 name="hud",
                 parameters=[os.path.join(hud_share, "params", "hud.yaml")],
+            ),
+            Node(
+                package="rts_actuator",
+                executable="serial_bridge",
+                name="serial_bridge",
+                parameters=[os.path.join(actuator_share, "params", "actuator.yaml")],
             ),
         ]
     )

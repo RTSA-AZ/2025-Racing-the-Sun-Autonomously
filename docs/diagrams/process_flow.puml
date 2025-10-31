@@ -1,0 +1,23 @@
+@startuml
+skinparam dpi 120
+skinparam shadowing false
+skinparam roundcorner 8
+title RTS Autonomous Process Flow
+
+start
+:Capture frames from USB cams or receive synthetic pano;
+:Stitch panorama (pano_node) → /camera/pano;
+:ROI mask, HSV boost, Canny edges (centerline_node);
+:Sliding windows lane fits → sample centerline → publish /cv/centerline;
+fork
+  :Fork band analysis (decompose_node);
+  note right: Two-peak separation + widening → fork telemetry
+fork again
+  :Fit centerline x(y) at lookahead;
+  :Compute steering_deg and target_speed;
+  :Publish /cv/steering_deg, /cv/target_speed;
+end fork
+:HUD overlay (overlay_node) with centerline and projected GPS path;
+stop
+@enduml
+
