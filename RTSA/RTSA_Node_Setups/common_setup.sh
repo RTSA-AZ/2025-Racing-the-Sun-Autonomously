@@ -1,31 +1,41 @@
 #!/usr/bin/env bash
-# ===============================================================
-# RTSA Common Setup (Ubuntu 24.04 + ROS 2 Jazzy)
-# ===============================================================
+# ==============================================================
+# RTSA Raspberry Pi Setup Script
+# Ubuntu 24.04 + ROS 2 Jazzy (Pi 5 Cluster)
+# ==============================================================
+set -euo pipefail
 
-set -e
+# --- Configuration ------------------------------------------------------------
 ROS_DISTRO=jazzy
-WORKSPACE=~/rts_ws
 DOMAIN_ID=42
+WORKSPACE=/home/rtsa/Racing-the-Sun-Autonomously/RTSA/rts_ws
 REPO_SSH_URL="git@github.com:aleksepulveda/Racing-the-Sun-Autonomously.git"
 BRANCH="rtsa_cluster"
 
-echo "==============================="
-echo " RTSA Common Setup (ROS 2 Jazzy)"
-echo "==============================="
+BOOST_VER=1_83_0
+BOOST_TGZ=boost_${BOOST_VER}.tar.gz
+BOOST_URL="https://archives.boost.io/release/1.83.0/source/${BOOST_TGZ}"
+LIBCAMERA_DIR=/home/rtsa/libcamera
+LIBCAMERA_APPS_DIR=/home/rtsa/libcamera-apps
 
-# ---------------------------------------------------------------
-# 1. System packages and dependencies
-# ---------------------------------------------------------------
+echo "[RTSA] Starting setup for Ubuntu 24.04 + ROS 2 Jazzy"
+
+# --- Base Packages ------------------------------------------------------------
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl gnupg2 lsb-release build-essential git \
-    python3-pip python3-venv python3-colcon-common-extensions \
-    python3-rosdep2 python3-vcstool net-tools chrony rsync \
-    v4l-utils python3-opencv openssh-client ffmpeg
+sudo apt install -y \
+  curl gnupg2 lsb-release ca-certificates \
+  build-essential cmake pkg-config ninja-build meson \
+  git git-lfs unzip tar rsync net-tools chrony \
+  python3 python3-pip python3-venv python3-dev \
+  python3-colcon-common-extensions python3-vcstool python3-rosdep2 \
+  python3-pybind11 python3-yaml \
+  libgnutls28-dev libjpeg-dev libtiff5-dev libpng-dev libdrm-dev \
+  libevent-dev libyaml-dev libexif-dev libepoxy-dev \
+  v4l-utils ffmpeg openssh-client netcat-openbsd
 
-# ---------------------------------------------------------------
-# 2. Add ROS 2 Jazzy repository and GPG key
-# ---------------------------------------------------------------
+sudo pip install --break-system-packages ply jinja2 pyyaml
+
+# --- ROS 2 Jazzy Installation -------------------------------------------------
 if [ ! -f /usr/share/keyrings/ros-archive-keyring.gpg ]; then
   sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
     -o /usr/share/keyrings/ros-archive-keyring.gpg
@@ -38,62 +48,260 @@ sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
 sudo apt update
 sudo apt install -y ros-${ROS_DISTRO}-ros-base ros-${ROS_DISTRO}-rmw-cyclonedds-cpp
 
-# ---------------------------------------------------------------
-# 3. Initialize rosdep
-# ---------------------------------------------------------------
 sudo rosdep init || true
 rosdep update
-sudo rosdep fix-permissions
+sudo rosdep fix-permissions || true
 
-# ---------------------------------------------------------------
-# 4. SSH key setup for GitHub (idempotent)
-# ---------------------------------------------------------------
+# --- CycloneDDS Configuration -------------------------------------------------
+sudo mkdir -p /etc/cyclonedds
+sudo tee /etc/cyclonedds/config.xml > /dev/null <<'EOF'
+<CycloneDDS>
+  <Domain id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="eth0"/>
+      </Interfaces>
+      <AllowMulticast>true</AllowMulticast>
+      <DontRoute>false</DontRoute>
+    </General>
+    <Tracing>
+      <Verbosity>warning</Verbosity>
+    </Tracing>
+  </Domain>
+</CycloneDDS>
+EOF
+
+# --- GitHub SSH Key -----------------------------------------------------------
 if [ ! -f ~/.ssh/id_ed25519 ]; then
-  echo "[RTSA] Generating SSH key for GitHub..."
   ssh-keygen -t ed25519 -C "rtsa@$(hostname)" -N "" -f ~/.ssh/id_ed25519
   echo
-  echo ">>> Copy the key below into GitHub → Settings → SSH and GPG keys:"
+  echo "Add this key to GitHub under SSH keys:"
   cat ~/.ssh/id_ed25519.pub
   echo
-  read -p "Press Enter once the key is added to GitHub..."
+  read -p "Press Enter after adding the key to GitHub..."
 fi
 eval "$(ssh-agent -s)"
 ssh-add ~/.ssh/id_ed25519
 
-# ---------------------------------------------------------------
-# 5. Persistent environment configuration
-# ---------------------------------------------------------------
-if ! grep -q "ROS_DOMAIN_ID" ~/.bashrc; then
-cat <<EOF >> ~/.bashrc
+# --- Persistent Environment ---------------------------------------------------
+if ! grep -q "ROS 2 Jazzy environment (RTSA)" ~/.bashrc; then
+cat <<'EOF' >> ~/.bashrc
 
 # ==== ROS 2 Jazzy environment (RTSA) ====
-source /opt/ros/${ROS_DISTRO}/setup.bash
-export ROS_DOMAIN_ID=${DOMAIN_ID}
+source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=42
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-if [ -f ${WORKSPACE}/install/setup.bash ]; then
-  source ${WORKSPACE}/install/setup.bash
+export CYCLONEDDS_URI=file:///etc/cyclonedds/config.xml
+
+# Picamera2 / libcamera paths
+export PYTHONPATH=/usr/local/lib/python3/dist-packages:$PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/lib/aarch64-linux-gnu:$LD_LIBRARY_PATH
+export LIBCAMERA_DATA_PATH=/usr/local/share/libcamera
+export LIBCAMERA_IPA_CONFIG_PATH=/usr/local/share/libcamera/ipa
+export PATH=$PATH:/home/rtsa/libcamera/build/src/apps/cam:/home/rtsa/libcamera-apps/build/src
+
+# Source canonical workspace
+if [ -f /home/rtsa/Racing-the-Sun-Autonomously/RTSA/rts_ws/install/setup.bash ]; then
+  source /home/rtsa/Racing-the-Sun-Autonomously/RTSA/rts_ws/install/setup.bash
 fi
 # ========================================
 EOF
 fi
 
-source /opt/ros/${ROS_DISTRO}/setup.bash
-
-# ---------------------------------------------------------------
-# 6. Workspace creation and build
-# ---------------------------------------------------------------
-mkdir -p ${WORKSPACE}/src
-cd ${WORKSPACE}
+# --- Workspace Setup ----------------------------------------------------------
+mkdir -p "${WORKSPACE}/src"
+cd "${WORKSPACE}"
 if [ ! -d "${WORKSPACE}/src/Racing-the-Sun-Autonomously" ]; then
-  git clone -b ${BRANCH} ${REPO_SSH_URL} src/Racing-the-Sun-Autonomously
+  git clone -b "${BRANCH}" "${REPO_SSH_URL}" src/Racing-the-Sun-Autonomously
 fi
 
-colcon build --symlink-install
-source ${WORKSPACE}/install/local_setup.bash
+cd "${WORKSPACE}/src"
+if [ ! -d vision_opencv ]; then
+  git clone https://github.com/ros-perception/vision_opencv.git -b ${ROS_DISTRO}
+fi
 
-# ---------------------------------------------------------------
-# 7. RTSA UDP Shutdown Listener
-# ---------------------------------------------------------------
+cd "${WORKSPACE}"
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install
+source "${WORKSPACE}/install/setup.bash"
+
+# --- Boost 1.83.0 -------------------------------------------------------------
+cd /home/rtsa
+if [ ! -d "boost_${BOOST_VER}" ]; then
+  curl -L -o "${BOOST_TGZ}" "${BOOST_URL}"
+  tar xf "${BOOST_TGZ}"
+fi
+cd "boost_${BOOST_VER}"
+if [ ! -f b2 ]; then
+  ./bootstrap.sh --prefix=/usr/local
+fi
+sudo ./b2 -j"$(nproc)" install
+echo "/usr/local/lib" | sudo tee /etc/ld.so.conf.d/boost-local.conf >/dev/null
+sudo ldconfig
+
+# --- libcamera + libcamera-apps ----------------------------------------------
+if [ ! -d "${LIBCAMERA_DIR}" ]; then
+  git clone https://git.libcamera.org/libcamera/libcamera.git "${LIBCAMERA_DIR}"
+fi
+cd "${LIBCAMERA_DIR}"
+git submodule update --init --recursive
+meson setup build --prefix=/usr/local -Dpycamera=enabled -Dpipelines=uvcvideo --buildtype=release || meson setup build --reconfigure
+ninja -C build
+sudo ninja -C build install
+sudo ldconfig
+
+if [ ! -d "${LIBCAMERA_APPS_DIR}" ]; then
+  git clone https://github.com/raspberrypi/libcamera-apps.git "${LIBCAMERA_APPS_DIR}"
+fi
+cd "${LIBCAMERA_APPS_DIR}"
+meson setup build --prefix=/usr/local --buildtype=release || meson setup build --reconfigure
+ninja -C build
+sudo ninja -C build install
+sudo ldconfig
+
+# --- RTSA Scripts & Services --------------------------------------------------
+sudo tee /home/rtsa/run_camera.sh > /dev/null <<'BASH'
+#!/bin/bash
+echo "[RTSA] Waiting for camera to initialize..."
+for i in {1..20}; do
+    if cam --list 2>/dev/null | grep -q "imx"; then
+        echo "[RTSA] Camera detected after $i s."; break
+    fi
+    if [ -e /dev/video0 ]; then
+        echo "[RTSA] /dev/video0 present after $i s."; break
+    fi
+    sleep 1
+    if [ $i -eq 20 ]; then
+        echo "[RTSA] ERROR: Camera not detected after 20 s — aborting."; exit 1
+    fi
+done
+
+export XDG_RUNTIME_DIR=/run/user/1000
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+ROS_SETUP="/opt/ros/jazzy/setup.bash"
+RTSA_WS_SETUP="/home/rtsa/Racing-the-Sun-Autonomously/RTSA/rts_ws/install/setup.bash"
+
+source $ROS_SETUP
+source $RTSA_WS_SETUP
+export ROS_DOMAIN_ID=42
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI=file:///etc/cyclonedds/config.xml
+export PYTHONPATH=/usr/local/lib/python3/dist-packages:$PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/lib/aarch64-linux-gnu:$LD_LIBRARY_PATH
+export LIBCAMERA_DATA_PATH=/usr/local/share/libcamera
+export LIBCAMERA_IPA_CONFIG_PATH=/usr/local/share/libcamera/ipa
+export PATH=$PATH:/home/rtsa/libcamera/build/src/apps/cam:/home/rtsa/libcamera-apps/build/src
+
+echo "[RTSA] Launching rtsa_camera_publisher..."
+python3 /home/rtsa/Racing-the-Sun-Autonomously/RTSA/rts_ws/src/rtsa_camera_publisher/rtsa_camera_publisher/record_and_publish_node.py \
+  2>&1 | systemd-cat -t rtsa-camera
+BASH
+sudo chmod +x /home/rtsa/run_camera.sh
+
+sudo tee /usr/local/bin/rtsa_run_listener.py > /dev/null <<'PYEOF'
+#!/usr/bin/env python3
+import socket, os, time, subprocess, signal
+
+PORT = 5006
+START, STOP = "rtsa_start", "rtsa_stop"
+RUN_CAMERA_SCRIPT = "/home/rtsa/run_camera.sh"
+ROS2_PATH = "/opt/ros/jazzy/bin/ros2"
+
+def call_ros_stop_recording():
+    try:
+        print("[RTSA] Sending stop_recording service call...", flush=True)
+        subprocess.run(
+            [ROS2_PATH, "service", "call", "/camera/stop_recording", "std_srvs/srv/Trigger", "{}"],
+            capture_output=True, text=True, timeout=5)
+    except Exception as e:
+        print(f"[RTSA] Failed to call stop_recording: {e}", flush=True)
+
+def camera_pids():
+    try:
+        result = subprocess.run(["pgrep", "-af", "record_and_publish_node.py"], capture_output=True, text=True)
+        return [int(line.split()[0]) for line in result.stdout.splitlines() if "record_and_publish_node.py" in line]
+    except Exception:
+        return []
+
+def camera_is_running(): return bool(camera_pids())
+
+def start_camera_node():
+    if camera_is_running():
+        print("[RTSA] Camera already running."); return
+    if not os.path.exists("/dev/video0"):
+        print("[RTSA] /dev/video0 not found."); return
+    print(f"[RTSA] Launching camera node via {RUN_CAMERA_SCRIPT}...")
+    subprocess.Popen(["bash", RUN_CAMERA_SCRIPT])
+
+def stop_camera_node():
+    print("[RTSA] STOP command received.")
+    call_ros_stop_recording(); time.sleep(2)
+    for sig in [signal.SIGINT, signal.SIGTERM, signal.SIGKILL]:
+        pids = camera_pids()
+        if not pids: break
+        for pid in pids:
+            try: os.kill(pid, sig)
+            except ProcessLookupError: pass
+        time.sleep(3)
+    print("[RTSA] Camera node stopped.")
+
+def main():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("0.0.0.0", PORT))
+    print(f"[RTSA] Listening for run-control on UDP {PORT}...", flush=True)
+    while True:
+        msg = sock.recvfrom(1024)[0].decode().strip()
+        if msg == START: start_camera_node()
+        elif msg == STOP: stop_camera_node()
+        else: print(f"[RTSA] Unknown UDP command: {msg}", flush=True)
+
+if __name__ == "__main__":
+    main()
+PYEOF
+sudo chmod +x /usr/local/bin/rtsa_run_listener.py
+
+# --- Systemd Units ------------------------------------------------------------
+sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
+sudo tee /etc/systemd/system/getty@tty1.service.d/override.conf > /dev/null <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin rtsa --noclear %I $TERM
+EOF
+
+sudo tee /etc/systemd/system/rtsa-run-listener.service > /dev/null <<'EOF'
+[Unit]
+Description=RTSA UDP Listener (seat attached)
+After=getty@tty1.service
+Wants=getty@tty1.service
+
+[Service]
+WorkingDirectory=/home/rtsa
+User=rtsa
+Group=video
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+Environment="XDG_RUNTIME_DIR=/run/user/1000"
+Environment="DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+Environment="ROS_DOMAIN_ID=42"
+Environment="RMW_IMPLEMENTATION=rmw_cyclonedds_cpp"
+Environment="CYCLONEDDS_URI=file:///etc/cyclonedds/config.xml"
+Environment="PYTHONPATH=/usr/local/lib/python3/dist-packages"
+Environment="LD_LIBRARY_PATH=/usr/local/lib/aarch64-linux-gnu"
+Environment="LIBCAMERA_DATA_PATH=/usr/local/share/libcamera"
+Environment="LIBCAMERA_IPA_CONFIG_PATH=/usr/local/share/libcamera/ipa"
+Environment="PATH=/usr/local/bin:/usr/bin:/bin:/home/rtsa/.local/bin:/home/rtsa/libcamera/build/src/apps/cam:/home/rtsa/libcamera-apps/build/src"
+ExecStart=/usr/bin/bash -lc '/usr/bin/python3 -u /usr/local/bin/rtsa_run_listener.py'
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 sudo tee /usr/local/bin/rtsa_shutdown_listener.py > /dev/null <<'PYEOF'
 #!/usr/bin/env python3
 import socket, os
@@ -104,7 +312,7 @@ print(f"[RTSA] Listening for shutdown on UDP {PORT}...")
 while True:
     data, _ = sock.recvfrom(1024)
     if data.decode().strip() == TOKEN:
-        print("[RTSA] Shutdown token received — powering off.")
+        print("[RTSA] Shutdown command received.")
         os.system("sudo shutdown -h now")
 PYEOF
 sudo chmod +x /usr/local/bin/rtsa_shutdown_listener.py
@@ -122,50 +330,19 @@ User=root
 WantedBy=multi-user.target
 EOF
 
-# ---------------------------------------------------------------
-# 8. RTSA UDP Run-Control Listener
-# ---------------------------------------------------------------
-sudo tee /usr/local/bin/rtsa_run_listener.py > /dev/null <<'PYEOF'
-#!/usr/bin/env python3
-import socket, os
-PORT = 5006
-START, STOP = "rtsa_start", "rtsa_stop"
-SERVICES = ["rtsa-manager.service", "rtsa-image.service", "rtsa-db.service"]
-sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-sock.bind(("0.0.0.0", PORT))
-print(f"[RTSA] Listening for run-control on UDP {PORT}...")
-while True:
-    data, _ = sock.recvfrom(1024)
-    msg = data.decode().strip()
-    if msg == START:
-        for s in SERVICES:
-            os.system(f"sudo systemctl start {s}")
-    elif msg == STOP:
-        for s in SERVICES:
-            os.system(f"sudo systemctl stop {s}")
-PYEOF
-sudo chmod +x /usr/local/bin/rtsa_run_listener.py
-
-sudo tee /etc/systemd/system/rtsa-run-listener.service > /dev/null <<'EOF'
-[Unit]
-Description=RTSA UDP Run Control Listener
-After=network-online.target
-Wants=network-online.target
-[Service]
-ExecStart=/usr/bin/python3 /usr/local/bin/rtsa_run_listener.py
-Restart=always
-User=root
-[Install]
-WantedBy=multi-user.target
-EOF
-
-# ---------------------------------------------------------------
-# 9. Finalization
-# ---------------------------------------------------------------
 sudo systemctl daemon-reload
-sudo systemctl enable rtsa-shutdown-listener.service rtsa-run-listener.service
-sudo systemctl start  rtsa-shutdown-listener.service rtsa-run-listener.service
+sudo systemctl enable getty@tty1.service rtsa-run-listener.service rtsa-shutdown-listener.service
+sudo systemctl restart getty@tty1.service
+sudo systemctl restart rtsa-run-listener.service rtsa-shutdown-listener.service
+
+sudo chown -R rtsa:video /home/rtsa
 
 echo
-echo "✅ Common setup complete (Ubuntu + ROS 2 Jazzy)"
+echo "--------------------------------------------------------------"
+echo "RTSA setup complete."
+echo "ROS 2 Jazzy installed, CycloneDDS configured, and all services active."
+echo "Test with:"
+echo "  echo -n 'rtsa_start' | nc -u -w1 127.0.0.1 5006"
+echo "  echo -n 'rtsa_stop'  | nc -u -w1 127.0.0.1 5006"
+echo "--------------------------------------------------------------"
 echo "Reboot recommended: sudo reboot"
