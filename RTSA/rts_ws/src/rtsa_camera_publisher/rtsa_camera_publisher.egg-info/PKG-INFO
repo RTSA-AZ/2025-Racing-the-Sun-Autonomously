@@ -1,0 +1,7 @@
+Metadata-Version: 2.1
+Name: rtsa-camera-publisher
+Version: 0.0.1
+Summary: RTSA camera node that records video and publishes frames over ROS 2.
+Maintainer: rtsa
+Maintainer-email: rtsa@ua.edu
+License: MIT

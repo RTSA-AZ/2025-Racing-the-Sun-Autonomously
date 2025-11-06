@@ -17,8 +17,7 @@ Assigned Static IPs:
 
 Network Configuration (copy-paste template)
 -------------------------------------------
-During initial flashing, edit the "network-config" file on each SD card, or modify
-/etc/netplan/50-cloud-init.yaml after first boot.
+During initial flashing, edit the "network-config" file on each SD card.
 
 Replace the IP address below with the correct one for each Pi
 (192.168.137.2 → Manager, 192.168.137.3 → Image Processing, 192.168.137.4 → Database)
@@ -35,13 +34,6 @@ network:
       nameservers:
         addresses: [8.8.8.8, 1.1.1.1]
 ----- END COPY -----
-
-Apply the configuration:
-    sudo netplan apply
-
-Verify:
-    ip addr show eth0
-    ping -c 3 192.168.137.1
 
 --------------------------------------------------------------------
 
