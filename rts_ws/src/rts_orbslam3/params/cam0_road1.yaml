@@ -1,0 +1,33 @@
+%YAML:1.0
+# Approximate intrinsics for road1.mp4 (960x540 resized frames)
+Camera.type: "PinHole"
+Camera.fx: 592.8
+Camera.fy: 467.7
+Camera.cx: 480.0
+Camera.cy: 270.0
+Camera.k1: 0.0
+Camera.k2: 0.0
+Camera.p1: 0.0
+Camera.p2: 0.0
+Camera.k3: 0.0
+Camera.width: 960
+Camera.height: 540
+Camera.fps: 23.976
+Camera.RGB: 1
+
+ORBextractor.nFeatures: 1200
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3
+Viewer.ViewpointX: 0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -1.8
+Viewer.ViewpointF: 500
