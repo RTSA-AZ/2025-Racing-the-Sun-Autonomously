@@ -9,4 +9,3 @@ Dockerfile      text eol=lf
 *.md            text eol=lf
 *.ino           text eol=lf
 *.pdf           binary
-rts_ws/src/rts_orbslam3/params/ORBvoc.txt filter=lfs diff=lfs merge=lfs -text

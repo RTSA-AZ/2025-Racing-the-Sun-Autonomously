@@ -42,4 +42,3 @@ road_videos/
 *.mov
 *.avi
 *.mkv
-rts_ws/src/rts_orbslam3/params/ORBvoc.txt

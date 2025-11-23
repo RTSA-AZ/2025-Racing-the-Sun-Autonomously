@@ -1,4 +1,3 @@
-import os
 import cv2
 import rclpy
 from rclpy.node import Node
@@ -27,24 +26,15 @@ class VideoFilePub(Node):
 
         if not self.path:
             self.get_logger().fatal('Parameter "path" is required')
-            raise SystemExit(1)
+            rclpy.shutdown()
+            return
 
         self.pub = self.create_publisher(Image, self.topic, 10)
-        if not os.path.exists(self.path):
-            self.get_logger().fatal(f'Video file not found: {self.path}')
-            raise SystemExit(1)
-
-        # Try default backend, then FFMPEG as a fallback
         self.cap = cv2.VideoCapture(self.path)
         if not self.cap.isOpened():
-            self.cap.release()
-            self.cap = cv2.VideoCapture(self.path, cv2.CAP_FFMPEG)
-        if not self.cap.isOpened():
-            self.get_logger().fatal(
-                'Failed to open video with available backends. '
-                'Install GStreamer/FFmpeg plugins or convert the file.'
-            )
-            raise SystemExit(1)
+            self.get_logger().fatal(f'Failed to open video: {self.path}')
+            rclpy.shutdown()
+            return
 
         self.timer = self.create_timer(1.0 / self.fps, self._tick)
 
@@ -77,3 +67,4 @@ def main():
         node.cap.release()
     node.destroy_node()
     rclpy.shutdown()
+

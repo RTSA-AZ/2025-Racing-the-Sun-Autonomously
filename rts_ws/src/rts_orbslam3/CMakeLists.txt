@@ -34,6 +34,7 @@ else()
 endif()
 
 include_directories(
+  /home/kobybutler/rts_dev/Racing-the-Sun-Autonomously/rts_ws/src/third_party/ORB_SLAM3/Thirdparty/Sophus
   include
   ${ORB_SLAM3_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
@@ -52,12 +53,6 @@ target_link_libraries(three_cam_node
   ${OpenCV_LIBS}
 )
 
-# Ensure runtime can find ORB_SLAM3 shared library
-set(_orb_rpath "${ORB_SLAM3_ROOT_DIR}/lib")
-set_target_properties(three_cam_node PROPERTIES
-  BUILD_RPATH "${_orb_rpath}"
-  INSTALL_RPATH "${_orb_rpath}")
-
 install(TARGETS three_cam_node DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch params DESTINATION share/${PROJECT_NAME})
 
@@ -69,7 +64,18 @@ add_executable(mono_cam_node
 )
 ament_target_dependencies(mono_cam_node rclcpp sensor_msgs cv_bridge image_transport geometry_msgs nav_msgs tf2_ros)
 target_link_libraries(mono_cam_node ${ORB_SLAM3_LIB} ${OpenCV_LIBS})
-set_target_properties(mono_cam_node PROPERTIES
-  BUILD_RPATH "${_orb_rpath}"
-  INSTALL_RPATH "${_orb_rpath}")
 install(TARGETS mono_cam_node DESTINATION lib/${PROJECT_NAME})
+
+# --- RTS fix: ensure ORB_SLAM3 headers are on the include path ---
+target_include_directories(mono_cam_node PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ORB_SLAM3/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ORB_SLAM3/include/CameraModels
+  ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ORB_SLAM3/Thirdparty/Sophus/include
+)
+
+target_include_directories(three_cam_node PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ORB_SLAM3/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ORB_SLAM3/include/CameraModels
+  ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ORB_SLAM3/Thirdparty/Sophus/include
+)
+# --- end RTS fix ---

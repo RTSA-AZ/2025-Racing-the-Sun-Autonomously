@@ -1,5 +1,6 @@
 %YAML:1.0
-# Approximate intrinsics for road1.mp4 (960x540 resized frames)
+# Approximate intrinsics for the resized road1.mp4 frames (960x540 @ 23.976fps).
+# Replace with real calibration from the Arizona rig when available.
 Camera.type: "PinHole"
 Camera.fx: 592.8
 Camera.fy: 467.7

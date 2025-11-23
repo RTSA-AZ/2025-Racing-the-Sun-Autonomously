@@ -9,6 +9,8 @@
 
 #include <opencv2/opencv.hpp>
 #include <Eigen/Dense>
+#include <condition_variable>
+#include <mutex>
 
 namespace ORB_SLAM3 { class System; }
 

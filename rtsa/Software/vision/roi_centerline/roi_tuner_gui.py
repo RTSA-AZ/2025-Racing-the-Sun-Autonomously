@@ -401,25 +401,171 @@ def median_filter_centers(C, win=9, jump_px=80):
     return C2[ok] if np.any(ok) else None
 
 
+# ---------- fallback helpers for left boundary ----------
+def left_edge_from_mask(mask, y_step=2):
+    if mask is None:
+        return None
+    h, w = mask.shape
+    pts = []
+    step = max(1, int(y_step))
+    for y in range(0, h, step):
+        row = mask[y]
+        xs = np.flatnonzero(row)
+        if xs.size == 0:
+            continue
+        pts.append([int(xs[0]), y])
+    return np.array(pts, dtype=np.int32) if pts else None
+
+
+def smooth_polyline(pts, win=7):
+    if pts is None or len(pts) < 3:
+        return pts
+    k = max(3, int(win) | 1)  # odd window
+    kernel = np.ones(k, dtype=np.float32) / float(k)
+    xs = pts[:, 0].astype(np.float32)
+    pad = k // 2
+    xs_pad = np.pad(xs, (pad, pad), mode="edge")
+    xs_smooth = np.convolve(xs_pad, kernel, mode="valid")
+    ys = pts[:, 1].astype(np.int32)
+    sm = np.column_stack([xs_smooth, ys]).astype(np.int32)
+    return sm
+
+
+def _interp_x_at_y(poly_pts, ys):
+    if poly_pts is None or len(poly_pts) < 2:
+        return None
+    pts = np.array(poly_pts, dtype=np.float32)
+    order = np.argsort(pts[:, 1])
+    pts = pts[order]
+    unique_y, uniq_idx = np.unique(pts[:, 1], return_index=True)
+    if unique_y.size < 2:
+        return None
+    xs_unique = pts[uniq_idx, 0]
+    return np.interp(
+        ys, unique_y, xs_unique, left=np.nan, right=np.nan
+    )
+
+
+def _roi_bounds_for_y(ys, tl, tr, br, bl):
+    ys = np.asarray(ys, dtype=np.float32)
+    tlx, tly = tl
+    trx, try_ = tr
+    brx, bry = br
+    blx, bly = bl
+    denom_left = max(1.0, float(bly - tly))
+    denom_right = max(1.0, float(bry - try_))
+    t_left = np.clip((ys - tly) / denom_left, 0.0, 1.0)
+    t_right = np.clip((ys - try_) / denom_right, 0.0, 1.0)
+    x_left = tlx + t_left * (blx - tlx)
+    x_right = trx + t_right * (brx - trx)
+    return x_left, x_right
+
+
+def _polyline_normals(points):
+    pts = np.array(points, dtype=np.float32)
+    if len(pts) < 2:
+        return None
+    diffs = np.zeros_like(pts, dtype=np.float32)
+    diffs[1:-1] = pts[2:] - pts[:-2]
+    diffs[0] = pts[1] - pts[0]
+    diffs[-1] = pts[-1] - pts[-2]
+    normals = np.column_stack([diffs[:, 1], -diffs[:, 0]])
+    norm = np.linalg.norm(normals, axis=1, keepdims=True) + 1e-6
+    normals /= norm
+    return normals
+
+
+def projected_path_from_left_edge(
+    left_pts,
+    right_pts,
+    offset_m,
+    road_w_m,
+    roi_pts,
+    min_width_px=8.0,
+    guard_px=3.0,
+    smooth_win=11,
+):
+    """
+    Offset the detected left edge by a physical distance, expressed as a
+    fraction of the measured lane width (falling back to ROI width).
+    """
+    if left_pts is None or len(left_pts) < 3:
+        return None
+    road_w_m = max(0.1, float(road_w_m))
+    tl, tr, br, bl = roi_pts
+    pts = np.array(left_pts, dtype=np.float32)
+    order = np.argsort(pts[:, 1])
+    pts = pts[order]
+    ys = pts[:, 1]
+    x_left_roi, x_right_roi = _roi_bounds_for_y(ys, tl, tr, br, bl)
+    roi_width = np.maximum(x_right_roi - x_left_roi, min_width_px)
+
+    rx_interp = (
+        _interp_x_at_y(right_pts, ys) if right_pts is not None else None
+    )
+    if rx_interp is not None:
+        lane_width = rx_interp - pts[:, 0]
+        lane_width = np.where(
+            (lane_width > min_width_px) & np.isfinite(lane_width),
+            lane_width,
+            np.nan,
+        )
+    else:
+        lane_width = np.full_like(roi_width, np.nan)
+
+    if np.any(np.isfinite(lane_width)):
+        valid_idx = np.flatnonzero(np.isfinite(lane_width))
+        interp_vals = np.interp(
+            np.arange(len(lane_width)), valid_idx, lane_width[valid_idx]
+        )
+        width_px = interp_vals
+    else:
+        width_px = roi_width.copy()
+
+    width_px = np.where(np.isfinite(width_px), width_px, roi_width)
+    width_px = np.clip(width_px, min_width_px, roi_width + 20.0)
+
+    offset_frac = np.clip(float(offset_m) / road_w_m, 0.0, 0.98)
+    offset_px = offset_frac * width_px
+    xs = pts[:, 0] + offset_px
+    xs = np.clip(xs, x_left_roi + guard_px, x_right_roi - guard_px)
+    shifted = np.column_stack([xs, ys]).astype(np.int32)
+    shifted = smooth_polyline(shifted, win=smooth_win)
+    shifted[:, 0] = np.clip(
+        shifted[:, 0], x_left_roi + guard_px, x_right_roi - guard_px
+    )
+    return shifted
+
+
 # ------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(
         description="ROI/edge/centerline tuner (seeded mask + robust CL)"
     )
-    ap.add_argument("--video", required=True)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--video", help="Path to a video file to tune against.")
+    src.add_argument("--image", help="Path to a single image to tune against.")
     ap.add_argument("--fps", type=int, default=15)
     args = ap.parse_args()
 
-    cap = cv2.VideoCapture(args.video)
-    if not cap.isOpened():
-        print(f"Cannot open video: {args.video}")
-        sys.exit(1)
-    ret, frame = cap.read()
-    if not ret:
-        print("Empty video")
-        sys.exit(1)
+    image_mode = args.image is not None
+    cap = None
+    if image_mode:
+        frame = cv2.imread(args.image)
+        if frame is None:
+            print(f"Cannot load image: {args.image}")
+            sys.exit(1)
+    else:
+        cap = cv2.VideoCapture(args.video)
+        if not cap.isOpened():
+            print(f"Cannot open video: {args.video}")
+            sys.exit(1)
+        ret, frame = cap.read()
+        if not ret:
+            print("Empty video")
+            sys.exit(1)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
     h, w = frame.shape[:2]
-    cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
 
     win_img = "ROI Tuner"
     win_ctrl = "Controls"
@@ -452,23 +598,23 @@ def main():
     # Edge defaults
     make_trackbar(win_ctrl, "method (0=c,1=s)", 0, 1)
     make_trackbar(win_ctrl, "canny_low", 0, 255)
-    make_trackbar(win_ctrl, "canny_high", 122, 255)
-    make_trackbar(win_ctrl, "blur_idx(0..20)", 2, 20)
-    make_trackbar(win_ctrl, "dilate_iters", 7, 10)
+    make_trackbar(win_ctrl, "canny_high", 80, 255)
+    make_trackbar(win_ctrl, "blur_idx(0..20)", 5, 20)
+    make_trackbar(win_ctrl, "dilate_iters", 3, 10)
     make_trackbar(win_ctrl, "open_vert(0..15)", 0, 15)   # crack suppression (vertical)
     make_trackbar(win_ctrl, "edge_min_area", 0, 2000)   # remove tiny edge blobs
 
     # Color helpers (HSV)
-    make_trackbar(win_ctrl, "use_color_mask(0/1)", 0, 1)
-    make_trackbar(win_ctrl, "auto_color(0/1)", 1, 1)
+    make_trackbar(win_ctrl, "use_color_mask(0/1)", 1, 1)
+    make_trackbar(win_ctrl, "auto_color(0/1)", 0, 1)
     make_trackbar(win_ctrl, "band_top%", 85, 100)
-    make_trackbar(win_ctrl, "band_h%", 10, 40)
+    make_trackbar(win_ctrl, "band_h%", 11, 40)
     make_trackbar(win_ctrl, "color_k*0.1", 20, 60)
-    make_trackbar(win_ctrl, "H_lo", 0, 179)
+    make_trackbar(win_ctrl, "H_lo", 179, 179)
     make_trackbar(win_ctrl, "H_hi", 179, 179)
-    make_trackbar(win_ctrl, "S_lo", 0, 255)
-    make_trackbar(win_ctrl, "S_hi", 120, 255)
-    make_trackbar(win_ctrl, "V_lo", 40, 255)
+    make_trackbar(win_ctrl, "S_lo", 255, 255)
+    make_trackbar(win_ctrl, "S_hi", 255, 255)
+    make_trackbar(win_ctrl, "V_lo", 255, 255)
     make_trackbar(win_ctrl, "V_hi", 255, 255)
     make_trackbar(win_ctrl, "color_open", 1, 10)
     make_trackbar(win_ctrl, "mask_combine(0=AND,1=OR)", 1, 1)
@@ -476,29 +622,34 @@ def main():
     # Raw extraction + viz
     make_trackbar(win_ctrl, "raw_y_step", 5, 20)
     make_trackbar(win_ctrl, "raw_min_gap", 60, 200)
-    make_trackbar(win_ctrl, "arrow_hop", 5, 40)
-    make_trackbar(win_ctrl, "center_mode (0=edge,1=mask)", 0, 1)
+    make_trackbar(win_ctrl, "arrow_hop", 7, 40)
+    make_trackbar(win_ctrl, "center_mode (0=edge,1=mask)", 1, 1)
     # Left-edge offset path controls (units scaled by 10 for precision)
-    make_trackbar(win_ctrl, "offset_right_m*10", 20, 200)   # 2.0 m default
-    make_trackbar(win_ctrl, "road_width_m*10", 120, 400)    # 12.0 m default
-    # Pre-processing sliders (defaults requested: contrast=-50, saturation=100, shadows=50)
-    make_trackbar(win_ctrl, "pre_contrast(-100..100)", 50, 200)     # store as offset +100; 50 -> -50
+    make_trackbar(win_ctrl, "offset_right_m*10", 0, 200)    # start on left edge
+    make_trackbar(win_ctrl, "road_width_m*10", 34, 400)     # 3.4 m default
+    # Pre-processing sliders tuned for sunlit track imagery
+    make_trackbar(win_ctrl, "pre_contrast(-100..100)", 106, 200)    # +6 contrast
     make_trackbar(win_ctrl, "pre_saturation(-100..100)", 200, 200)  # 200 -> +100
-    make_trackbar(win_ctrl, "pre_shadows(-100..100)", 150, 200)     # 150 -> +50
+    make_trackbar(win_ctrl, "pre_shadows(-100..100)", 200, 200)     # 200 -> +100
 
     # Seed mask + robustness
     make_trackbar(win_ctrl, "use_seed_mask (0/1)", 1, 1)
     make_trackbar(win_ctrl, "mask_close", 0, 10)
-    make_trackbar(win_ctrl, "mask_expand", 4, 40)
-    make_trackbar(win_ctrl, "seed_y_off", 5, 60)
-    make_trackbar(win_ctrl, "center_med_win", 5, 21)
-    make_trackbar(win_ctrl, "center_jump_px", 96, 240)
+    make_trackbar(win_ctrl, "mask_expand", 35, 40)
+    make_trackbar(win_ctrl, "seed_y_off", 16, 60)
+    make_trackbar(win_ctrl, "center_med_win", 21, 21)
+    make_trackbar(win_ctrl, "center_jump_px", 240, 240)
+    make_trackbar(win_ctrl, "fallback_left_offset_px(-100..100)", 0, 200)
 
-    playing = True
+    base_frame = frame.copy() if image_mode else None
+    playing = False if image_mode else True
     frame_idx = 0
 
     while True:
-        if playing:
+        if image_mode:
+            frame = base_frame.copy()
+            frame_idx = 0
+        elif playing:
             ret, frame = cap.read()
             if not ret:
                 cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
@@ -632,55 +783,104 @@ def main():
             C, win=max(3, get_trackbar(win_ctrl, "center_med_win") | 1), jump_px=jump_px
         )
 
+        min_left_pts = 12
+        tl, tr, br, bl = pts_use
+        tlx, tly = tl
+        trx, try_ = tr
+        brx, bry = br
+        blx, bly = bl
+
+        left_source = "detected" if L is not None and len(L) >= min_left_pts else "missing"
+        fallback_offset_px = get_trackbar(
+            win_ctrl, "fallback_left_offset_px(-100..100)"
+        ) - 100
+
+        if left_source != "detected":
+            mask_for_left = road_mask if road_mask is not None else None
+            if mask_for_left is not None:
+                L_candidate = left_edge_from_mask(mask_for_left, y_step=y_step)
+                if L_candidate is not None and len(L_candidate) >= min_left_pts:
+                    L = L_candidate
+                    left_source = "mask"
+            if left_source != "detected":
+                L_candidate = left_edge_from_mask(mask_roi, y_step=y_step)
+                if L_candidate is not None and len(L_candidate) >= min_left_pts:
+                    L = L_candidate
+                    left_source = "roi"
+
+        if L is not None:
+            L = smooth_polyline(L, win=9)
+
+            roi_height = max(1.0, float(bly - tly))
+            trim_px = int(max(6.0, 0.04 * roi_height))
+            valid_y_min = int(tly + trim_px)
+
+            def first_dense_row(mask):
+                if mask is None:
+                    return None
+                row_counts = (mask > 0).sum(axis=1)
+                width = mask.shape[1]
+                thresh = max(5, int(width * 0.05))
+                dense_rows = np.where(row_counts > thresh)[0]
+                if dense_rows.size == 0:
+                    return None
+                return int(dense_rows[0])
+
+            y_dense = first_dense_row(road_mask if road_mask is not None else mask_roi)
+            if y_dense is not None:
+                valid_y_min = max(valid_y_min, y_dense + trim_px)
+
+            if valid_y_min > tly:
+                L = L[L[:, 1] >= valid_y_min]
+
+            if len(L) >= min_left_pts and left_source != "detected" and fallback_offset_px != 0:
+                ysL = L[:, 1].astype(np.float32)
+                xsL = L[:, 0].astype(np.float32) + float(fallback_offset_px)
+                denom_left = max(1.0, float(bly - tly))
+                denom_right = max(1.0, float(bry - try_))
+                t_left = np.clip((ysL - tly) / denom_left, 0.0, 1.0)
+                t_right = np.clip((ysL - try_) / denom_right, 0.0, 1.0)
+                x_left_roi = tlx + t_left * (blx - tlx)
+                x_right_roi = trx + t_right * (brx - trx)
+                xsL = np.clip(xsL, x_left_roi + 1.0, x_right_roi - 2.0)
+                L = np.column_stack([xsL.astype(np.int32), ysL.astype(np.int32)])
+
+            if len(L) < min_left_pts:
+                L = None
+                left_source_text = f"{left_source}(trim)"
+            else:
+                left_source_text = left_source
+        else:
+            left_source_text = "none"
+
         # Draw lanes
         draw_points(show, L, (0, 255, 0), radius=3, step=1)
         draw_points(show, R, (255, 0, 255), radius=3, step=1)
         draw_polyline(show, L, (0, 180, 0), thickness=2)
         draw_polyline(show, R, (180, 0, 180), thickness=2)
 
-        # Left-edge offset path (preferred)
+        # Left-edge projected path (preferred)
         C_off = None
-        if L is not None and len(L) >= 12:
-            # Fit left edge: x(y) = a y^2 + b y + c
-            ysL = L[:,1].astype(np.float32)
-            xsL = L[:,0].astype(np.float32)
-            try:
-                lf = np.polyfit(ysL, xsL, 2)
-                # Build offset in meters converted to pixels using ROI bottom width
-                tl = pts_use[0]; tr = pts_use[1]; br = pts_use[2]; bl = pts_use[3]
-                blx, bly = bl; brx, bry = br; tlx, tly = tl; trx, try_ = tr
-                bottom_width_px = max(1.0, float(brx - blx))
-                offset_m10 = get_trackbar(win_ctrl, "offset_right_m*10")
-                road_m10 = get_trackbar(win_ctrl, "road_width_m*10")
-                offset_m = float(offset_m10) / 10.0
-                road_w_m = max(0.1, float(road_m10) / 10.0)
-                m_per_px = road_w_m / bottom_width_px
-                offset_px = offset_m / max(1e-6, m_per_px)
-
-                # Sample along available y's (use filtered centerline ys if present; else use left ys)
-                if C_f is not None and len(C_f) > 1:
-                    ysS = C_f[:,1].astype(np.int32)
-                else:
-                    ysS = ysL.astype(np.int32)
-                xs = (lf[0]*(ysS.astype(np.float32)**2) + lf[1]*ysS + lf[2] + offset_px)
-                # Clip inside ROI at each y
-                t_rel = (ysS - tly) / max(1.0, (bly - tly))
-                x_left_roi  = tlx + t_rel * (blx - tlx)
-                x_right_roi = trx + t_rel * (brx - trx)
-                xs = np.clip(xs, x_left_roi + 2.0, x_right_roi - 2.0)
-                C_off = np.column_stack([xs.astype(np.int32), ysS]).astype(np.int32)
-            except Exception:
-                C_off = None
+        if L is not None and len(L) >= min_left_pts:
+            offset_m = get_trackbar(win_ctrl, "offset_right_m*10") / 10.0
+            road_w_m = max(0.1, get_trackbar(win_ctrl, "road_width_m*10") / 10.0)
+            C_off = projected_path_from_left_edge(
+                L,
+                R,
+                offset_m=offset_m,
+                road_w_m=road_w_m,
+                roi_pts=(tl, tr, br, bl),
+            )
 
         # If we have offset path, draw it as the primary path
         if C_off is not None and len(C_off) > 1:
-            draw_points(show, C_off, (0, 0, 255), radius=2, step=1)
-            draw_polyline(show, C_off, (0, 0, 255), thickness=2)
+            draw_points(show, C_off, (0, 0, 255), radius=4, step=1)
+            draw_polyline(show, C_off, (0, 0, 255), thickness=4)
             draw_direction_arrows(
                 show,
                 C_off,
                 hop=max(2, get_trackbar(win_ctrl, "arrow_hop")),
-                thickness=2,
+                thickness=3,
                 tip=0.35,
             )
         elif C_f is not None and len(C_f) > 1:
@@ -700,9 +900,10 @@ def main():
         # Annotate offset settings
         off_m = get_trackbar(win_ctrl, "offset_right_m*10")/10.0
         rdw_m = get_trackbar(win_ctrl, "road_width_m*10")/10.0
+        frame_label = frame_idx if not image_mode else 0
         cv2.putText(
             show,
-            f"frame {frame_idx} | offset={off_m:.1f} m | road_w={rdw_m:.1f} m",
+            f"frame {frame_label} | offset={off_m:.1f} m | road_w={rdw_m:.1f} m",
             (10, 22),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.6,
@@ -718,6 +919,15 @@ def main():
             (255, 255, 255),
             1,
         )
+        cv2.putText(
+            show,
+            f"left_src: {left_source_text}",
+            (10, 70),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (180, 255, 255),
+            1,
+        )
 
         cv2.imshow(win_img, show)
         key = cv2.waitKey(int(1000 / max(1, args.fps))) & 0xFF
@@ -726,23 +936,30 @@ def main():
         elif key == ord(" "):
             playing = not playing
         elif key == ord("n"):
-            playing = False
-            frame_idx += 1
-            ret, frame = cap.read()
-            if not ret:
-                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            if not image_mode and cap is not None:
+                playing = False
+                ret, next_frame = cap.read()
+                if not ret:
+                    cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                    frame_idx = 0
+                else:
+                    frame = next_frame
+                    frame_idx += 1
         elif key == ord("p"):
-            playing = False
-            pos = max(0, int(cap.get(cv2.CAP_PROP_POS_FRAMES)) - 2)
-            cap.set(cv2.CAP_PROP_POS_FRAMES, pos)
+            if not image_mode and cap is not None:
+                playing = False
+                pos = max(0, int(cap.get(cv2.CAP_PROP_POS_FRAMES)) - 2)
+                cap.set(cv2.CAP_PROP_POS_FRAMES, pos)
         elif key == ord("c"):
             print(f"ROI polygon: {roi_str}")
         elif key == ord("r"):
-            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            if not image_mode and cap is not None:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
             frame_idx = 0
 
 
-    cap.release()
+    if cap is not None:
+        cap.release()
     cv2.destroyAllWindows()
 
 

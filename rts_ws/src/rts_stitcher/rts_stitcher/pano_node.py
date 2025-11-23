@@ -12,14 +12,12 @@ class PanoNode(Node):
             "",
             [
                 ("use_v4l2", False),
-                ("devices", ["/dev/video0", "/dev/video1", "/dev/video2"]),
+                # Supports 2 or more cameras; order matters (left→right)
+                ("devices", ["/dev/video0", "/dev/video1"]),
                 ("frame_width", 1280),
                 ("frame_height", 720),
                 ("fps", 30),
-                (
-                    "cam_topics",
-                    ["/cam0/image_raw", "/cam1/image_raw", "/cam2/image_raw"],
-                ),
+                ("cam_topics", ["/cam0/image_raw", "/cam1/image_raw"]),
                 ("seam_finder", "dp_color"),
                 ("pano_topic", "/camera/pano"),
                 ("pano_frame", "map"),
@@ -42,10 +40,15 @@ class PanoNode(Node):
         self.stitcher.setWaveCorrection(True)
 
         self.use_v4l2 = self.get_parameter("use_v4l2").value
-        self.frames = [None, None, None]
+        cam_topics = list(self.get_parameter("cam_topics").value)
+        n = max(2, len(cam_topics))
+        self.frames = [None] * n
 
         if self.use_v4l2:
             devs = list(self.get_parameter("devices").value)
+            if len(devs) < 2:
+                self.get_logger().error("Need at least two devices for stitching")
+                raise SystemExit
             w = int(self.get_parameter("frame_width").value)
             h = int(self.get_parameter("frame_height").value)
             fps = int(self.get_parameter("fps").value)
@@ -58,10 +61,11 @@ class PanoNode(Node):
                 self.caps.append(cap)
             self.timer = self.create_timer(1.0 / max(fps, 1), self._grab_and_publish)
         else:
-            topics = list(self.get_parameter("cam_topics").value)
-            self.create_subscription(Image, topics[0], lambda m: self._on_img(0, m), 10)
-            self.create_subscription(Image, topics[1], lambda m: self._on_img(1, m), 10)
-            self.create_subscription(Image, topics[2], lambda m: self._on_img(2, m), 10)
+            if len(cam_topics) < 2:
+                self.get_logger().error("Need at least two cam_topics for stitching")
+                raise SystemExit
+            for i, t in enumerate(cam_topics):
+                self.create_subscription(Image, t, lambda m, idx=i: self._on_img(idx, m), 10)
             self.timer = self.create_timer(0.033, self._try_stitch)
 
     def _on_img(self, idx, msg):
@@ -82,6 +86,8 @@ class PanoNode(Node):
         self._stitch_and_publish(self.frames)
 
     def _stitch_and_publish(self, imgs):
+        if len(imgs) < 2:
+            return
         status, pano = self.stitcher.stitch(imgs)
         if status != cv2.Stitcher_OK:
             self.get_logger().throttle_info(2000, f"Stitch fail code {status}")
