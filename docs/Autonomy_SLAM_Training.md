@@ -23,7 +23,7 @@ This establishes the LiDAR+VSLAM+GPS pipeline shown in the architecture sketch a
   - `slam_toolbox/sync_slam_toolbox_node` consumes `/scan` and maintains `/map`, broadcasting map→odom.
   - `robot_localization/ekf_node` (Pi C) currently fuses `/vslam/odom` only (IMU + GPS are offline for now) to produce `/localization/odometry`.
 - **Navigation & Control (Pi C)**:
-  - `rts_navigation/command_mux` consumes `/cv/steering_deg` and `/vehicle/speed_tier` (and, in the future, `/nav/*` topics) to publish `/cmd/steering_deg`, `/cmd/speed_tier`, `/cmd/brake`.
+  - `rts_navigation/command_mux` consumes `/cv/steering_deg` and `/vehicle/speed_tier` (and, in the future, `/nav/*` topics) to publish `/cmd/steering_deg` and `/cmd/speed_tier`.
   - `rts_actuator/udp_bridge` converts `/cmd/*` into the `RtsaAutoCmdPacket` and streams it over UDP to the Arduino/microcontroller.
 
 ## Training loop for two autonomous laps

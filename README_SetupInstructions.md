@@ -191,9 +191,8 @@ Make sure to supply your own lane video (store it locally or in Drive/Box). We d
 - [ ] `.bashrc` updated to source `install/setup.bash`.
 - [ ] Pi A launch running; `/cv/steering_deg` and `/vslam/odom` publishing.
 - [ ] Pi B lidar driver + `pi_b.launch.py` running; `/scan` and `/map` publishing.
-- [ ] Pi C launch running; `/cmd/steering_deg`, `/cmd/speed_tier`, `/cmd/brake` publishing; UDP packets reaching 192.168.137.10.
+- [ ] Pi C launch running; `/cmd/steering_deg`, `/cmd/speed_tier` publishing; UDP packets reaching 192.168.137.10.
 - [ ] Calibration bag recorded (once cameras are stable).
 - [ ] LiDAR pose measured and recorded once mounted.
 
 When everything on the checklist is complete, the software stack is ready for on-cart testing and tuning.
-
