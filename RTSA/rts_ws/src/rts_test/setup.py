@@ -19,7 +19,7 @@ setup(
         'console_scripts': [
             'pano_synth_pub = rts_test.pano_synth_pub:main',
             'gps_path_synth_pub = rts_test.gps_path_synth_pub:main',
+            'video_file_pub = rts_test.video_file_pub:main',
         ],
     },
 )
-

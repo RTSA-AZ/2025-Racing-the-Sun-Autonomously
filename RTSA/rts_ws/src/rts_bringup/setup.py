@@ -15,6 +15,7 @@ setup(
         ("share/" + package_name, ["package.xml"]),
         # install launch files
         ("share/" + package_name + "/launch", glob("launch/*.launch.py")),
+        ("share/" + package_name + "/params", glob("params/*.yaml")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
