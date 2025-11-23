@@ -36,4 +36,19 @@ This establishes the LiDAR+VSLAM+GPS pipeline shown in the architecture sketch a
 4. **Track testing**: Once the above steps are stable, perform slow-speed track tests, gradually increasing steering authority and speed tiers.
 5. **(Future)** When GPS is reliable, re-enable `navsat_transform_node`, `rts_gps/gps_logger`, and `rts_navigation/path_follower` to blend global path tracking with the vision centerline.
 
+Reference datasets for offline work live in `calibrationdata/cam-lidar/`:
+- `cam_calib2_sqlite/…`: synchronized left/right camera capture (9×7 board, 37.5 mm squares).
+  Play with `ros2 bag play cam_calib2_sqlite --loop` and run the calibrator via
+  ```
+  ros2 run camera_calibration cameracalibrator \
+    --size 9x7 --square 0.0375 --approximate=0 --queue-size=10 \
+    --ros-args \
+      -r /image:=/rtsa/left/image_raw \
+      -r /left:=/rtsa/left/image_raw \
+      -r /right:=/rtsa/middle/image_raw
+  ```
+- `lidardata_sqlite/…`: stationary LiDAR sweep from the current mounting pose
+  (`ros2 bag play lidardata_sqlite --loop`). MCAP originals are kept in the same
+  folder if needed.
+
 Key topics: `/camera/pano`, `/cv/centerline`, `/scan`, `/vslam/odom`, `/localization/odometry`, `/cmd/*`.

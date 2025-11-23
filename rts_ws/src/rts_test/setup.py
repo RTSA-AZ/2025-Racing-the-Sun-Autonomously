@@ -13,7 +13,7 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='RTS Team',
-    maintainer_email='team@ua',
+    maintainer_email='kobybutler@arizona.edu',
     description='Test utilities (synthetic pano and path publishers) for RTS',
     entry_points={
         'console_scripts': [

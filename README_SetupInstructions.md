@@ -167,6 +167,30 @@ The lidar is currently mounted with the following pose relative to `base_link`
 `pi_b.launch.py` publishes this static transform. If the hardware moves,
 remeasure and update that launch file accordingly.
 
+#### Reference datasets (repo root → `calibrationdata/cam-lidar/`)
+- `cam_calib2_sqlite/`: stereo checkerboard capture (9×7 inner corners, 37.5 mm
+  squares) converted to sqlite3 for Rosbag2 Humble.
+  ```bash
+  ros2 bag play cam_calib2_sqlite --loop
+  ```
+  Generate calibration YAML with the camera calibration tool (install once via
+  `sudo apt install ros-humble-camera-calibration`) while the bag is playing:
+  ```bash
+  ros2 run camera_calibration cameracalibrator \
+    --size 9x7 --square 0.0375 --approximate=0 --queue-size=10 \
+    --ros-args \
+      -r /image:=/rtsa/left/image_raw \
+      -r /left:=/rtsa/left/image_raw \
+      -r /right:=/rtsa/middle/image_raw
+  ```
+  The raw MCAP is still available under `cam_calib2/cam_calib2_0.mcap` if needed.
+- `lidardata_sqlite/`: 360° LiDAR sweep from the current mounting pose. Replay with
+  ```bash
+  ros2 bag play lidardata_sqlite --loop
+  ```
+  Use this to validate slam_toolbox tuning or to create an offline map. The
+  original MCAP lives in `lidardata/lidardata_0.mcap`.
+
 ---
 
 ## 7. Daily workflow

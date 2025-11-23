@@ -42,3 +42,7 @@ road_videos/
 *.mov
 *.avi
 *.mkv
+
+# Generated calibration assets and third-party builds
+calibrationdata/
+rts_ws/src/third_party/Pangolin/
