@@ -154,13 +154,18 @@ Hardware layout:
 3. Move the checkerboard ( **9 columns × 7 rows of inner corners**, corners aligned with the **black squares**, square size ≈ **0.038 m**) through the field of view for 60–90 seconds: close/far, angled, all corners visible in both cameras.
 4. Stop with `Ctrl+C`, zip the `cam_calib` folder, and send it to the software lead. Do not change camera settings afterward.
 
-### LiDAR mounting measurement (Pi B)
-1. Once the lidar is permanently mounted, measure offsets from the cart’s base_link (center between rear wheels):
-   - x: forward (+fwd)
-   - y: left (+left)
-   - z: up (+up)
-   - yaw/pitch/roll in degrees (define positive rotations per ROS conventions)
-2. Report these numbers so `pi_b.launch.py` can be updated with the correct static transform.
+### LiDAR mounting (Pi B)
+The lidar is currently mounted with the following pose relative to `base_link`
+(cart center between the rear wheels):
+- x = 0.813 m (32 in) forward
+- y = 0.464 m (18.25 in) left
+- z = 1.048 m (41.25 in) up
+- yaw = 0 rad
+- pitch = -0.1152 rad (≈ -6.6° forward tilt)
+- roll = 0.0017 rad (≈ 0.1° left tilt)
+
+`pi_b.launch.py` publishes this static transform. If the hardware moves,
+remeasure and update that launch file accordingly.
 
 ---
 
@@ -190,9 +195,9 @@ Make sure to supply your own lane video (store it locally or in Drive/Box). We d
 - [ ] `rosdep install` + `colcon build --merge-install` completed with no errors.
 - [ ] `.bashrc` updated to source `install/setup.bash`.
 - [ ] Pi A launch running; `/cv/steering_deg` and `/vslam/odom` publishing.
-- [ ] Pi B lidar driver + `pi_b.launch.py` running; `/scan` and `/map` publishing.
+- [ ] Pi B lidar driver + `pi_b.launch.py` running; `/scan` and `/map` publishing (0.813/0.464/1.048 m static TF).
 - [ ] Pi C launch running; `/cmd/steering_deg`, `/cmd/speed_tier` publishing; UDP packets reaching 192.168.137.10.
 - [ ] Calibration bag recorded (once cameras are stable).
-- [ ] LiDAR pose measured and recorded once mounted.
+- [ ] LiDAR pose verified (update `pi_b.launch.py` if the sensor moves).
 
 When everything on the checklist is complete, the software stack is ready for on-cart testing and tuning.

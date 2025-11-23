@@ -21,8 +21,8 @@ def generate_launch_description():
                 package="tf2_ros",
                 executable="static_transform_publisher",
                 name="lidar_tf",
-                arguments=["0", "0", "0.2", "0", "0", "0", "base_link", "laser"],
+                # LiDAR pose relative to base_link (meters, radians)
+                arguments=["0.813", "0.464", "1.048", "0", "-0.1152", "0.0017", "base_link", "laser"],
             ),
         ]
     )
-

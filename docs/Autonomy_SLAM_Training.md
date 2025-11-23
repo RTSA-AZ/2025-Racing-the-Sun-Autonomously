@@ -11,7 +11,9 @@ This establishes the LiDAR+VSLAM+GPS pipeline shown in the architecture sketch a
 2. **Pi B (LiDAR + SLAM)**  
    - Start the RPLIDAR driver:  
      `ros2 run rplidar_ros rplidar_node --ros-args -p serial_port:=/dev/ttyUSB0 -p serial_baudrate:=460800`  
-   - Launch slam_toolbox/TF: `ros2 launch rts_bringup pi_b.launch.py`
+   - Launch slam_toolbox/TF: `ros2 launch rts_bringup pi_b.launch.py`  
+     (publishes a static TF for the measured pose: x=0.813 m, y=0.464 m, z=1.048 m,
+     yaw=0, pitch=-0.1152 rad, roll=0.0017 rad).
 3. **Pi C (EKF + command bridge)**  
    - Confirm Ethernet reachability to the Arduino (192.168.137.10).  
    - Launch: `ros2 launch rts_bringup pi_c.launch.py` to spin up robot_localization, the command mux, and the UDP bridge.
