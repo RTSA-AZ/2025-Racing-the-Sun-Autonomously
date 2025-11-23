@@ -24,3 +24,24 @@ The project will require the team to develop the mechanical steering and speed c
 ## Expected outcome:
 
 The final product will include the vehicle autonomously driving one or more laps around the MUsselman Honda racetrack and detailed documentation, including source code in github, that could be used by another team in the future or high school teams that want to create autonomous racing the sun go carts.
+
+## Getting Started (developers & on-cart bring-up)
+
+1. **Clone the repo** (`git clone ... && cd Racing-the-Sun-Autonomously`).
+2. **Run the ORB-SLAM setup script** (fetches Pangolin/ORB_SLAM3 deps *and* downloads `ORBvoc.txt` into `rts_ws/src/rts_orbslam3/params`):
+   ```bash
+   chmod +x scripts/setup_orbslam3_ubuntu.sh
+   ./scripts/setup_orbslam3_ubuntu.sh
+   ```
+   This prevents the 140 MB vocabulary from being checked into Git and guarantees everyone has the same data.
+3. **Install ROS dependencies & build**:
+   ```bash
+   rosdep install --from-paths rts_ws/src --ignore-src -r -y
+   colcon build --symlink-install --merge-install
+   source install/setup.bash
+   ```
+4. **Supply camera input**:
+   - **On-cart**: plug in the IMX477 cameras and run `ros2 launch rts_bringup pi_a.launch.py`.
+   - **Offline/testing**: play back any lane video (e.g., a 1920×1080 panoramic clip) with `ros2 run rts_test video_file_pub --ros-args -p path:=/absolute/path/to/your_video.mp4 -p topic:=/cam_center/image_raw`. Record your own clip or share via Drive/Box if teammates need the same footage.
+
+Following these steps ensures every developer/machine has ORBvoc, ORB-SLAM3, and the expected video input without keeping huge binaries in Git.
