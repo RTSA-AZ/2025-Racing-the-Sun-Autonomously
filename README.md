@@ -45,3 +45,5 @@ The final product will include the vehicle autonomously driving one or more laps
    - **Offline/testing**: play back any lane video (e.g., a 1920×1080 panoramic clip) with `ros2 run rts_test video_file_pub --ros-args -p path:=/absolute/path/to/your_video.mp4 -p topic:=/cam_center/image_raw`. Record your own clip or share via Drive/Box if teammates need the same footage.
 
 Following these steps ensures every developer/machine has ORBvoc, ORB-SLAM3, and the expected video input without keeping huge binaries in Git.
+
+For a full end-to-end guide (cloning, building, per-Pi launch commands, calibration steps, etc.) see **README_SetupInstructions.md** in the repo root.
