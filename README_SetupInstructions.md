@@ -147,11 +147,11 @@ Hardware layout:
 ## 6. Calibration & measurements (after hardware is stable)
 ### Stereo camera calibration (Pi A)
 1. Lock camera resolution/FPS (1920×1080 @ 30 fps) and exposure/white balance.
-2. Record a calibration bag:
+2. Record a calibration bag (both cameras at once):
    ```bash
    ros2 bag record -o cam_calib /rtsa/camera_left/image_raw /rtsa/camera_right/image_raw
    ```
-3. Move a flat checkerboard (7×9 inner corners, ~1" squares) through the field of view for 60–90 seconds: close/far, angled, corners.
+3. Move the checkerboard ( **9 columns × 7 rows of inner corners**, corners aligned with the **black squares**, square size ≈ **0.038 m**) through the field of view for 60–90 seconds: close/far, angled, all corners visible in both cameras.
 4. Stop with `Ctrl+C`, zip the `cam_calib` folder, and send it to the software lead. Do not change camera settings afterward.
 
 ### LiDAR mounting measurement (Pi B)
