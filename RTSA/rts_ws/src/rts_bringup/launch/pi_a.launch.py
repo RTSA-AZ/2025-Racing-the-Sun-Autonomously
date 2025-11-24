@@ -5,7 +5,7 @@ import os
 
 
 def generate_launch_description():
-    stitch_share = get_package_share_directory("rts_stitcher")
+    #stitch_share = get_package_share_directory("rts_stitcher")
     center_share = get_package_share_directory("rts_centerline")
     orb_share = get_package_share_directory("rts_orbslam3")
 
@@ -13,9 +13,7 @@ def generate_launch_description():
     center_cfg = os.path.join(center_share, "params", "centerline.yaml")
     orb_params = os.path.join(orb_share, "params")
 
-    return LaunchDescription(
-        [
-            Node(
+    """Node(
                 package="rts_stitcher",
                 executable="pano_node",
                 name="pano",
@@ -32,7 +30,12 @@ def generate_launch_description():
                         "pano_topic": "/camera/pano",
                     }
                 ],
-            ),
+            ), """
+
+
+    return LaunchDescription(
+        [ 
+            
             Node(
                 package="rts_centerline",
                 executable="centerline_node",
