@@ -7,20 +7,9 @@ import os
 def generate_launch_description():
     bringup_share = get_package_share_directory("rts_bringup")
     actuator_share = get_package_share_directory("rts_actuator")
-    loc_cfg = os.path.join(bringup_share, "params", "localization.yaml")
 
     return LaunchDescription(
         [
-            Node(
-                package="robot_localization",
-                executable="ekf_node",
-                name="ekf_filter_node",
-                output="screen",
-                parameters=[loc_cfg],
-                remappings=[
-                    ("/odometry/filtered", "/localization/odometry"),
-                ],
-            ),
             Node(
                 package="rts_navigation",
                 executable="command_mux",

@@ -7,6 +7,7 @@ import os
 def generate_launch_description():
     bringup_share = get_package_share_directory("rts_bringup")
     slam_cfg = os.path.join(bringup_share, "params", "slam_toolbox.yaml")
+    loc_cfg = os.path.join(bringup_share, "params", "localization.yaml")
 
     return LaunchDescription(
         [
@@ -23,6 +24,17 @@ def generate_launch_description():
                 name="lidar_tf",
                 # LiDAR pose relative to base_link (meters, radians)
                 arguments=["0.813", "0.464", "1.048", "0", "-0.1152", "0.0017", "base_link", "laser"],
+            ),
+
+            Node(
+                package="robot_localization",
+                executable="ekf_node",
+                name="ekf_filter_node",
+                output="screen",
+                parameters=[loc_cfg],
+                remappings=[
+                    ("/odometry/filtered", "/localization/odometry"),
+                ],
             ),
         ]
     )
