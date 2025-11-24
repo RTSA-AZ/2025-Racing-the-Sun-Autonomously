@@ -22,13 +22,12 @@ def generate_launch_description():
                 parameters=[
                     {
                         "use_v4l2": True,
-                        "devices": ["/dev/video0", "/dev/video1"],
+                        "devices": ["/dev/video0"],
                         "frame_width": 1920,
                         "frame_height": 1080,
                         "fps": 30,
                         "cam_topics": [
                             "/rtsa/camera_left/image_raw",
-                            "/rtsa/camera_right/image_raw",
                         ],
                         "pano_topic": "/camera/pano",
                     }
@@ -59,4 +58,3 @@ def generate_launch_description():
             ),
         ]
     )
-

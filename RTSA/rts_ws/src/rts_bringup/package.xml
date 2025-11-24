@@ -3,7 +3,7 @@
   <name>rts_bringup</name>
   <version>0.1.0</version>
   <description>Launch files for RTS video path stack</description>
-  <maintainer email="team@ua">RTS Team</maintainer>
+  <maintainer email="kobybutler@email.arizona.edu">Koby Butler</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_python</buildtool_depend>

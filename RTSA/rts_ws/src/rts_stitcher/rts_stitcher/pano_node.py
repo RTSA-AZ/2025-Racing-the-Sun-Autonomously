@@ -41,13 +41,14 @@ class PanoNode(Node):
 
         self.use_v4l2 = self.get_parameter("use_v4l2").value
         cam_topics = list(self.get_parameter("cam_topics").value)
-        n = max(2, len(cam_topics))
+        n = max(1, len(cam_topics))
         self.frames = [None] * n
+        self.cam_pubs = []
 
         if self.use_v4l2:
             devs = list(self.get_parameter("devices").value)
-            if len(devs) < 2:
-                self.get_logger().error("Need at least two devices for stitching")
+            if len(devs) < 1:
+                self.get_logger().error("Need at least one device")
                 raise SystemExit
             w = int(self.get_parameter("frame_width").value)
             h = int(self.get_parameter("frame_height").value)
@@ -59,10 +60,13 @@ class PanoNode(Node):
                 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, h)
                 cap.set(cv2.CAP_PROP_FPS, fps)
                 self.caps.append(cap)
+            # Per-camera publishers
+            for t in cam_topics:
+                self.cam_pubs.append(self.create_publisher(Image, t, 10))
             self.timer = self.create_timer(1.0 / max(fps, 1), self._grab_and_publish)
         else:
-            if len(cam_topics) < 2:
-                self.get_logger().error("Need at least two cam_topics for stitching")
+            if len(cam_topics) < 1:
+                self.get_logger().error("Need at least one cam_topics entry")
                 raise SystemExit
             for i, t in enumerate(cam_topics):
                 self.create_subscription(Image, t, lambda m, idx=i: self._on_img(idx, m), 10)
@@ -73,11 +77,16 @@ class PanoNode(Node):
 
     def _grab_and_publish(self):
         imgs = []
-        for cap in self.caps:
+        for i, cap in enumerate(self.caps):
             ok, frame = cap.read()
             if not ok:
                 return
             imgs.append(frame)
+            # Publish raw frame if we have a matching topic publisher
+            if i < len(self.cam_pubs):
+                msg = self.bridge.cv2_to_imgmsg(frame, "bgr8")
+                msg.header.stamp = self.get_clock().now().to_msg()
+                self.cam_pubs[i].publish(msg)
         self._stitch_and_publish(imgs)
 
     def _try_stitch(self):
@@ -86,12 +95,15 @@ class PanoNode(Node):
         self._stitch_and_publish(self.frames)
 
     def _stitch_and_publish(self, imgs):
-        if len(imgs) < 2:
+        if len(imgs) == 0:
             return
-        status, pano = self.stitcher.stitch(imgs)
-        if status != cv2.Stitcher_OK:
-            self.get_logger().throttle_info(2000, f"Stitch fail code {status}")
-            return
+        if len(imgs) == 1:
+            pano = imgs[0]
+        else:
+            status, pano = self.stitcher.stitch(imgs)
+            if status != cv2.Stitcher_OK:
+                self.get_logger().throttle_info(2000, f"Stitch fail code {status}")
+                return
         msg = self.bridge.cv2_to_imgmsg(pano, "bgr8")
         msg.header.stamp = self.get_clock().now().to_msg()
         msg.header.frame_id = self.get_parameter("pano_frame").value
