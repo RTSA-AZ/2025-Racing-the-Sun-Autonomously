@@ -50,7 +50,7 @@ def generate_launch_description():
                     {
                         "voc_file": os.path.join(orb_params, "ORBvoc.txt"),
                         "settings_file": os.path.join(orb_params, "cam0_orb.yaml"),
-                        "image_topic": "/rtsa/camera_left/image_raw",
+                        "image_topic": "/rtsa/left/image_raw",
                         "frame_id": "odom",
                         "child_frame_id": "base_link",
                         "odom_topic": "/vslam/odom",
