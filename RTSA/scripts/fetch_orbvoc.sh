@@ -1,30 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# What: Download ORBvoc.txt if missing; validate size to avoid truncated downloads.
-# Why: ORBvoc (~140 MB) should not live in Git; we fetch it on demand.
-
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-DEST="$ROOT_DIR/rts_ws/src/rts_orbslam3/params/ORBvoc.txt"
-mkdir -p "$(dirname "$DEST")"
+DEST_DIR="$ROOT_DIR/rts_ws/src/rts_orbslam3/params"
+DEST="$DEST_DIR/ORBvoc.txt"
 
-urls=(
-  "https://raw.githubusercontent.com/UZ-SLAMLab/ORB_SLAM2/master/Vocabulary/ORBvoc.txt"
-)
+mkdir -p "$DEST_DIR"
 
-for u in "${urls[@]}"; do
-  echo "[+] Downloading ORBvoc.txt from $u"
-  if curl -fL "$u" -o "$DEST"; then
+URL_BASE1="https://github.com"
+URL_PATH1="/UZ-SLAMLab/ORB_SLAM3/raw/master/Vocabulary/ORBvoc.txt.tar.gz"
+
+TMP_TAR="ORBvoc.txt.tar.gz"
+
+echo "[+] Downloading ORBvoc.txt.tar.gz..."
+curl -L "${URL_BASE1}${URL_PATH1}" -o "$TMP_TAR"
+
+echo "[+] Extracting vocabulary..."
+tar -xzf "$TMP_TAR" -C "$DEST_DIR"
+rm "$TMP_TAR"
+
+if [[ -f "$DEST" ]]; then
     size=$(wc -c < "$DEST")
-    if [ "$size" -gt 100000000 ]; then
-      echo "[✓] Downloaded ORBvoc.txt to $DEST ($size bytes)"
-      exit 0
+    if [[ "$size" -gt 100000000 ]]; then
+        echo "[✓] ORBvoc.txt downloaded successfully → $DEST"
+        echo "    Size: $size bytes"
+        exit 0
     else
-      echo "[!] Download too small ($size bytes); trying next source"
-      rm -f "$DEST"
+        echo "[✗] ORBvoc.txt is too small ($size bytes)"
+        exit 1
     fi
-  fi
-done
-
-echo "[✗] Failed to download a full ORBvoc.txt; check URL or network." >&2
-exit 1
+else
+    echo "[✗] ORBvoc.txt not found after extraction."
+    exit 1
+fi
