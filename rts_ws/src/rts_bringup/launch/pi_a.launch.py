@@ -16,28 +16,14 @@ def generate_launch_description():
     return LaunchDescription(
         [
             Node(
-                package="rts_stitcher",
-                executable="pano_node",
-                name="pano",
-                parameters=[
-                    {
-                        "use_v4l2": True,
-                        "devices": ["/dev/video0"],
-                        "frame_width": 1920,
-                        "frame_height": 1080,
-                        "fps": 30,
-                        "cam_topics": [
-                            "/rtsa/camera_left/image_raw",
-                        ],
-                        "pano_topic": "/camera/pano",
-                    }
-                ],
-            ),
-            Node(
                 package="rts_centerline",
                 executable="centerline_node",
                 name="centerline",
-                parameters=[roi_cfg, center_cfg],
+                parameters=[
+                    roi_cfg,
+                    center_cfg,
+                    {"pano_topic": "/rtsa/camera_left/image_raw"},
+                ],
             ),
             Node(
                 package="rts_orbslam3",
