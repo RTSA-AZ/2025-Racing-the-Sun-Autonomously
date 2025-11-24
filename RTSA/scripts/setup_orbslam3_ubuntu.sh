@@ -48,13 +48,11 @@ echo "[+] Installing ROS Jazzy cv_bridge..."
 sudo apt-get install -y ros-jazzy-cv-bridge
 
 # ====================================================================
-# Pangolin
+# Pangolin (stable v0.6 for ARM64 — required for Pi 5)
 # ====================================================================
 if [[ ! -d "$PANG_DIR" ]]; then
-    echo "[+] Cloning Pangolin v0.6..."
-    git clone https://github.com/stevenlovegrove/Pangolin.git "$PANG_DIR"
-    (cd "$PANG_DIR" && git checkout v0.6)
-
+    echo "[+] Cloning Pangolin v0.6 (ARM64 fork)..."
+    git clone --depth=1 --branch v0.6 https://github.com/cggos/pangolin.git "$PANG_DIR"
 fi
 
 echo "[+] Building Pangolin..."
