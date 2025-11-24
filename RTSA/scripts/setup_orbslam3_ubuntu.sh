@@ -52,8 +52,9 @@ sudo apt-get install -y ros-jazzy-cv-bridge
 # ====================================================================
 if [[ ! -d "$PANG_DIR" ]]; then
     echo "[+] Cloning Pangolin v0.6..."
-    git clone https://github.com/cggos/pangolin.git "$PANG_DIR"
+    git clone https://github.com/stevenlovegrove/Pangolin.git "$PANG_DIR"
     (cd "$PANG_DIR" && git checkout v0.6)
+
 fi
 
 echo "[+] Building Pangolin..."
