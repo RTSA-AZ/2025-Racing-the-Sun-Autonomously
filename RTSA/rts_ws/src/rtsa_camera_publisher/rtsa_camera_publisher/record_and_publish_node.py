@@ -69,8 +69,8 @@ class RecordAndPublishNode(Node):
         self.declare_parameter('camera_name', 'camera_1')
         self.declare_parameter('camera_id', 0)
         self.declare_parameter('fps', 30)
-        self.declare_parameter('width', 1920)
-        self.declare_parameter('height', 1080)
+        self.declare_parameter('width', 1280)
+        self.declare_parameter('height', 720)
         self.declare_parameter('record', True)
 
         # ------------------------------------------------------------
