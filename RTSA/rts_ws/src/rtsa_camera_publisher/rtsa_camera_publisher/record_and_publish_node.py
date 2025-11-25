@@ -14,13 +14,13 @@ from std_srvs.srv import Trigger
 from cv_bridge import CvBridge
 
 # --------------------------------------------------------------------
-# FORCE HEADLESS MODE FOR UBUNTU + Pi5 (No DRM/pykms)
+# FORCE HEADLESS MODE FOR Pi5 (No DRM/pykms)
 # --------------------------------------------------------------------
 os.environ["PICAMERA2_PREVIEW"] = "null"
 os.environ["LIBCAMERA_LOG_LEVELS"] = "*:ERROR"
 
 # --------------------------------------------------------------------
-# PROVIDE FAKE kms / pykms SO picamera2 IMPORTS CLEANLY
+# Provide fake kms/pykms (systemd-safe import for Picamera2)
 # --------------------------------------------------------------------
 class _FakePixelFormat:
     RGB888 = 0x1
@@ -40,11 +40,8 @@ class _FakeKmsModule(types.SimpleNamespace):
         self.Plane = object
         self.Crtc = object
 
-if "kms" not in sys.modules:
-    sys.modules["kms"] = _FakeKmsModule()
-
-if "pykms" not in sys.modules:
-    sys.modules["pykms"] = _FakeKmsModule()
+sys.modules.setdefault("kms", _FakeKmsModule())
+sys.modules.setdefault("pykms", _FakeKmsModule())
 
 # --------------------------------------------------------------------
 # IMPORT PICAMERA2
@@ -54,73 +51,80 @@ try:
 except Exception as e:
     raise RuntimeError(f"Failed to import Picamera2: {e}")
 
-# --------------------------------------------------------------------
-# RECORD AND PUBLISH NODE
-# --------------------------------------------------------------------
+
+# ====================================================================
+# CAMERA NODE
+# ====================================================================
 class RecordAndPublishNode(Node):
+
     def __init__(self):
+        super().__init__("rtsa_camera_publisher")  
+        # NOTE: Actual node name is overridden in run_camera.sh
+        # using:  --ros-args -r __node:=rtsa_camera_publisher_left
 
-        # IMPORTANT: Declare camera name BEFORE node creation
-        rclpy.node.Node.__init__(self, "temp_init_node")  # temporary init to allow parameter declaration
+        # ------------------------------------------------------------
+        # Declare parameters
+        # ------------------------------------------------------------
         self.declare_parameter('camera_name', 'camera_1')
-        camera_name_value = self.get_parameter('camera_name').value
-
-        # NOW we can safely initialize the node with a unique name
-        node_name = f"rtsa_camera_publisher_{camera_name_value}"
-        super().__init__(node_name)
-
-        # Store resolved camera name
-        self.camera_name = camera_name_value
-
-        # Declare remaining parameters
+        self.declare_parameter('camera_id', 0)
         self.declare_parameter('fps', 30)
         self.declare_parameter('width', 1920)
         self.declare_parameter('height', 1080)
         self.declare_parameter('record', True)
 
+        # ------------------------------------------------------------
+        # Load parameters
+        # ------------------------------------------------------------
+        self.camera_name = self.get_parameter('camera_name').value
+        self.camera_id = self.get_parameter('camera_id').value
         self.fps = self.get_parameter('fps').value
         self.width = self.get_parameter('width').value
         self.height = self.get_parameter('height').value
         self.should_record = self.get_parameter('record').value
 
+        # ------------------------------------------------------------
         # Publishers
+        # ------------------------------------------------------------
         self.bridge = CvBridge()
         self.publisher = self.create_publisher(Image, f'/rtsa/{self.camera_name}/image_raw', 10)
         self.status_pub = self.create_publisher(String, f'/rtsa/{self.camera_name}/status', 10)
 
-        # ------------------------------------------------------------
-        # Boolean publisher for /record_start
-        # ------------------------------------------------------------
+        # Boolean topic to tell Pi C that recording started
         self.record_start_pub = self.create_publisher(Bool, '/record_start', 10)
-        self.record_start_pub.publish(Bool(data=False))  # initial state
-        # ------------------------------------------------------------
+        self.record_start_pub.publish(Bool(data=False))
 
-        # Camera bring-up
+        # ------------------------------------------------------------
+        # Camera bringup
+        # ------------------------------------------------------------
         try:
             cam_list = Picamera2.global_camera_info()
             if not cam_list:
-                raise RuntimeError("No cameras detected by Picamera2.global_camera_info().")
+                raise RuntimeError("No cameras detected at all.")
 
-            self.declare_parameter('camera_id', 0)
-            self.camera_id = self.get_parameter('camera_id').value
+            if self.camera_id >= len(cam_list):
+                raise RuntimeError(f"Requested camera_id={self.camera_id}, "
+                                   f"but only {len(cam_list)} camera(s) present.")
+
             self.picam = Picamera2(camera_num=self.camera_id)
 
         except Exception as cam_err:
             raise RuntimeError(
                 f"Picamera2 init failed.\n"
-                f"Camera list: {cam_list if 'cam_list' in locals() else 'N/A'}\n"
+                f"Camera list: {cam_list}\n"
                 f"Tried index: {self.camera_id}\n"
                 f"Error: {cam_err}"
             )
 
-        self.get_logger().info(f"[{self.camera_name}] Initializing camera ({self.width}x{self.height})...")
+        self.get_logger().info(
+            f"[{self.camera_name}] Initializing camera ({self.width}x{self.height})..."
+        )
         self.picam.configure(
             self.picam.create_preview_configuration(
                 main={'format': 'RGB888', 'size': (self.width, self.height)}
             )
         )
 
-        # Timing barrier to sync frames between two cameras
+        # optional small sync barrier (for multi-cam setups)
         now = time.time()
         next_boundary = now - (now % 0.1) + 0.1
         while time.time() < next_boundary:
@@ -128,20 +132,21 @@ class RecordAndPublishNode(Node):
 
         self.picam.start()
         time.sleep(0.5)
-
         self.get_logger().info(f"[{self.camera_name}] Camera started")
 
+        # ------------------------------------------------------------
         # Recording state
+        # ------------------------------------------------------------
         self.out = None
         self.recording = False
-
         if self.should_record:
             self.start_recording()
 
-        # Publish timer
+        # ------------------------------------------------------------
+        # Timers & Services
+        # ------------------------------------------------------------
         self.timer = self.create_timer(1.0 / float(self.fps), self.capture_and_publish)
 
-        # Services
         self.srv_start = self.create_service(
             Trigger,
             '/camera/start_recording',
@@ -162,38 +167,45 @@ class RecordAndPublishNode(Node):
 
         self.get_logger().info(f"[{self.camera_name}] Ready. Recording={self.recording}")
 
-    # ----------------------------------------------------------------
-    # Recording Management
-    # ----------------------------------------------------------------
+
+    # ====================================================================
+    # RECORDING MANAGEMENT
+    # ====================================================================
     def start_recording(self):
         today = datetime.datetime.now().strftime("%Y-%m-%d")
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
         folder = f"/home/rtsa/OutVideos/{today}/{self.camera_name}/"
         os.makedirs(folder, exist_ok=True)
 
         outfile = os.path.join(folder, f"{timestamp}.mp4")
         fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+
         self.out = cv2.VideoWriter(outfile, fourcc, float(self.fps),
                                    (self.width, self.height))
-        self.recording = True
-        self.get_logger().info(f"[{self.camera_name}] Recording started → {outfile}")
 
-        # Send trigger to Pi C rosbagger
+        self.recording = True
+        self.get_logger().info(f"[{self.camera_name}] Recording → {outfile}")
+
+        # Notify Pi C rosbagger
         self.record_start_pub.publish(Bool(data=True))
-        self.get_logger().info(f"[{self.camera_name}] Published /record_start=True")
+        self.get_logger().info(f"[{self.camera_name}] /record_start=True")
 
     def stop_recording(self):
         if self.recording:
             self.recording = False
             time.sleep(0.2)
+
             if self.out:
                 self.out.release()
                 self.out = None
+
             self.get_logger().info(f"[{self.camera_name}] Recording stopped")
 
-    # ----------------------------------------------------------------
-    # Single Frame Capture
-    # ----------------------------------------------------------------
+
+    # ====================================================================
+    # SINGLE FRAME CAPTURE
+    # ====================================================================
     def handle_capture_frame(self, request, response):
         try:
             frame = self.picam.capture_array()
@@ -204,6 +216,7 @@ class RecordAndPublishNode(Node):
 
             today = datetime.datetime.now().strftime("%Y-%m-%d")
             timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")
+
             folder = f"/home/rtsa/OutVideos/{today}/{self.camera_name}/single_frames/"
             os.makedirs(folder, exist_ok=True)
 
@@ -212,7 +225,7 @@ class RecordAndPublishNode(Node):
 
             response.success = True
             response.message = out_path
-            self.get_logger().info(f"[{self.camera_name}] Single frame saved → {out_path}")
+            self.get_logger().info(f"[{self.camera_name}] Saved frame → {out_path}")
 
         except Exception as e:
             response.success = False
@@ -220,89 +233,77 @@ class RecordAndPublishNode(Node):
 
         return response
 
-    # ----------------------------------------------------------------
-    # Capture & Publish Loop
-    # ----------------------------------------------------------------
+
+    # ====================================================================
+    # MAIN CAPTURE LOOP
+    # ====================================================================
     def capture_and_publish(self):
         if not rclpy.ok():
             return
+
         try:
             frame = self.picam.capture_array()
-            if frame is None or (hasattr(frame, "any") and not frame.any()):
-                self.get_logger().warn(f"[{self.camera_name}] Empty frame captured.")
+            if frame is None:
                 return
 
             msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
             msg.header.stamp = self.get_clock().now().to_msg()
             msg.header.frame_id = self.camera_name
+
             self.publisher.publish(msg)
 
             if self.recording and self.out:
                 self.out.write(frame)
 
-            # heartbeat message
             if int(time.time()) % 5 == 0:
                 self.status_pub.publish(String(data=f"{self.camera_name} active"))
 
         except Exception as e:
-            self.get_logger().error(f"[{self.camera_name}] Capture/publish error: {e}")
+            self.get_logger().error(f"[{self.camera_name}] Capture error: {e}")
 
-    # ----------------------------------------------------------------
-    # Shutdown Handling
-    # ----------------------------------------------------------------
-    def shutdown_node(self):
-        if not rclpy.ok():
-            return
 
-        self.get_logger().info(f"[{self.camera_name}] Shutting down...")
-
+    # ====================================================================
+    # SERVICE HANDLERS
+    # ====================================================================
+    def handle_start_recording(self, request, response):
         try:
-            if hasattr(self, 'timer'):
-                self.timer.cancel()
-        except Exception:
-            pass
+            self.start_recording()
+            response.success = True
+            response.message = "Started recording"
+        except Exception as e:
+            response.success = False
+            response.message = f"ERROR: {e}"
+        return response
 
+    def handle_stop_recording(self, request, response):
         try:
             self.stop_recording()
-        except Exception:
-            pass
+            response.success = True
+            response.message = "Stopped recording"
+        except Exception as e:
+            response.success = False
+            response.message = f"ERROR: {e}"
+        return response
 
-        try:
-            self.picam.stop()
-        except Exception:
-            pass
 
-        self.get_logger().info(f"[{self.camera_name}] Shutdown complete.")
-
-    def destroy_node(self):
-        self.shutdown_node()
-        super().destroy_node()
-
-# --------------------------------------------------------------------
+# ====================================================================
 # MAIN
-# --------------------------------------------------------------------
+# ====================================================================
 def main(args=None):
     rclpy.init(args=args)
     node = None
     try:
         node = RecordAndPublishNode()
         rclpy.spin(node)
-    except (KeyboardInterrupt, SystemExit):
-        print("\nShutdown signal received — cleaning up...")
+    except KeyboardInterrupt:
+        pass
     except Exception as e:
         print(f"Unhandled exception: {e}")
     finally:
         if node is not None:
-            try:
-                node.shutdown_node()
-                node.destroy_node()
-            except Exception:
-                pass
+            node.destroy_node()
+        rclpy.shutdown()
 
-        try:
-            rclpy.shutdown()
-        except Exception:
-            pass
 
 if __name__ == '__main__':
     main()
