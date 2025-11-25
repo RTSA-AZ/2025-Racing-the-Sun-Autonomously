@@ -59,7 +59,8 @@ except Exception as e:
 # --------------------------------------------------------------------
 class RecordAndPublishNode(Node):
     def __init__(self):
-        super().__init__('rtsa_camera_publisher')
+        super().__init__(f"rtsa_camera_publisher_{self.camera_name}")
+
 
         # Parameters
         self.declare_parameter('camera_name', 'camera_1')
