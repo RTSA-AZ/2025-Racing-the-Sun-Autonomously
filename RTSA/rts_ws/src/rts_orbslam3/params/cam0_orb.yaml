@@ -24,11 +24,11 @@ Camera.fps: 25.0
 Camera.RGB: 1
 
 # ORB Extractor Parameters
-ORBextractor.nFeatures: 1500      
+ORBextractor.nFeatures: 2000      
 ORBextractor.scaleFactor: 1.2
 ORBextractor.nLevels: 8
-ORBextractor.iniThFAST: 15        
-ORBextractor.minThFAST: 5         
+ORBextractor.iniThFAST: 8
+ORBextractor.minThFAST: 5        
 
 # Viewer parameters (leave defaults)
 Viewer.KeyFrameSize: 0.05
