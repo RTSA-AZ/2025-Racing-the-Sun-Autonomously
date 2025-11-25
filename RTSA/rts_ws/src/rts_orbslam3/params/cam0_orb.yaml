@@ -20,15 +20,15 @@ Camera.p2: -0.014480586903150393
 Camera.k3: 0.0
 Camera.width: 640
 Camera.height: 480
-Camera.fps: 15.0
+Camera.fps: 25.0
 Camera.RGB: 1
 
 # ORB Extractor Parameters
-ORBextractor.nFeatures: 1200
+ORBextractor.nFeatures: 1500      
 ORBextractor.scaleFactor: 1.2
 ORBextractor.nLevels: 8
-ORBextractor.iniThFAST: 20
-ORBextractor.minThFAST: 7
+ORBextractor.iniThFAST: 15        
+ORBextractor.minThFAST: 5         
 
 # Viewer parameters (leave defaults)
 Viewer.KeyFrameSize: 0.05
