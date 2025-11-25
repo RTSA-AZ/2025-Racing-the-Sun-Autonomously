@@ -9,7 +9,7 @@ import numpy as np
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
-from std_msgs.msg import String
+from std_msgs.msg import String, Bool
 from std_srvs.srv import Trigger
 from cv_bridge import CvBridge
 
@@ -79,9 +79,11 @@ class RecordAndPublishNode(Node):
         self.status_pub = self.create_publisher(String, f'/rtsa/{self.camera_name}/status', 10)
 
         # ------------------------------------------------------------
-        # NEW: Publisher for /record_start
+        # NEW: Boolean publisher for /record_start
         # ------------------------------------------------------------
-        self.record_start_pub = self.create_publisher(String, '/record_start', 10)
+        self.record_start_pub = self.create_publisher(Bool, '/record_start', 10)
+        # Tell Pi C: "Recording has NOT started yet"
+        self.record_start_pub.publish(Bool(data=False))
         # ------------------------------------------------------------
 
         # Camera bring-up
@@ -169,13 +171,10 @@ class RecordAndPublishNode(Node):
         self.get_logger().info(f"[{self.camera_name}] Recording started → {outfile}")
 
         # ------------------------------------------------------------
-        # NEW: Publish /record_start immediately when recording begins
+        # NEW: Publish boolean trigger immediately when recording begins
         # ------------------------------------------------------------
-        ts = self.get_clock().now().to_msg()
-        self.record_start_pub.publish(String(data=f"{ts.sec}.{ts.nanosec}"))
-        self.get_logger().info(
-            f"[{self.camera_name}] Published /record_start at {ts.sec}.{ts.nanosec}"
-        )
+        self.record_start_pub.publish(Bool(data=True))
+        self.get_logger().info(f"[{self.camera_name}] Published /record_start=True")
         # ------------------------------------------------------------
 
     def stop_recording(self):
@@ -191,7 +190,6 @@ class RecordAndPublishNode(Node):
     # Single Frame Capture Handler
     # ----------------------------------------------------------------
     def handle_capture_frame(self, request, response):
-        """Capture one frame and save to disk. Returns file path."""
         try:
             frame = self.picam.capture_array()
             if frame is None:
@@ -200,10 +198,7 @@ class RecordAndPublishNode(Node):
                 return response
 
             today = datetime.datetime.now().strftime("%Y-%m-%d")
-
-            # Includes milliseconds (via %f)
             timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")
-
             folder = f"/home/rtsa/OutVideos/{today}/{self.camera_name}/single_frames/"
             os.makedirs(folder, exist_ok=True)
 
@@ -263,6 +258,7 @@ class RecordAndPublishNode(Node):
             if self.recording and self.out:
                 self.out.write(frame)
 
+            # heartbeat
             if int(time.time()) % 5 == 0:
                 self.status_pub.publish(String(data=f"{self.camera_name} active"))
 
@@ -300,7 +296,6 @@ class RecordAndPublishNode(Node):
         self.shutdown_node()
         super().destroy_node()
 
-
 # --------------------------------------------------------------------
 # MAIN
 # --------------------------------------------------------------------
@@ -326,7 +321,6 @@ def main(args=None):
             rclpy.shutdown()
         except Exception:
             pass
-
 
 if __name__ == '__main__':
     main()
