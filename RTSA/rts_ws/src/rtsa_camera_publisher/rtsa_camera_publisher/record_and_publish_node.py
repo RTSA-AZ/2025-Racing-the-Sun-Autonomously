@@ -59,32 +59,40 @@ except Exception as e:
 # --------------------------------------------------------------------
 class RecordAndPublishNode(Node):
     def __init__(self):
-        super().__init__(f"rtsa_camera_publisher_{self.camera_name}")
 
-
-        # Parameters
+        # IMPORTANT: Declare camera name BEFORE node creation
+        rclpy.node.Node.__init__(self, "temp_init_node")  # temporary init to allow parameter declaration
         self.declare_parameter('camera_name', 'camera_1')
+        camera_name_value = self.get_parameter('camera_name').value
+
+        # NOW we can safely initialize the node with a unique name
+        node_name = f"rtsa_camera_publisher_{camera_name_value}"
+        super().__init__(node_name)
+
+        # Store resolved camera name
+        self.camera_name = camera_name_value
+
+        # Declare remaining parameters
         self.declare_parameter('fps', 30)
         self.declare_parameter('width', 1920)
         self.declare_parameter('height', 1080)
         self.declare_parameter('record', True)
 
-        self.camera_name = self.get_parameter('camera_name').value
         self.fps = self.get_parameter('fps').value
         self.width = self.get_parameter('width').value
         self.height = self.get_parameter('height').value
         self.should_record = self.get_parameter('record').value
 
+        # Publishers
         self.bridge = CvBridge()
         self.publisher = self.create_publisher(Image, f'/rtsa/{self.camera_name}/image_raw', 10)
         self.status_pub = self.create_publisher(String, f'/rtsa/{self.camera_name}/status', 10)
 
         # ------------------------------------------------------------
-        # NEW: Boolean publisher for /record_start
+        # Boolean publisher for /record_start
         # ------------------------------------------------------------
         self.record_start_pub = self.create_publisher(Bool, '/record_start', 10)
-        # Tell Pi C: "Recording has NOT started yet"
-        self.record_start_pub.publish(Bool(data=False))
+        self.record_start_pub.publish(Bool(data=False))  # initial state
         # ------------------------------------------------------------
 
         # Camera bring-up
@@ -112,7 +120,7 @@ class RecordAndPublishNode(Node):
             )
         )
 
-        # Synchronization barrier
+        # Timing barrier to sync frames between two cameras
         now = time.time()
         next_boundary = now - (now % 0.1) + 0.1
         while time.time() < next_boundary:
@@ -133,7 +141,7 @@ class RecordAndPublishNode(Node):
         # Publish timer
         self.timer = self.create_timer(1.0 / float(self.fps), self.capture_and_publish)
 
-        # ROS Services
+        # Services
         self.srv_start = self.create_service(
             Trigger,
             '/camera/start_recording',
@@ -146,7 +154,6 @@ class RecordAndPublishNode(Node):
             self.handle_stop_recording
         )
 
-        # Single frame capture service
         self.srv_capture = self.create_service(
             Trigger,
             f'/camera_{self.camera_name}/capture_frame',
@@ -171,12 +178,9 @@ class RecordAndPublishNode(Node):
         self.recording = True
         self.get_logger().info(f"[{self.camera_name}] Recording started → {outfile}")
 
-        # ------------------------------------------------------------
-        # NEW: Publish boolean trigger immediately when recording begins
-        # ------------------------------------------------------------
+        # Send trigger to Pi C rosbagger
         self.record_start_pub.publish(Bool(data=True))
         self.get_logger().info(f"[{self.camera_name}] Published /record_start=True")
-        # ------------------------------------------------------------
 
     def stop_recording(self):
         if self.recording:
@@ -188,7 +192,7 @@ class RecordAndPublishNode(Node):
             self.get_logger().info(f"[{self.camera_name}] Recording stopped")
 
     # ----------------------------------------------------------------
-    # Single Frame Capture Handler
+    # Single Frame Capture
     # ----------------------------------------------------------------
     def handle_capture_frame(self, request, response):
         try:
@@ -217,30 +221,7 @@ class RecordAndPublishNode(Node):
         return response
 
     # ----------------------------------------------------------------
-    # Service Handlers
-    # ----------------------------------------------------------------
-    def handle_start_recording(self, request, response):
-        try:
-            self.start_recording()
-            response.success = True
-            response.message = f"{self.camera_name}: recording started"
-        except Exception as e:
-            response.success = False
-            response.message = f"{self.camera_name}: failed to start recording — {e}"
-        return response
-
-    def handle_stop_recording(self, request, response):
-        try:
-            self.stop_recording()
-            response.success = True
-            response.message = f"{self.camera_name}: recording stopped"
-        except Exception as e:
-            response.success = False
-            response.message = f"{self.camera_name}: failed to stop recording — {e}"
-        return response
-
-    # ----------------------------------------------------------------
-    # Capture & Publish
+    # Capture & Publish Loop
     # ----------------------------------------------------------------
     def capture_and_publish(self):
         if not rclpy.ok():
@@ -259,7 +240,7 @@ class RecordAndPublishNode(Node):
             if self.recording and self.out:
                 self.out.write(frame)
 
-            # heartbeat
+            # heartbeat message
             if int(time.time()) % 5 == 0:
                 self.status_pub.publish(String(data=f"{self.camera_name} active"))
 
