@@ -78,6 +78,12 @@ class RecordAndPublishNode(Node):
         self.publisher = self.create_publisher(Image, f'/rtsa/{self.camera_name}/image_raw', 10)
         self.status_pub = self.create_publisher(String, f'/rtsa/{self.camera_name}/status', 10)
 
+        # ------------------------------------------------------------
+        # NEW: Publisher for /record_start
+        # ------------------------------------------------------------
+        self.record_start_pub = self.create_publisher(String, '/record_start', 10)
+        # ------------------------------------------------------------
+
         # Camera bring-up
         try:
             cam_list = Picamera2.global_camera_info()
@@ -161,6 +167,16 @@ class RecordAndPublishNode(Node):
                                    (self.width, self.height))
         self.recording = True
         self.get_logger().info(f"[{self.camera_name}] Recording started → {outfile}")
+
+        # ------------------------------------------------------------
+        # NEW: Publish /record_start immediately when recording begins
+        # ------------------------------------------------------------
+        ts = self.get_clock().now().to_msg()
+        self.record_start_pub.publish(String(data=f"{ts.sec}.{ts.nanosec}"))
+        self.get_logger().info(
+            f"[{self.camera_name}] Published /record_start at {ts.sec}.{ts.nanosec}"
+        )
+        # ------------------------------------------------------------
 
     def stop_recording(self):
         if self.recording:
@@ -284,6 +300,7 @@ class RecordAndPublishNode(Node):
         self.shutdown_node()
         super().destroy_node()
 
+
 # --------------------------------------------------------------------
 # MAIN
 # --------------------------------------------------------------------
@@ -309,6 +326,7 @@ def main(args=None):
             rclpy.shutdown()
         except Exception:
             pass
+
 
 if __name__ == '__main__':
     main()
