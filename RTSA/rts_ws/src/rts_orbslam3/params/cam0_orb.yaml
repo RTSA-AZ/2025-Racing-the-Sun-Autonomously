@@ -1,35 +1,32 @@
 %YAML:1.0
-# Minimal pinhole intrinsics; adjust later when you have calibration.
+# Mono camera calibration (3.75 cm squares, 8x6 board)
 Camera.type: "PinHole"
-Camera.fx: 1150.0
-Camera.fy: 1150.0
-Camera.cx: 640.0
-Camera.cy: 360.0
-Camera.k1: 0.0
-Camera.k2: 0.0
-Camera.p1: 0.0
-Camera.p2: 0.0
+#Camera.fx: 2087.902220
+#Camera.fy: 2163.514148
+#Camera.cx: 1092.907716
+#Camera.cy: 743.914270
+Camera.fx: 1391.9
+Camera.fy: 1442.3
+Camera.cx: 728.6
+Camera.cy: 495.9
+Camera.k1: -0.5153600758850908
+Camera.k2: 0.3543696083435682
+Camera.p1: -0.014880995200505363
+Camera.p2: -0.014480586903150393
 Camera.k3: 0.0
-Camera1.fx: 1150.0
-Camera1.fy: 1150.0
-Camera1.cx: 640.0
-Camera1.cy: 360.0
-Camera1.k1: 0.0
-Camera1.k2: 0.0
-Camera1.p1: 0.0
-Camera1.p2: 0.0
-Camera1.k3: 0.0
 Camera.width: 1280
 Camera.height: 720
 Camera.fps: 30.0
 Camera.RGB: 1
 
-ORBextractor.nFeatures: 1000
+# ORB Extractor Parameters
+ORBextractor.nFeatures: 1200
 ORBextractor.scaleFactor: 1.2
 ORBextractor.nLevels: 8
 ORBextractor.iniThFAST: 20
 ORBextractor.minThFAST: 7
 
+# Viewer parameters (leave defaults)
 Viewer.KeyFrameSize: 0.05
 Viewer.KeyFrameLineWidth: 1
 Viewer.GraphLineWidth: 0.9
