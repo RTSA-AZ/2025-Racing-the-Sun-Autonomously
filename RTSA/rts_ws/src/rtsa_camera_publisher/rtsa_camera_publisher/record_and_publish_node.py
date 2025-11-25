@@ -12,6 +12,7 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import String, Bool
 from std_srvs.srv import Trigger
 from cv_bridge import CvBridge
+from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
 
 # --------------------------------------------------------------------
 # FORCE HEADLESS MODE FOR Pi5 (No DRM/pykms)
@@ -58,9 +59,9 @@ except Exception as e:
 class RecordAndPublishNode(Node):
 
     def __init__(self):
-        super().__init__("rtsa_camera_publisher")  
-        # NOTE: Actual node name is overridden in run_camera.sh
-        # using:  --ros-args -r __node:=rtsa_camera_publisher_left
+        super().__init__("rtsa_camera_publisher")
+        # NOTE: launch script overrides final node name using:
+        #   --ros-args -r __node:=rtsa_camera_publisher_left
 
         # ------------------------------------------------------------
         # Declare parameters
@@ -89,9 +90,17 @@ class RecordAndPublishNode(Node):
         self.publisher = self.create_publisher(Image, f'/rtsa/{self.camera_name}/image_raw', 10)
         self.status_pub = self.create_publisher(String, f'/rtsa/{self.camera_name}/status', 10)
 
-        # Boolean topic to tell Pi C that recording started
-        self.record_start_pub = self.create_publisher(Bool, '/record_start', 10)
+        # ------------------------------------------------------------
+        # NEW: Latched QoS for /record_start
+        # ------------------------------------------------------------
+        qos_latched = QoSProfile(
+            depth=1,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL  # <-- LATCHED
+        )
+        self.record_start_pub = self.create_publisher(Bool, '/record_start', qos_latched)
         self.record_start_pub.publish(Bool(data=False))
+        # ------------------------------------------------------------
 
         # ------------------------------------------------------------
         # Camera bringup
@@ -118,13 +127,14 @@ class RecordAndPublishNode(Node):
         self.get_logger().info(
             f"[{self.camera_name}] Initializing camera ({self.width}x{self.height})..."
         )
+
         self.picam.configure(
             self.picam.create_preview_configuration(
                 main={'format': 'RGB888', 'size': (self.width, self.height)}
             )
         )
 
-        # optional small sync barrier (for multi-cam setups)
+        # small synchronization barrier
         now = time.time()
         next_boundary = now - (now % 0.1) + 0.1
         while time.time() < next_boundary:
@@ -190,6 +200,7 @@ class RecordAndPublishNode(Node):
         # Notify Pi C rosbagger
         self.record_start_pub.publish(Bool(data=True))
         self.get_logger().info(f"[{self.camera_name}] /record_start=True")
+
 
     def stop_recording(self):
         if self.recording:
