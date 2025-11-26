@@ -1,5 +1,6 @@
 from launch import LaunchDescription
-from launch_ros.actions import Node, LifecycleNode
+from launch.actions import TimerAction
+from launch_ros.actions import LifecycleNode, Node
 from ament_index_python.packages import get_package_share_directory
 import os
 
@@ -7,57 +8,53 @@ import os
 def generate_launch_description():
     bringup_share = get_package_share_directory("rts_bringup")
     slam_cfg = os.path.join(bringup_share, "params", "slam_toolbox.yaml")
-    loc_cfg = os.path.join(bringup_share, "params", "localization.yaml")
 
     # ----------------------------------------------------------
-    # SLAM Toolbox lifecycle node (ROS 2 Jazzy) with autostart
+    # SLAM Toolbox lifecycle node (ROS 2 Jazzy)
     # ----------------------------------------------------------
     slam_node = LifecycleNode(
         package="slam_toolbox",
         executable="sync_slam_toolbox_node",
         name="slam_toolbox",
-        namespace='',                  # required in Jazzy
+        namespace='',
         output="screen",
         parameters=[slam_cfg],
-        autostart=True,                # auto configure + activate
+        autostart=True,  # configure + activate automatically
     )
 
     # ----------------------------------------------------------
-    # Static LiDAR → base_link transform (meters, roll/pitch/yaw)
+    # Static transforms (DELAYED so SLAM toolbox is ACTIVE first)
     # ----------------------------------------------------------
     lidar_tf = Node(
         package="tf2_ros",
         executable="static_transform_publisher",
         name="lidar_tf",
+        # 0.813 forward, 0.464 left, 1.048 up, pitch = -0.1152 rad
         arguments=[
-            "0.813",    # x forward
-            "0.464",    # y right
-            "1.048",    # z up
-            "0",        # roll
-            "-0.1152",  # pitch (downward tilt)
-            "0",        # yaw
-            "base_link",
-            "laser"
+            "0.813", "0.464", "1.048",
+            "0", "-0.1152", "0",
+            "base_link", "laser"
         ],
     )
 
-    # ----------------------------------------------------------
-    # Static odom → base_link transform (identity)
-    # ----------------------------------------------------------
     odom_base_tf = Node(
         package="tf2_ros",
         executable="static_transform_publisher",
         name="odom_base_tf",
         arguments=[
-            "0", "0", "0",    # x y z
-            "0", "0", "0",    # roll pitch yaw
-            "odom",
-            "base_link"
+            "0", "0", "0",
+            "0", "0", "0",
+            "odom", "base_link"
         ],
+    )
+
+    # Delay TFs for 2 seconds to ensure SLAM is ACTIVE and listening
+    delayed_tfs = TimerAction(
+        period=2.0,
+        actions=[lidar_tf, odom_base_tf]
     )
 
     return LaunchDescription([
         slam_node,
-        lidar_tf,
-        odom_base_tf,
+        delayed_tfs
     ])
