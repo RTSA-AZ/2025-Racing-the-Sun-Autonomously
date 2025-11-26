@@ -14,9 +14,13 @@ def generate_launch_description():
             # ----------------------------------------------------------
             # SLAM Toolbox (LiDAR-only)
             # ----------------------------------------------------------
+            # IMPORTANT:
+            # Use "slam_toolbox" (non-lifecycle) instead of
+            # "sync_slam_toolbox_node" (lifecycle, stays unconfigured)
+            # ----------------------------------------------------------
             Node(
                 package="slam_toolbox",
-                executable="sync_slam_toolbox_node",
+                executable="slam_toolbox",     # <-- FIXED HERE
                 name="slam_toolbox",
                 output="screen",
                 parameters=[slam_cfg],
@@ -32,6 +36,10 @@ def generate_launch_description():
                 # LiDAR pose relative to base_link (meters, radians)
                 arguments=["0.813", "0.464", "1.048", "0", "-0.1152", "0.0017", "base_link", "laser"],
             ),
+
+            # ----------------------------------------------------------
+            # Static odom → base_link (identity) — needed for SLAM
+            # ----------------------------------------------------------
             Node(
                 package="tf2_ros",
                 executable="static_transform_publisher",
@@ -39,13 +47,9 @@ def generate_launch_description():
                 arguments=["0", "0", "0", "0", "0", "0", "odom", "base_link"],
             ),
 
-
             # ----------------------------------------------------------
             # VISUAL DATA FUSION (DISABLED)
             # ----------------------------------------------------------
-            # The EKF was previously fusing visual SLAM + LiDAR.
-            # We comment this out to remove all visual SLAM dependence.
-            #
             # Node(
             #     package="robot_localization",
             #     executable="ekf_node",
@@ -56,10 +60,5 @@ def generate_launch_description():
             #         ("/odometry/filtered", "/localization/odometry"),
             #     ],
             # ),
-
-            # ----------------------------------------------------------
-            # If you had camera TFs, camera drivers, or VSLAM nodes,
-            # they would also be commented out here.
-            # ----------------------------------------------------------
         ]
     )
