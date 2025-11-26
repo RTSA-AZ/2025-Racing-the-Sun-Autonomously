@@ -20,7 +20,7 @@ def generate_launch_description():
             # ----------------------------------------------------------
             Node(
                 package="slam_toolbox",
-                executable="slam_toolbox",     # <-- FIXED HERE
+                executable="slam_toolbox",
                 name="slam_toolbox",
                 output="screen",
                 parameters=[slam_cfg],
