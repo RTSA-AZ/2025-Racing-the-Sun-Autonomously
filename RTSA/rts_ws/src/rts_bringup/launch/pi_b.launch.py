@@ -23,17 +23,21 @@ def generate_launch_description():
     )
 
     # ----------------------------------------------------------
-    # Static transforms (DELAYED so SLAM toolbox is ACTIVE first)
+    # Static transforms (NEW STYLE arguments, correct timestamps)
     # ----------------------------------------------------------
     lidar_tf = Node(
         package="tf2_ros",
         executable="static_transform_publisher",
         name="lidar_tf",
-        # 0.813 forward, 0.464 left, 1.048 up, pitch = -0.1152 rad
         arguments=[
-            "0.813", "0.464", "1.048",
-            "0", "-0.1152", "0",
-            "base_link", "laser"
+            "--x", "0.813",
+            "--y", "0.464",
+            "--z", "1.048",
+            "--roll", "0",
+            "--pitch", "-0.1152",
+            "--yaw", "0",
+            "base_link",
+            "laser",
         ],
     )
 
@@ -42,16 +46,21 @@ def generate_launch_description():
         executable="static_transform_publisher",
         name="odom_base_tf",
         arguments=[
-            "0", "0", "0",
-            "0", "0", "0",
-            "odom", "base_link"
+            "--x", "0",
+            "--y", "0",
+            "--z", "0",
+            "--roll", "0",
+            "--pitch", "0",
+            "--yaw", "0",
+            "odom",
+            "base_link",
         ],
     )
 
-    # Delay TFs for 2 seconds to ensure SLAM is ACTIVE and listening
+    # Delay TFs so SLAM is ACTIVE first
     delayed_tfs = TimerAction(
         period=2.0,
-        actions=[lidar_tf, odom_base_tf]
+        actions=[lidar_tf, odom_base_tf],
     )
 
     return LaunchDescription([
