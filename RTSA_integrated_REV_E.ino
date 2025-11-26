@@ -70,6 +70,7 @@ const uint16_t RTSA_UDP_PORT_AUTO_CMD = 5008;
 const char*    RTSA_RUN_START_TOKEN    = "rtsa_start";
 const char*    RTSA_RUN_STOP_TOKEN     = "rtsa_stop";
 const char*    RTSA_SHUTDOWN_TOKEN     = "rtsa_shutdown";
+const char*    RTSA_AUTO_START_TOKEN     = "rtsa_auto_start";
 
 EthernetUDP RTSA_Udp;
 
@@ -256,6 +257,9 @@ enum AppScreen {
 };
 
 AppScreen currentScreen = MODE_SELECT;
+
+void switchScreen(AppScreen newScreen);
+
 
 // ---- LVGL Screen Pointers ----
 lv_obj_t* mode_select_screen_obj;
@@ -939,6 +943,7 @@ void setupAutonomousDistance() {
         snprintf(buf_total, sizeof(buf_total), "Total Distance:\n%.2f m", total_distance);
         lv_label_set_text(lbl_current_distance, buf_current);
         lv_label_set_text(lbl_total_distance, buf_total);
+        sendAutoStart();
     }, LV_EVENT_CLICKED, nullptr);
 }
 void setupAutonomousRunningDist() {
@@ -1883,9 +1888,17 @@ static inline void rtsa_sendShutdownToAll(const char* msg) {
   rtsa_sendUdp(RTSA_NODE_WINDOWS,    RTSA_UDP_PORT_SHUTDOWN, msg);
 }
 
+static inline void rtsa_sendAutoToAll(const char* msg) {
+  rtsa_sendUdp(RTSA_NODE_MANAGER,    RTSA_UDP_PORT_RUN, msg);
+  rtsa_sendUdp(RTSA_NODE_IMAGE_PROC, RTSA_UDP_PORT_RUN, msg);
+  rtsa_sendUdp(RTSA_NODE_DATABASE,   RTSA_UDP_PORT_RUN, msg);
+  rtsa_sendUdp(RTSA_NODE_WINDOWS,    RTSA_UDP_PORT_RUN, msg);
+}
+
 void sendRunStart()  { rtsa_sendRunToAll(RTSA_RUN_START_TOKEN); }
 void sendRunStop()   { rtsa_sendRunToAll(RTSA_RUN_STOP_TOKEN); }
 void sendShutdown()  { rtsa_sendShutdownToAll(RTSA_SHUTDOWN_TOKEN); }
+void sendAutoStart()  { rtsa_sendAutoToAll(RTSA_AUTO_START_TOKEN); }
 
 static inline uint32_t rtsa_epoch() { return millis() / 1000u; }
 
