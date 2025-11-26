@@ -1,8 +1,7 @@
 from launch import LaunchDescription
 from launch_ros.actions import Node, LifecycleNode
-from launch.actions import RegisterEventHandler
-from launch.event_handlers import OnStateTransition
 from ament_index_python.packages import get_package_share_directory
+from launch.actions import TimerAction
 import os
 
 
@@ -13,7 +12,7 @@ def generate_launch_description():
     loc_cfg = os.path.join(bringup_share, "params", "localization.yaml")
 
     # ----------------------------------------------------------
-    # SLAM Toolbox (Lifecycle Node, ROS 2 Jazzy)
+    # SLAM Toolbox lifecycle node (Jazzy)
     # ----------------------------------------------------------
     slam_node = LifecycleNode(
         package="slam_toolbox",
@@ -24,22 +23,33 @@ def generate_launch_description():
     )
 
     # ----------------------------------------------------------
-    # Auto-Configure and Auto-Activate SLAM Toolbox
+    # Auto-configure SLAM (WAIT 2 SEC)
     # ----------------------------------------------------------
-    slam_activate = RegisterEventHandler(
-        OnStateTransition(
-            target_lifecycle_node=slam_node,
-            start_state='unconfigured',
-            goal_state='inactive',
-            entities=[
-                Node(
-                    package='ros2cli',
-                    executable='ros2',
-                    arguments=['lifecycle', 'set', '/slam_toolbox', 'activate'],
-                    output='screen',
-                )
-            ],
-        )
+    slam_configure = TimerAction(
+        period=2.0,
+        actions=[
+            Node(
+                package='ros2cli',
+                executable='ros2',
+                arguments=['lifecycle', 'set', '/slam_toolbox', 'configure'],
+                output='screen'
+            )
+        ]
+    )
+
+    # ----------------------------------------------------------
+    # Auto-activate SLAM (WAIT 4 SEC)
+    # ----------------------------------------------------------
+    slam_activate = TimerAction(
+        period=4.0,
+        actions=[
+            Node(
+                package='ros2cli',
+                executable='ros2',
+                arguments=['lifecycle', 'set', '/slam_toolbox', 'activate'],
+                output='screen'
+            )
+        ]
     )
 
     # ----------------------------------------------------------
@@ -49,7 +59,6 @@ def generate_launch_description():
         package="tf2_ros",
         executable="static_transform_publisher",
         name="lidar_tf",
-        # LiDAR pose relative to base_link (meters, radians)
         arguments=["0.813", "0.464", "1.048", "0", "-0.1152", "0.0017", "base_link", "laser"],
     )
 
@@ -64,7 +73,7 @@ def generate_launch_description():
     )
 
     # ----------------------------------------------------------
-    # VISUAL DATA FUSION (DISABLED — kept exactly as requested)
+    # VISUAL DATA FUSION (Commented out as requested)
     # ----------------------------------------------------------
     # Node(
     #     package="robot_localization",
@@ -72,16 +81,13 @@ def generate_launch_description():
     #     name="ekf_filter_node",
     #     output="screen",
     #     parameters=[loc_cfg],
-    #     remappings=[
-    #         ("/odometry/filtered", "/localization/odometry"),
-    #     ],
+    #     remappings=[("/odometry/filtered", "/localization/odometry")],
     # ),
 
     return LaunchDescription([
         slam_node,
+        slam_configure,
         slam_activate,
         lidar_tf,
-        odom_base_tf,
-
-        # commented EKF is kept above as requested
+        odom_base_tf
     ])
