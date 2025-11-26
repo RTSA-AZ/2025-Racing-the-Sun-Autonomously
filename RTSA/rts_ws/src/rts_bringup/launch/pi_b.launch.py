@@ -14,23 +14,31 @@ def generate_launch_description():
     # ----------------------------------------------------------
     slam_node = LifecycleNode(
         package="slam_toolbox",
-        executable="sync_slam_toolbox_node",  # this *does* exist on your system
+        executable="sync_slam_toolbox_node",
         name="slam_toolbox",
-        namespace='',                         # required in Jazzy
+        namespace='',                  # required in Jazzy
         output="screen",
         parameters=[slam_cfg],
-        autostart=True,                       # <-- auto configure + activate
+        autostart=True,                # auto configure + activate
     )
 
     # ----------------------------------------------------------
-    # Static LiDAR → base_link transform
+    # Static LiDAR → base_link transform (meters, roll/pitch/yaw)
     # ----------------------------------------------------------
     lidar_tf = Node(
         package="tf2_ros",
         executable="static_transform_publisher",
         name="lidar_tf",
-        # LiDAR pose relative to base_link (meters, radians)
-        arguments=["0.813", "0.464", "1.048", "0", "-0.1152", "0.0017", "base_link", "laser"],
+        arguments=[
+            "0.813",    # x forward
+            "0.464",    # y right
+            "1.048",    # z up
+            "0",        # roll
+            "-0.1152",  # pitch (downward tilt)
+            "0",        # yaw
+            "base_link",
+            "laser"
+        ],
     )
 
     # ----------------------------------------------------------
@@ -40,22 +48,13 @@ def generate_launch_description():
         package="tf2_ros",
         executable="static_transform_publisher",
         name="odom_base_tf",
-        arguments=["0", "0", "0", "0", "0", "0", "odom", "base_link"],
+        arguments=[
+            "0", "0", "0",    # x y z
+            "0", "0", "0",    # roll pitch yaw
+            "odom",
+            "base_link"
+        ],
     )
-
-    # ----------------------------------------------------------
-    # VISUAL DATA FUSION (DISABLED, left in place)
-    # ----------------------------------------------------------
-    # Node(
-    #     package="robot_localization",
-    #     executable="ekf_node",
-    #     name="ekf_filter_node",
-    #     output="screen",
-    #     parameters=[loc_cfg],
-    #     remappings=[
-    #         ("/odometry/filtered", "/localization/odometry"),
-    #     ],
-    # ),
 
     return LaunchDescription([
         slam_node,
