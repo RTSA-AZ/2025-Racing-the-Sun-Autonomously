@@ -17,23 +17,14 @@ def generate_launch_description():
         autostart=True,
     )
 
-    # ---------------------------------------------------------
-    # NEW-STYLE TF arguments (required in ROS 2 Jazzy!)
-    # STATIC TRANSFORMS WILL DEFINITELY RUN NOW
-    # ---------------------------------------------------------
     lidar_tf = Node(
         package="tf2_ros",
         executable="static_transform_publisher",
         name="lidar_tf",
         arguments=[
-            "--x", "0.813",
-            "--y", "0.464",
-            "--z", "1.048",
-            "--roll", "0",
-            "--pitch", "-0.1152",
-            "--yaw", "0",
-            "base_link",
-            "laser",
+            "0.813", "0.464", "1.048",   # x, y, z
+            "0", "-0.1152", "0",         # yaw, pitch, roll
+            "base_link", "laser"         # parent -> child
         ],
         output="screen",
     )
@@ -43,14 +34,9 @@ def generate_launch_description():
         executable="static_transform_publisher",
         name="odom_base_tf",
         arguments=[
-            "--x", "0",
-            "--y", "0",
-            "--z", "0",
-            "--roll", "0",
-            "--pitch", "0",
-            "--yaw", "0",
-            "odom",
-            "base_link",
+            "0", "0", "0",               # x, y, z
+            "0", "0", "0",               # yaw, pitch, roll
+            "odom", "base_link"          # parent -> child
         ],
         output="screen",
     )
