@@ -42,3 +42,5 @@ slam_toolbox:
 
     # OPTIONAL: SAVE MAP
     serialize_map: false
+    publish_pose: true
+
