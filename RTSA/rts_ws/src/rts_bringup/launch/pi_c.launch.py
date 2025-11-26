@@ -5,14 +5,29 @@ import os
 
 
 def generate_launch_description():
-    bringup_share = get_package_share_directory("rts_bringup")
     actuator_share = get_package_share_directory("rts_actuator")
 
     return LaunchDescription(
         [
 
             # ---------------------------------------------------------
-            # LIDAR-ONLY NAVIGATION: PATH FOLLOWER
+            # STATIC MISSION PATH PUBLISHER  (Option C: SLAM-only path following)
+            # ---------------------------------------------------------
+            Node(
+                package="rts_navigation",
+                executable="mission_path_publisher",
+                name="mission_path_publisher",
+                parameters=[
+                    {
+                        "frame_id": "map",
+                        "path_topic": "/mission_path",
+                    }
+                ],
+                output="screen",
+            ),
+
+            # ---------------------------------------------------------
+            # PATH FOLLOWER  (Uses SLAM odom + mission path)
             # ---------------------------------------------------------
             Node(
                 package="rts_navigation",
@@ -20,21 +35,31 @@ def generate_launch_description():
                 name="path_follower",
                 parameters=[
                     {
-                        "scan_topic": "/scan",
-                        "map_frame": "map",
-                        "odom_frame": "odom",
-                        "base_frame": "base_link",
+                        # Disable camera-based centerline following
+                        "centerline_topic": "/cv/centerline",
+                        "centerline_weight": 0.0,
 
-                        # Outputs TO command_mux:
-                        "output_steer_topic": "/nav/steering_deg",
-                        "output_tier_topic": "/nav/speed_tier",
+                        # Use SLAM odometry from Pi-B
+                        "odom_topic": "/localization/odometry",
+
+                        # Follow mission_path topic
+                        "target_path_topic": "/mission_path",
+                        "path_frame": "map",
+
+                        # Path follower tuning
+                        "lookahead_m": 1.0,
+                        "max_steer_deg": 25.0,
+                        "wheelbase_m": 1.0,
+
+                        # Publish current target path
+                        "path_pub_topic": "/nav/current_path",
                     }
                 ],
                 output="screen",
             ),
 
             # ---------------------------------------------------------
-            # COMMAND MUX – USE NAV OUTPUTS
+            # COMMAND MUX – NAVIGATION MODE ONLY
             # ---------------------------------------------------------
             Node(
                 package="rts_navigation",
@@ -42,12 +67,10 @@ def generate_launch_description():
                 name="command_mux",
                 parameters=[
                     {
-                        "mode": "nav",                    # <-- CHANGED FROM 'vision'
-                        "blend.nav_weight": 1.0,          # 100% fully LiDAR navigation
+                        "mode": "nav",
+                        "blend.nav_weight": 1.0,
                         "output_steer_topic": "/cmd/steering_deg",
                         "output_tier_topic": "/cmd/speed_tier",
-
-                        # NAV INPUTS:
                         "nav_steer_topic": "/nav/steering_deg",
                         "nav_tier_topic": "/nav/speed_tier",
                     }
