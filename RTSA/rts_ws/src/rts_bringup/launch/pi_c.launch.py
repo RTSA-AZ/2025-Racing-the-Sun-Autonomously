@@ -21,6 +21,7 @@ def generate_launch_description():
                     {
                         "frame_id": "map",
                         "path_topic": "/mission_path",
+                        "path_csv": os.environ.get("MISSION_PATH_CSV", ""),
                     }
                 ],
                 output="screen",
@@ -53,6 +54,24 @@ def generate_launch_description():
 
                         # Publish current target path
                         "path_pub_topic": "/nav/current_path",
+                    }
+                ],
+                output="screen",
+            ),
+
+            # ---------------------------------------------------------
+            # CONVERT SLAM_TOOLBOX POSE -> NAV ODOM FOR PATH FOLLOWER
+            # ---------------------------------------------------------
+            Node(
+                package="rts_navigation",
+                executable="pose_to_odom",
+                name="pose_to_odom",
+                parameters=[
+                    {
+                        "pose_topic": "/slam_toolbox/pose",
+                        "odom_topic": "/localization/odometry",
+                        "frame_id": "odom",
+                        "child_frame_id": "base_link",
                     }
                 ],
                 output="screen",

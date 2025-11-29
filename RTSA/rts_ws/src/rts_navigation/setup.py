@@ -21,6 +21,8 @@ setup(
         "console_scripts": [
             "path_follower = rts_navigation.path_follower:main",
             "command_mux = rts_navigation.command_mux:main",
+            "mission_path_publisher = rts_navigation.mission_path_publisher:main",
+            "pose_to_odom = rts_navigation.pose_to_odom:main",
         ],
     },
 )
