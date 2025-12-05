@@ -1,0 +1,6 @@
+gps_logger:
+  ros__parameters:
+    fix_topic: "/fix"
+    path_topic: "/gps_path"
+    export_dir: "/home/ubuntu/rts_logs"
+    decimate_m: 0.5

@@ -1,0 +1,3 @@
+MSE_ft2=0.250
+P95_ft=0.500
+PASS=True

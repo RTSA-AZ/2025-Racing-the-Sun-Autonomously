@@ -1,0 +1,29 @@
+{
+  "name": "RTS ROS2 Humble",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "workspaceFolder": "/workspaces/Racing-the-Sun-Autonomously",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-iot.vscode-ros",
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ],
+      "settings": {
+        "python.analysis.extraPaths": [
+          "/opt/ros/humble/lib/python3.10/site-packages",
+          "/workspaces/Racing-the-Sun-Autonomously/rts_ws/install/lib/python3.10/site-packages"
+        ]
+      }
+    }
+  },
+  "postCreateCommand": "bash postCreate.sh",
+  "runArgs": [
+    "--device=/dev/video0",
+    "--device=/dev/video1",
+    "--device=/dev/video2"
+  ],
+  "remoteUser": "root"
+}

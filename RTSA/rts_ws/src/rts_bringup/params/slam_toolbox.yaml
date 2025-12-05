@@ -1,0 +1,46 @@
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: false
+
+    # FRAMES
+    map_frame: "map"
+    odom_frame: "odom"
+    base_frame: "base_link"
+    scan_topic: "/scan"
+
+    mode: "mapper"
+
+
+    # CORE SLAM SETTINGS
+    resolution: 0.05
+    minimum_travel_distance: 0.05
+    minimum_travel_heading: 0.05
+    minimum_time_interval: 0.0
+
+    # REQUIRED FOR LIDAR-ONLY OPERATION
+    use_tf_scan_transformation: true
+    use_map_scan_matching: true
+    use_scan_matching: true
+    use_scan_barycenter_calculation: true
+
+    # MAP UPDATE + LOOP CLOSURE
+    map_update_interval: 2.0
+    enable_interactive_mode: false
+    throttle_scans: 1
+    max_laser_range: 20.0
+
+    # TF / TIMING
+    transform_timeout: 0.2
+    tf_buffer_duration: 20.0
+    transform_publish_period: 0.02
+    publish_tf: true
+
+    # MISC
+    incremental_covariance: true
+    check_for_nan: true
+    stack_size_to_use: 40000000
+
+    # OPTIONAL: SAVE MAP
+    serialize_map: false
+    publish_pose: true
+

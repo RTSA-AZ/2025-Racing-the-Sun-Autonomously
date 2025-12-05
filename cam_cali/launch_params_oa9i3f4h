@@ -1,0 +1,10 @@
+/**:
+  ros__parameters:
+    child_frame_id: base_link
+    frame_id: odom
+    image_topic: /rtsa/camera_left/image_raw
+    odom_topic: /vslam/odom
+    pose_pub_hz: 20.0
+    publish_tf: true
+    settings_file: /home/rtsa/Racing-the-Sun-Autonomously/RTSA/rts_ws/install/share/rts_orbslam3/params/cam0_orb.yaml
+    voc_file: /home/rtsa/Racing-the-Sun-Autonomously/RTSA/rts_ws/install/share/rts_orbslam3/params/ORBvoc.txt

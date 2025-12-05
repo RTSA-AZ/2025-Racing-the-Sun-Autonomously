@@ -1,0 +1,191 @@
+RTSA Raspberry Pi Cluster Setup Guide (Ubuntu + ROS 2 Jazzy)
+============================================================
+
+System Requirements
+-------------------
+• 3× Raspberry Pi 5 (64-bit, running Ubuntu Server 24.04 LTS)
+• LAN switch (isolated local network, no Internet required after setup)
+• Laptop or host computer for SSH access and Internet Connection Sharing (for setup only)
+• Arduino GIGA R1 with Display Shield and Ethernet Shield on same LAN
+
+Assigned Static IPs:
+- Manager Node:          192.168.137.2
+- Image Processing Node: 192.168.137.3
+- Database Node:         192.168.137.4
+
+--------------------------------------------------------------------
+
+Network Configuration (copy-paste template)
+-------------------------------------------
+During initial flashing, edit the "network-config" file on each SD card.
+
+Replace the IP address below with the correct one for each Pi
+(192.168.137.2 → Manager, 192.168.137.3 → Image Processing, 192.168.137.4 → Database)
+
+----- BEGIN COPY -----
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: false
+      addresses:
+        - 192.168.137.X/24     # replace X with 2, 3, or 4 for each Pi
+      gateway4: 192.168.137.1
+      nameservers:
+        addresses: [8.8.8.8, 1.1.1.1]
+----- END COPY -----
+
+--------------------------------------------------------------------
+
+Step 1: Connect to Each Pi via SSH
+----------------------------------
+After flashing Ubuntu Server 24.04 and setting static IPs, connect via SSH.
+
+Default login credentials:
+    Username: rtsa
+    Password: password
+
+From your laptop:
+    ssh rtsa@192.168.137.2     # Manager
+    ssh rtsa@192.168.137.3     # Image Processing
+    ssh rtsa@192.168.137.4     # Database
+
+Example:
+    ssh rtsa@192.168.137.2
+
+--------------------------------------------------------------------
+
+Step 2: Ensure Internet Access
+------------------------------
+For setup, each Pi needs Internet to install ROS 2 Jazzy and dependencies.
+
+If using Windows Internet Connection Sharing (ICS):
+1. Share your Wi-Fi connection with your Ethernet adapter.
+2. The Ethernet interface will automatically use IP 192.168.137.1.
+3. Each Pi should have gateway set to 192.168.137.1.
+
+Verify from each Pi:
+    ping -c 3 8.8.8.8           # test external Internet
+    ping -c 3 github.com        # test DNS resolution
+
+--------------------------------------------------------------------
+
+Step 3: Generate SSH Key and Connect to GitHub
+----------------------------------------------
+The setup uses SSH to securely clone your repository.
+
+Run on each Pi:
+    ssh-keygen -t ed25519 -C "rtsa@$(hostname)"
+    cat ~/.ssh/id_ed25519.pub
+
+Copy the entire line starting with "ssh-ed25519" and add it to your GitHub account:
+    https://github.com/settings/keys → New SSH Key
+
+Then verify:
+    ssh -T git@github.com
+
+Expected response:
+    Hi <github_username> You've successfully authenticated...
+
+--------------------------------------------------------------------
+
+Step 4: Clone the Repository
+----------------------------
+Once SSH access works, clone the repo:
+    git clone -b rtsa_cluster git@github.com:aleksepulveda/Racing-the-Sun-Autonomously.git
+    cd Racing-the-Sun-Autonomously/RTSA/RTSA_Node_Setups
+
+--------------------------------------------------------------------
+
+Step 5: Run the Common Setup
+----------------------------
+Installs:
+• ROS 2 Jazzy
+• OpenCV, V4L2, FFmpeg
+• Configures ROS_DOMAIN_ID=42
+• Clones and builds workspace
+• Creates UDP Run and Shutdown listener services
+
+Run:
+    bash common_setup.sh
+
+During the first run, it may display:
+    Copy the key below into GitHub → Settings → SSH and GPG keys
+    Press Enter once the key is added to GitHub...
+
+This is normal—it’s verifying GitHub SSH access.
+
+--------------------------------------------------------------------
+
+Step 6: Run Node-Specific Setup
+-------------------------------
+After common setup completes, run the appropriate script for each Pi:
+
+Manager Node (192.168.137.2):
+    bash manager_setup.sh
+
+Image Processing Node (192.168.137.3):
+    bash image_processing_setup.sh
+
+Database Node (192.168.137.4):
+    bash database_setup.sh
+
+Each creates a systemd service for its ROS node and registers with the run-control listener.
+
+--------------------------------------------------------------------
+
+Step 7: Reboot Each Pi
+----------------------
+After setup:
+    sudo reboot
+
+Once rebooted, verify services:
+    systemctl status rtsa-run-listener
+    systemctl status rtsa-shutdown-listener
+
+Both should show "active (running)".
+
+--------------------------------------------------------------------
+
+Step 8: Control from Arduino GIGA R1
+------------------------------------
+The Arduino sends UDP messages to control all Pis.
+
+UDP Commands:
+- 'rtsa_start'    → UDP port 5006 (starts all node services)
+- 'rtsa_stop'     → UDP port 5006 (stops all node services)
+- 'rtsa_shutdown' → UDP port 5005 (safe power-off for all Pis)
+
+--------------------------------------------------------------------
+
+Step 9: Verify ROS 2 Communication
+----------------------------------
+To confirm inter-node messaging:
+
+List ROS topics:
+    ros2 topic list
+
+Echo drive command output:
+    ros2 topic echo /drive_cmd
+
+View camera feed:
+    ros2 run image_view image_view --ros-args -r image:=/cam1/image
+
+--------------------------------------------------------------------
+
+Notes
+-----
+• All services auto-start on boot after installation.
+• No Internet is required after setup; all communication is over LAN.
+• Workspace is located at: ~/rts_ws
+• Middleware: rmw_cyclonedds_cpp
+• ROS_DOMAIN_ID: 42
+
+--------------------------------------------------------------------
+
+✅ Setup Complete!
+-----------------
+Your RTSA cluster is now fully automated:
+• Managed over SSH
+• Controlled via UDP from the Arduino
+• Ready to capture, process, and communicate data autonomously.

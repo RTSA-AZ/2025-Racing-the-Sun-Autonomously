@@ -1,0 +1,48 @@
+# ROS 2 / colcon
+rts_ws/build/
+rts_ws/install/
+rts_ws/log/
+/build/
+/install/
+/log/
+/rts_ws/build/
+/rts_ws/install/
+/.colcon*
+rts_ws/build/
+rts_ws/install/
+.colcon*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+**/__pycache__/
+**/*.pyc
+.venv/
+*.egg-info
+
+# Editors/OS cruft
+.vscode/
+.DS_Store
+Thumbs.db
+.venv/
+venv/
+__pycache__/
+*.pyc
+log/
+log/latest_build/
+
+# IDE
+.vscode/
+.idea/
+
+# Media and data
+road_videos/
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Generated calibration assets and third-party builds
+calibrationdata/
+rts_ws/src/third_party/Pangolin/

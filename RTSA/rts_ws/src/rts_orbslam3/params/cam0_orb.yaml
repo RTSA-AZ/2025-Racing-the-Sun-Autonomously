@@ -1,0 +1,43 @@
+%YAML:1.0
+# Mono camera calibration (3.75 cm squares, 8x6 board)
+Camera.type: "PinHole"
+#Camera.fx: 2087.902220
+#Camera.fy: 2163.514148
+#Camera.cx: 1092.907716
+#Camera.cy: 743.914270
+#Camera.fx: 1391.9
+#Camera.fy: 1442.3
+#Camera.cx: 728.6
+#Camera.cy: 495.9
+Camera.fx: 696.0
+Camera.fy: 961.5
+Camera.cx: 364.3
+Camera.cy: 331.0
+Camera.k1: -0.5153600758850908
+Camera.k2: 0.3543696083435682
+Camera.p1: -0.014880995200505363
+Camera.p2: -0.014480586903150393
+Camera.k3: 0.0
+Camera.width: 640
+Camera.height: 480
+Camera.fps: 25.0
+Camera.RGB: 1
+
+# ORB Extractor Parameters
+ORBextractor.nFeatures: 2000      
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 8
+ORBextractor.minThFAST: 5        
+
+# Viewer parameters (leave defaults)
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3
+Viewer.ViewpointX: 0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -1.8
+Viewer.ViewpointF: 500

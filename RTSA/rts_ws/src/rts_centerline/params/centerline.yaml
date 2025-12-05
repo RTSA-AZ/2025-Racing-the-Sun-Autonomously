@@ -1,0 +1,47 @@
+centerline_node:
+  ros__parameters:
+    canny_low: 50
+    canny_high: 150
+    s_thresh: [120, 255]
+    v_thresh: [180, 255]
+    nwindows: 12
+    margin_px: 60
+    minpix: 40
+    resample_ds: 0.5
+    smooth_window: 7
+    # Left-edge offset mode
+    offset_right_m: 2.0
+    road_width_m: 12.0
+    # Control decomposition
+    lookahead_frac: 0.75
+    steer_gain: 1.0
+    max_angle_deg: 45.0
+    curv_low_thresh: 0.006
+    curv_mid_thresh: 0.003
+    # Direct output topics for actuator bridge
+    steering_topic: "/cv/steering_deg"
+    speed_topic: "/cv/target_speed"
+    speed_tier_topic: "/vehicle/speed_tier"
+
+# Also provide parameters under the runtime node name used in launch ("centerline")
+centerline:
+  ros__parameters:
+    canny_low: 50
+    canny_high: 150
+    s_thresh: [120, 255]
+    v_thresh: [180, 255]
+    nwindows: 12
+    margin_px: 60
+    minpix: 40
+    resample_ds: 0.5
+    smooth_window: 7
+    offset_right_m: 2.0
+    road_width_m: 12.0
+    lookahead_frac: 0.75
+    steer_gain: 1.0
+    max_angle_deg: 45.0
+    curv_low_thresh: 0.006
+    curv_mid_thresh: 0.003
+    steering_topic: "/cv/steering_deg"
+    speed_topic: "/cv/target_speed"
+    speed_tier_topic: "/vehicle/speed_tier"
