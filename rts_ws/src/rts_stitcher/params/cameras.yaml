@@ -1,8 +1,0 @@
-intrinsics:
-  cam0: {fx: 950.0, fy: 950.0, cx: 640.0, cy: 360.0, k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
-  cam1: {fx: 950.0, fy: 950.0, cx: 640.0, cy: 360.0, k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
-  cam2: {fx: 950.0, fy: 950.0, cx: 640.0, cy: 360.0, k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
-extrinsics:
-  cam0_to_cam1: {yaw_deg: 120.0, pitch_deg: 0.0, roll_deg: 0.0}
-  cam1_to_cam2: {yaw_deg: 120.0, pitch_deg: 0.0, roll_deg: 0.0}
-
