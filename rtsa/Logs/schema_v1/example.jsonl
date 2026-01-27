@@ -1,5 +1,0 @@
-{"ts":"2025-09-09T19:30:01Z","source":"camera","level":"INFO","seq":1,"data":{"frame":123,"roi":"0.05w,0.6h;0.95w,0.6h;1w,1h;0w,1h","edges":true}}
-{"ts":"2025-09-09T19:30:01Z","source":"gps","level":"INFO","seq":2,"data":{"lat":32.1071,"lon":-110.7932,"fix":1,"sat":8}}
-{"ts":"2025-09-09T19:30:01Z","source":"ctrl","level":"INFO","seq":3,"data":{"mode":"remote","steer_cmd_deg":-3.2,"brake_cmd":0.0,"throttle_cmd":0.18}}
-{"ts":"2025-09-09T19:30:01Z","source":"sys","level":"WARN","seq":4,"data":{"event":"watchdog_miss","ms":600}}
-
