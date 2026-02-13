@@ -626,6 +626,7 @@ void setupRemoteScreen() {
     lv_obj_set_size(panel_accel, 180, 100);
     lv_obj_set_style_bg_color(panel_accel, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
     lv_obj_set_style_border_width(panel_accel, 2, LV_PART_MAIN);
+    
     lbl_accel = lv_label_create(panel_accel);
     char label_accel[64];
     snprintf(label_accel, sizeof(label_accel), "Accel:\n%.2f", accel_value);
@@ -637,6 +638,7 @@ void setupRemoteScreen() {
     lv_obj_set_size(panel_speed, 180, 100);
     lv_obj_set_style_bg_color(panel_speed, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
     lv_obj_set_style_border_width(panel_speed, 2, LV_PART_MAIN);
+
     lbl_speed = lv_label_create(panel_speed);
     char label_speed[64];
     snprintf(label_speed, sizeof(label_speed), "Speed:\n%.2f", speed_value);
@@ -648,6 +650,7 @@ void setupRemoteScreen() {
     lv_obj_set_size(panel_gps, 200, 100);
     lv_obj_set_style_bg_color(panel_gps, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
     lv_obj_set_style_border_width(panel_gps, 2, LV_PART_MAIN);
+
     lbl_gps = lv_label_create(panel_gps);
     char label_gps[128];
     snprintf(label_gps, sizeof(label_gps), "Lat:\n%.6f\nLon:\n%.6f", gps_lat, gps_long);

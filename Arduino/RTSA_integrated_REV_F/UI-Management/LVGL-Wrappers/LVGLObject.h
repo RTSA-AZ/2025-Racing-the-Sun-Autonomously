@@ -3,10 +3,18 @@
 
 class LVGLObject{
 public:
-    int height;
-    int width;
     lv_obj_t *obj;
     lv_obj_t *parent;
+    int height;
+    int width;
+    lv_color_t color = nullptr;
+    lv_label_t* label = nullptr;
+    lv_bg_opa_t bgOpacity = nullptr; //These should always be init to nullptr in case some aren't set for a given zone
+    lv_border_width_t borderWidth = nullptr;
+    lv_align_t align = nullptr;
+    lv_flex_flow_t flexFlow = nullptr;
+    lv_flex_align_t flexAlign = nullptr;
+    lv_flex_align_t flexAlignDetailed[3] = {nullptr, nullptr, nullptr};
 
     LVGLObject(lv_obj_t *obj, int height, int width, lv_obj_t *parent = nullptr) : obj(obj), parent(parent) {}
     LVGLObject();
@@ -14,6 +22,15 @@ public:
     
     virtual void setSize(int width, int height);
     virtual lv_obj_t *getObject();
+    virtual void setLabel(const char* label);
+    virtual void setColor(unsigned int colorHex);
+    virtual void setDefaultBackgroundOpacity(lv_bg_opa_t bgOpacity);
+    virtual void setBorderWidth(lv_border_width_t borderWidth);
+    virtual void setAlign(lv_align_t align, int xOffset, int yOffset);
+    virtual void setFlexFlow(lv_flex_flow_t flexFlow);
+    virtual void setFlexAlign(lv_flex_align_t flexAlign);
+    virtual void setStyles(lv_bg_opa_t bgOpacity, lv_border_width_t borderWidth, lv_align_t align, int xOffset, int yOffset, lv_flex_flow_t flexFlow, lv_flex_align_t flexAlign);
+    virtual void setStylesDetailed(lv_bg_opa_t bgOpacity, lv_border_width_t borderWidth, lv_align_t align, int xOffset, int yOffset, lv_flex_flow_t flexFlow, lv_flex_align_t flexAlignDetailed[3]);
     virtual ~LVGLObject() = default;
 };
 
@@ -25,23 +42,23 @@ public:
 
 class LVGLZone : public LVGLObject{
 public:
-    lv_bg_opa_t bgOpacity = nullptr; //These should always be init to nullptr in case some aren't set for a given zone
-    lv_border_width_t borderWidth = nullptr;
-    lv_align_t align = nullptr;
-    lv_flex_flow_t flexFlow = nullptr;
-    lv_flex_align_t flexAlign = nullptr;
-    lv_flex_align_t flexAlignDetailed[3] = {nullptr, nullptr, nullptr};
+    LVGLZone(lv_obj_t *obj, int height, int width, lv_obj_t *screen) : LVGLObject(obj, height, width, screen) {}
+    LVGLZone(lv_obj_t *obj, int height, int width, LVGLScreen screen) : LVGLZone(obj, height, width, screen.getObject()) {}
+};
 
-    LVGLZone(lv_obj_t *obj, int height, int width, lv_obj_t *screen) : LVGLObject(obj, height, width, screen);
-    LVGLZone(lv_obj_t *obj, int height, int width, LVGLScreen screen) : LVGLZone(obj, height, width, screen.getObject());
+class LVGLLabel : public LVGLObject{
+public:
+    lv_flex_grow_t flexGrow;
+    lv_text_align_t textAlign;
 
-    void setDefaultBackgroundOpacity(lv_bg_opa_t bgOpacity);
-    void setBorderWidth(lv_border_width_t borderWidth);
-    void setAlign(lv_align_t align, int xOffset, int yOffset);
-    void setFlexFlow(lv_flex_flow_t flexFlow);
-    void setFlexAlign(lv_flex_align_t flexAlign);
-    void setStyles(lv_bg_opa_t bgOpacity, lv_border_width_t borderWidth, lv_align_t align, int xOffset, int yOffset, lv_flex_flow_t flexFlow, lv_flex_align_t flexAlign);
-    void setStylesDetailed(lv_bg_opa_t bgOpacity, lv_border_width_t borderWidth, lv_align_t align, int xOffset, int yOffset, lv_flex_flow_t flexFlow, lv_flex_align_t flexAlignDetailed[3]);
+    LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj, height, width, zone), flexGrow(flexGrow), textAlign(textAlign) {
+    LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, LVGLZone zone) : LVGLLabel(obj, height, width, label, flexGrow, textAlign, zone.getObject()) {}
+};
+
+class LVGLPanel : public LVGLObject{
+    public:
+        LVGLPanel(lv_obj_t *obj, int height, int width, lv_obj_t *zone) : LVGLObject(obj, height, width, zone) {}
+        LVGLPanel(lv_obj_t *obj, int height, int width, LVGLZone zone) : LVGLPanel(obj, height, width, zone.getObject()) {}
 };
 
 

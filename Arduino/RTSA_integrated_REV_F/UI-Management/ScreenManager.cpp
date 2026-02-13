@@ -10,8 +10,8 @@ ScreenManager::ScreenManager(AppScreen initialScreen) {
 void ScreenManager::setScreen(AppScreen newScreen) {
     this->currentScreen = newScreen;
 
-    switch(newScreen) {
-        case MODE_SELECT:  //We'll need to load these objects in to the screen manager after setup() is called, and throw an error if they aren't setup correctly.
+    switch(newScreen) { //TODO: Setup enums so that setScreen works as intended
+        case MODE_SELECT:  
           lv_scr_load(modeSelectScreen.getScreenObj()); //Therefore, our screens will need to be stored within ScreenManager as well to make things easy on ourselves.
           break;
         case MANUAL: lv_scr_load(manualScreen.getScreenObj()); break;
@@ -25,13 +25,13 @@ int ScreenManager::getScreen() {
     return currentScreen;
 }
 
-void ScreenManager::setup() {
+void ScreenManager::setup() { //After setup() is called, and throw an error if a screen isn't setup correctly. (e.g. iterating through the screen's objects using DFS to make sure they are init correctly)
     this-> modeSelectScreen = setupModeSelectScreen();
     this-> manualScreen = setupManualScreen();
     this-> remoteScreen = setupRemoteScreen();
     this-> autonomousSetupScreen = setupAutonomousScreen();
-    if (initialScreen != MODE_SELECT) {
-        setScreen(MODE_SELECT);
+    if (initialScreen != MODE_SELECT) { 
+        setScreen(initialScreen);
     }
 }
 
@@ -59,17 +59,13 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     //Manual button
-    LVGLButton manualBtn = LVGLButton(nullptr, middleZone, "Manual", changeModeEvent); //changeModeEvent (default was mode_button_event) callback needs impl
-    manualBtn.setColor(0xCCCCCC);
-    manualBtn.setSize(200, 80); 
+    LVGLButton manualBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Manual", changeModeEvent); //changeModeEvent (default was mode_button_event) callback needs impl
+
     //Remote button
-    LVGLButton remoteBtn = LVGLButton(nullptr, middleZone, "Remote", changeModeEvent);
-    remoteBtn.setColor(0xCCCCCC);
-    remoteBtn.setSize(200, 80);
+    LVGLButton remoteBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Remote", changeModeEvent);
+
     //Autonomous button
-    LVGLButton autonomousBtn = LVGLButton(nullptr, middleZone, "Autonomous", changeModeEvent);
-    autonomousBtn.setColor(0xCCCCCC); 
-    autonomousBtn.setSize(200, 80); //Starting to consider we should've made color and size in the constructor for a button
+    LVGLButton autonomousBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Autonomous", changeModeEvent);
 
     // ==== Bottom zone (holds confirm button) =====
     LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), 80, modeSelectScreen);
@@ -82,8 +78,8 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     //Confirm button
-    LVGLButton confirmBtn = LVGLButton(nullptr, bottomZone, "Confirm", confirmModeEvent); //confirmModeEvent (default was confirm_mode_event) callback needs impl
-    confirmBtn.setColor(0xCCCCCC);
+    LVGLButton confirmBtn = LVGLButton(nullptr, 200, 60, 0xCCCCCC, bottomZone, "Confirm", confirmModeEvent); //confirmModeEvent (default was confirm_mode_event) callback needs impl
+    lv_obj_align(confirmBtn.getObject(), LV_ALIGN_CENTER, 0, 0);
 
     return modeSelectScreen;
 }
@@ -102,7 +98,7 @@ LVGLScreen ScreenManager::setupManualScreen() {
     );
 
     //Back button
-    LVGLButton backBtn = LVGLButton(nullptr, topZone, "Back", [](lv_event_t* e){
+    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", [](lv_event_t* e){
         switchScreen(MODE_SELECT); //This lambda is just a placeholder, we'll need to implement the actual back button event callback later
     });
 
@@ -111,7 +107,7 @@ LVGLScreen ScreenManager::setupManualScreen() {
     spacer.setDefaultBackgroundOpacity(LV_OPA_TRANSP);
 
     //Mode Label
-    //LVGLLabel needs impl
+    LVGLLabel modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nManual", 1, LV_TEXT_ALIGN_RIGHT, topZone);
 
     // --- Bottom zone ---
     LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), Display.height() - 80, manualScreen);
@@ -123,14 +119,29 @@ LVGLScreen ScreenManager::setupManualScreen() {
         [LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER]
     );
 
-    // Accel, speed, gps display (requires LVGLLabel impl)
+    //Accel, speed, gps labels. may need impl for snprintf for formatting these labels correctly
+    // Accel
+    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    accelPanel.setColor(0xCCCCCC);
+    accelPanel.setBorderWidth(2);
+    LVGLLabel accelLabel = LVGLLabel(nullptr, 0, 0, "Accel:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, accelPanel);
+    
+    //Speed
+    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    speedPanel.setColor(0xCCCCCC);
+    speedPanel.setBorderWidth(2);
+    LVGLLabel speedLabel = LVGLLabel(nullptr, 0, 0, "Speed:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, speedPanel);
+
+    //GPS
+    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    gpsPanel.setColor(0xCCCCCC);
+    gpsPanel.setBorderWidth(2);
+    LVGLLabel gpsLabel = LVGLLabel(nullptr, 0, 0, "GPS:\nLat: %.2f\nLon: %.2f", 1, LV_TEXT_ALIGN_CENTER, gpsPanel);
 
     //Record button
-    LVGLButton recordBtn = LVGLButton(nullptr, bottomZone, "Record", [](lv_event_t* e){
+    LVGLButton recordBtn = LVGLButton(nullptr, 180, 100, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
         //This lambda is just a placeholder, we'll need to implement the actual record button event callback later
     });
-    recordBtn.setColor(0xFF0000);
-    recordBtn.setSize(180, 100);
 
     return manualScreen;
 }
@@ -158,7 +169,7 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
     spacer.setDefaultBackgroundOpacity(LV_OPA_TRANSP);
 
     //Mode Label
-    //LVGLLabel needs impl
+    LVGLLabel modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nRemote", 1, LV_TEXT_ALIGN_RIGHT, topZone);
 
     // --- Bottom zone ---
     LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), Display.height() - 80, remoteScreen);
@@ -170,14 +181,10 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
         [LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER]
     );
 
-    // Accel, speed display (requires LVGLLabel impl)
-
     //Record button
-    LVGLButton recordBtn = LVGLButton(nullptr, bottomZone, "Record", [](lv_event_t* e){
+    LVGLButton recordBtn = LVGLButton(nullptr, 180, 100, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
         //This lambda is just a placeholder, we'll need to implement the actual record button event callback later
     });
-    recordBtn.setColor(0xFF0000);
-    recordBtn.setSize(180, 100);
 
     return remoteScreen;
 }
@@ -205,7 +212,7 @@ LVGLScreen ScreenManager::setupAutonomousScreen() {
     spacer.setDefaultBackgroundOpacity(LV_OPA_TRANSP);
 
     //Mode Label
-    //LVGLLabel needs impl
+    LVGLLabel modeLabel = LVGLLabel(nullptr, topZone, "Current Mode:\nAutonomous Setup", 1, LV_TEXT_ALIGN_RIGHT); 
 
     // --- Bottom zone ---
     LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), Display.height() - 80, autonomousScreen);
@@ -220,3 +227,5 @@ LVGLScreen ScreenManager::setupAutonomousScreen() {
     //Laps, calibration, set distance buttons. I'm not sure if set distance/laps will even be implemented, so I might just omit them in the final feature impl after implementing LVGLLabel and fixing button constructor
     return autonomousScreen;
 }
+
+//Autonomous cal screen (TODO) for when we are more aware of what kind of calibrations we're actually doing
