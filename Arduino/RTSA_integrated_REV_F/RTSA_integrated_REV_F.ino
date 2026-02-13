@@ -398,6 +398,7 @@ void setupModeSelectScreen() {
     lv_obj_align(top_zone, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_set_style_bg_opa(top_zone, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(top_zone, 0, 0);
+
     lv_obj_t* top_label = lv_label_create(top_zone);
     lv_label_set_text(top_label, "Please select a mode");
     lv_obj_center(top_label);
@@ -415,28 +416,36 @@ void setupModeSelectScreen() {
     btn_manual = lv_btn_create(middle_zone);
     lv_obj_set_size(btn_manual, 200, 80);
     lv_obj_set_style_bg_color(btn_manual, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
+    lv_obj_add_event_cb(btn_manual, mode_button_event, LV_EVENT_CLICKED, NULL);
+
+    //Manual label
     lv_obj_t* lbl_manual = lv_label_create(btn_manual);
     lv_label_set_text(lbl_manual, "Manual");
     lv_obj_center(lbl_manual);
-    lv_obj_add_event_cb(btn_manual, mode_button_event, LV_EVENT_CLICKED, NULL);
+    
 
     // Remote button
     btn_remote = lv_btn_create(middle_zone);
     lv_obj_set_size(btn_remote, 200, 80);
     lv_obj_set_style_bg_color(btn_remote, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
+    lv_obj_add_event_cb(btn_remote, mode_button_event, LV_EVENT_CLICKED, NULL);
+
+    //Remote label
     lv_obj_t* lbl_remote = lv_label_create(btn_remote);
     lv_label_set_text(lbl_remote, "Remote");
     lv_obj_center(lbl_remote);
-    lv_obj_add_event_cb(btn_remote, mode_button_event, LV_EVENT_CLICKED, NULL);
 
     // Autonomous button
     btn_autonomous = lv_btn_create(middle_zone);
     lv_obj_set_size(btn_autonomous, 200, 80);
     lv_obj_set_style_bg_color(btn_autonomous, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
+    lv_obj_add_event_cb(btn_autonomous, mode_button_event, LV_EVENT_CLICKED, NULL);
+
+    //Autonomous label
     lv_obj_t* lbl_autonomous = lv_label_create(btn_autonomous);
     lv_label_set_text(lbl_autonomous, "Autonomous");
     lv_obj_center(lbl_autonomous);
-    lv_obj_add_event_cb(btn_autonomous, mode_button_event, LV_EVENT_CLICKED, NULL);
+
 
     // Bottom zone: Confirm button
     lv_obj_t* bottom_zone = lv_obj_create(mode_select_screen_obj);
@@ -445,13 +454,16 @@ void setupModeSelectScreen() {
     lv_obj_set_style_bg_opa(bottom_zone, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(bottom_zone, 0, 0);
 
+    //Confirm button
     lv_obj_t* btn_confirm = lv_btn_create(bottom_zone);
     lv_obj_set_size(btn_confirm, 200, 60);
     lv_obj_align(btn_confirm, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_event_cb(btn_confirm, confirm_mode_event, LV_EVENT_CLICKED, NULL);
+
+    //Confirm label
     lv_obj_t* lbl_confirm = lv_label_create(btn_confirm);
     lv_label_set_text(lbl_confirm, "Confirm");
     lv_obj_center(lbl_confirm);
-    lv_obj_add_event_cb(btn_confirm, confirm_mode_event, LV_EVENT_CLICKED, NULL);
 }
 
 void setupManualScreen() {
@@ -469,14 +481,16 @@ void setupManualScreen() {
     // Back button
     lv_obj_t* btn_back = lv_btn_create(top_zone);
     lv_obj_set_size(btn_back, 120, 50);
-    lv_obj_t* lbl_back = lv_label_create(btn_back);
-    lv_label_set_text(lbl_back, "Back");
-    lv_obj_center(lbl_back);
     lv_obj_add_event_cb(btn_back, [](lv_event_t* e){
         recording = false;               
         lv_obj_set_style_bg_color(btn_record_manual, lv_color_hex(0xFF0000), LV_PART_MAIN); 
         back_to_mode_select_event(e);
     }, LV_EVENT_CLICKED, NULL);
+
+    //Back Label
+    lv_obj_t* lbl_back = lv_label_create(btn_back);
+    lv_label_set_text(lbl_back, "Back");
+    lv_obj_center(lbl_back);
 
     // Spacer
     lv_obj_t* spacer = lv_obj_create(top_zone);
