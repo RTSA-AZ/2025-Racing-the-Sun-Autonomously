@@ -1748,6 +1748,11 @@ void updateCurrentHeading(){
   currHeading = (int)((potPos - potCenter) / potStepSize);  //returns the step of current heading
 }
 
+/**
+ * REMOTEMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates
+ * @param {number} updatedSteer - The updated steering target (left/right)
+ * @returns {void} Updates targHeading to be compared to potentiometer reading
+ */ 
 void updateTargetHeading(){
   int updatedSteer = steering;
 
@@ -1760,6 +1765,12 @@ void updateTargetHeading(){
   targHeading = (int)((updatedSteer - steerCenter) / steerDZRadius);  //returns the step of target heading
 }
 
+/**
+ * REMOTEMODE: Changes the wheel direction based on the steer topic TOPIC: turnDir Updates
+ * @param {number} currHeading - Current direction read from potentiometer
+ * @param {number} targHeading - Direction of steering wheel
+ * @returns {void} Updates targTurnDir to move wheel 
+ */
 void updateTargetTurnDir(){
   int heading_diff = currHeading - targHeading;
 
@@ -1803,6 +1814,9 @@ void updateTargetTurnSpeed(){
 
 }
 
+/**
+ * 
+ */
 void updateCurrentTurnDir(){
   //If the motor is now stopped and I want to go either left or right, set direction pin
   if(currTurnSpeed == 0){
@@ -2085,6 +2099,12 @@ void auto_updateCurrentHeading() {
   auto_currHeading = (int)((auto_potPos - potCenter) / potStepSize);
 }
 
+/**
+ * AUTOMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates
+ * @see {@link rtsa_autoHeadingToSteps}
+ * @param {number} auto_target_heading - The current steering target (left/right)
+ * @returns {void} Updates auto_targHeading to 30 or -30 (unsure if left or right) based on what it is currently
+ */ 
 void auto_updateTargetHeading() {
     auto_targHeading = rtsa_autoHeadingToSteps(auto_target_heading);
 }
