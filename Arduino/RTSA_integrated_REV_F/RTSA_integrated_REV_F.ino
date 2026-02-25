@@ -2141,13 +2141,7 @@ void auto_updateCurrentHeading() {
 }
 
 /**
- * AUTOMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates
- * @see {@link rtsa_autoHeadingToSteps}
- * @param {number} auto_target_heading - The current steering target (left/right)
- * @returns {void} Updates auto_targHeading to 30 or -30 (unsure if left or right) based on what it is currently
- */ 
-/**
- * AUTOMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates
+ * AUTOMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates TYPE: Target
  * @see {@link rtsa_autoHeadingToSteps}
  * @param {number} auto_target_heading - The current steering target (left/right)
  * @returns {void} Updates auto_targHeading to 30 or -30 (unsure if left or right) based on what it is currently
