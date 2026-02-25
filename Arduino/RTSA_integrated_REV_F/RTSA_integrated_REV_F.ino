@@ -1472,7 +1472,13 @@ void setupManual() {
 }
 
 //CHECKING STAGES
-int Manual_CheckDesiredDrive(int PEDAL_VAL){
+/**
+* MANUALMODE: Updates target drive based on recorded pedal value (off, medium, high) TOPIC: targetDrive Updates TYPE: Target
+* @param {number} pedalVal - Current voltage input from the pedal (main numerical input)
+* @returns {number} targetDrive - Target drive speed of the kart (off, medium, high)
+* @note NEEDS TO BE CHANGED TO OFF, LOW, MEDIUM, HIGH
+*/
+int Manual_CheckDesiredDrive(int PEDAL_VAL){ //should be targetDrive
   int DESIRED_DRIVE;
 
   if(PEDAL_VAL < 376){
@@ -1488,6 +1494,13 @@ int Manual_CheckDesiredDrive(int PEDAL_VAL){
   return DESIRED_DRIVE;
 }
 
+/**
+* MANUALMODE: Updates current drive speed based on target TOPIC: currentDrive Updates TYPE: Current
+* @param {number} currentDrive - The current drive speed of the kart
+* @param {number} targetDrive - The target (wanted) drive speed of the kart
+* @returns {int} Increment/decrement currDrive speed with driveStepSize
+* @returns {void} Drives forwards at the given drive speed // Should be moved to its own function/area
+*/
 int Manual_UpdateCurrentDrive(){
     //RAMP UP OR DOWN
   if(manualCurrentDrive  < manualDesiredDrive ){
@@ -1549,7 +1562,7 @@ void handleRemote() {
   eStop = pulseIn(2, HIGH);
   steering = pulseIn(3, HIGH);
   throttle = pulseIn(4, HIGH);
-  remoteDesiredDrive = checkTargetDrive(throttle, remoteCurrentDrive);
+  remoteDesiredDrive = checkTargetDrive(throttle, remoteCurrentDrive); //Should be under "DRIVING"
   potPos = analogRead(A1);
   currTime = millis();
 
@@ -1558,9 +1571,9 @@ void handleRemote() {
   checkSignal(throttle);
 
   //STEERING
-  updateCurrentHeading();
+  updateCurrentHeading(); //Why does it update current before target?
   updateTargetHeading();
-  updateTargetTurnDir();
+  updateTargetTurnDir(); //But here updates target before heading?
   updateTargetTurnSpeed();
   updateCurrentTurnDir();
   updateCurrentTurnSpeed();
@@ -1647,7 +1660,14 @@ void checkThrottle(){
 /////////////// DRIVING MOTOR ///////////////
 
 //DRIVES THE DRIVING MOTOR, ALSO CHECKS FOR SHUTDOWN CONDITION
-void updateCurrentDrive(int CURRENT_DRIVE, int DESIRED_DRIVE, bool ISSHUTDOWN){
+/**
+* REMOTEMODE: Updates current drive speed based on target TOPIC: currentDrive Updates TYPE: Current
+* @param {boolean} shutdown - Whether signal has been lost @see {@link checkTargetDrive}
+* @param {number} currentDrive - The current drive speed of the kart
+* @param {number} targetDrive - THe target (wanted) drive speed of the kart
+* @returns {void} Increment/decrement currDrive speed with driveStepSize // Should be an int return (probably)
+*/
+void updateCurrentDrive(int CURRENT_DRIVE, int DESIRED_DRIVE, bool ISSHUTDOWN){ //DESIRED_DRIVE should be targetDrive
   //ESTOP CONDITION
   if(!ISSHUTDOWN){
     //RAMP UP OR DOWN
@@ -1670,7 +1690,14 @@ void updateCurrentDrive(int CURRENT_DRIVE, int DESIRED_DRIVE, bool ISSHUTDOWN){
 //MID SPEED     (1301 < x < 1700)
 //HIGH SPEED    (1701 < x < 1900)
 //ESTOP MALSPEED    (> 1900)
-int checkTargetDrive(unsigned long THROTTLE, int CURRENT_DRIVE){
+/**
+ * REMOTEMODE: Updates the target drive topic (off, low, medium, high) TOPIC: targetDrive Updates TYPE: Target
+ * @param {boolean} signal - Whether signal has been received recently from remote
+ * @param {number} throttle - Throttle number received from remote (main numerical input)
+ * @param {number} currentDrive - Current (actual) drive speed of the kart
+ * @returns {int} desiredDrive - Target drive speed of the kart (off, low, medium, high)
+ */ 
+int checkTargetDrive(unsigned long THROTTLE, int CURRENT_DRIVE){ //should be "updateTargetDrive"
   int DESIRED_DRIVE;
 
   if(isNoSignal){
@@ -1748,6 +1775,11 @@ void updateCurrentHeading(){
   currHeading = (int)((potPos - potCenter) / potStepSize);  //returns the step of current heading
 }
 
+/**
+ * REMOTEMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates TYPE: Target
+ * @param {number} updatedSteer - The updated steering target (left/right)
+ * @returns {void} Updates targHeading to left/right based on potentiometer reading
+ */ 
 void updateTargetHeading(){
   int updatedSteer = steering;
 
@@ -1760,6 +1792,12 @@ void updateTargetHeading(){
   targHeading = (int)((updatedSteer - steerCenter) / steerDZRadius);  //returns the step of target heading
 }
 
+/**
+ * REMOTEMODE: Changes the wheel direction based on the steer topic TOPIC: targetTurnDir Updates TYPE: Target
+ * @param {number} currHeading - Current direction read from potentiometer
+ * @param {number} targHeading - "Wanted" direction of steering wheel
+ * @returns {void} Updates targTurnDir to left/right based on target heading
+ */
 void updateTargetTurnDir(){
   int heading_diff = currHeading - targHeading;
 
@@ -1771,6 +1809,13 @@ void updateTargetTurnDir(){
 
 }
 
+/**
+* REMOTEMODE: Modifies turn speed based on heading topic TOPIC: targetTurnSpeed Updates TYPE: Target
+* @param {number} currHeading - Current direction of steering wheel read from potentiometer
+* @param {number} targHeading - "Wanted" direction of steering wheel
+* @param {number} potPos - Current reading from potentiometer (raw)
+* @returns {void} Updates turn speed to slow, max or none
+*/
 void updateTargetTurnSpeed(){
   int heading_diff = currHeading - targHeading;
 
@@ -1803,6 +1848,11 @@ void updateTargetTurnSpeed(){
 
 }
 
+/**
+ * REMOTEMODE: Updates current "turn direction pin" based on target TOPIC: currentTurnDir Updates TYPE: Current
+ * @param {number} targetTurnDir - Target direction (left/right) to turn
+ * @param {number} currTurnSpeed - Current speed that wheel is changing direction
+ */
 void updateCurrentTurnDir(){
   //If the motor is now stopped and I want to go either left or right, set direction pin
   if(currTurnSpeed == 0){
@@ -1814,6 +1864,11 @@ void updateCurrentTurnDir(){
   }
 }
 
+/**
+* REMOTEMODE: Updates current turn speed based on target TOPIC: currentTurnSpeed Updates TYPE: Current
+* @param {number} targTurnSpeed - Target turn speed (none, slow, max)
+* @returns {void} Increment/decrement currTurnSpeed with turnStepSize (prevents too high)
+*/
 void updateCurrentTurnSpeed(){
   switch(targTurnSpeed){
     case noTurnSpeed:
@@ -2085,6 +2140,12 @@ void auto_updateCurrentHeading() {
   auto_currHeading = (int)((auto_potPos - potCenter) / potStepSize);
 }
 
+/**
+ * AUTOMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates
+ * @see {@link rtsa_autoHeadingToSteps}
+ * @param {number} auto_target_heading - The current steering target (left/right)
+ * @returns {void} Updates auto_targHeading to 30 or -30 (unsure if left or right) based on what it is currently
+ */ 
 void auto_updateTargetHeading() {
     auto_targHeading = rtsa_autoHeadingToSteps(auto_target_heading);
 }
