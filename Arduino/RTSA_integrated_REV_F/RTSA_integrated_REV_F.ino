@@ -1528,7 +1528,6 @@ void handleManual() {
   Serial.println(potPos);
   Serial.println(currHeading);
 
-
 }
 
 // --- Remote Code (from RC_IMPLEMENTATION_REV_f.ino) ---
