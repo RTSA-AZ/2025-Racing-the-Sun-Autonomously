@@ -28,3 +28,7 @@ void Handler::setBrakeActuatorTarget(uint16_t target) { //Copied from original R
   Serial.print("Target: ");
   Serial.println(target);
 }
+
+void Handler::updateCurrentHeading(int potentiometerPos) { //TODO: will have to test whether inlining the value or setting it in the function is better
+  this->currHeadimg = (int)((potentiometerPos - POTENTIOMETER_CENTER) / POTENTIOMETER_STEP_SIZE);
+}
