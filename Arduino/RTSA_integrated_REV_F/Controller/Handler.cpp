@@ -1,6 +1,7 @@
 #include "Handler.h"
 #include "Arduino.h"
 
+//Driving/Braking Topic
 //Will likely need revision as the motor driver changes
 void Handler::sendSyRenCommand(uint8_t cmd, uint8_t data) {
     uint8_t dataSizeCheck = (SYREN_ADDR + cmd + data) & 0x7F;
@@ -29,6 +30,7 @@ void Handler::setBrakeActuatorTarget(uint16_t target) { //Copied from original R
   Serial.println(target);
 }
 
-void Handler::updateCurrentHeading(int potentiometerPos) { //TODO: will have to test whether inlining the value or setting it in the function is better
-  this->currHeadimg = (int)((potentiometerPos - POTENTIOMETER_CENTER) / POTENTIOMETER_STEP_SIZE);
+//Steering Topics
+int Handler::updateCurrentHeading(int potentiometerPos) { 
+  return (int)((potentiometerPos - POTENTIOMETER_CENTER) / POTENTIOMETER_STEP_SIZE);
 }

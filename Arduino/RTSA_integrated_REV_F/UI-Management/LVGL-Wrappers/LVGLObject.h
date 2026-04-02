@@ -51,7 +51,7 @@ public:
     lv_flex_grow_t flexGrow;
     lv_text_align_t textAlign;
 
-    LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj, height, width, zone), flexGrow(flexGrow), textAlign(textAlign) {
+    LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj, height, width, zone), flexGrow(flexGrow), textAlign(textAlign) {}
     LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, LVGLZone zone) : LVGLLabel(obj, height, width, label, flexGrow, textAlign, zone.getObject()) {}
 };
 

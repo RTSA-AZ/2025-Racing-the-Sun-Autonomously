@@ -3,17 +3,18 @@
 
 ManualHandler::ManualHandler() {
     this->pedalVal = 0;
-    this->desiredDrive = OFF_DRIVE;
+    this->targetDrive = OFF_DRIVE;
     this->currentDrive = OFF_DRIVE;
     this->potentiometerPos = POTENTIOMETER_CENTER;
     this->currentHeading = this->updateCurrentHeading(potentiometerPos);
 }
 
+//Driving/Braking Topic
 int ManualHandler::findPedalVal() {
     return analogRead(A0) ?? PEDAL_LOW_RANGE - 1; //Default to off
 }
 
-int ManualHandler::updateDesiredDrive(int pedalVal) {
+int ManualHandler::updateTargetDrive(int pedalVal) {
     if (pedalVal < PEDAL_LOW_RANGE) return OFF_DRIVE;
     if (pedalVal < PEDAL_MED_RANGE) return MED_DRIVE;
     if (pedalVal < PEDAL_HIGH_RANGE) return HIGH_DRIVE;
@@ -21,20 +22,18 @@ int ManualHandler::updateDesiredDrive(int pedalVal) {
     return OFF_DRIVE; //Default to off
 }
 
-void ManualHandler::updateCurrentDrive(int desiredDrive) { //Ramps speed up/down by drive step size
-    if (this->currentDrive < desiredDrive) currentDrive += DRIVE_STEP_SIZE;
-    else if (this->currentDrive > desiredDrive) currentDrive -= DRIVE_STEP_SIZE;
-
+int ManualHandler::updateCurrentDrive(int currentDrive, int targetDrive) { //Ramps speed up/down by drive step size
+    if (this->currentDrive < targetDrive) return currentDrive += DRIVE_STEP_SIZE;
+    else if (this->currentDrive > targetDrive) return currentDrive -= DRIVE_STEP_SIZE;
+    return currentDrive;
 }
 
+//Steering Topic
 int ManualHandler::findPotentiometerPos() {
     return analogRead(A1) ?? POTENTIOMETER_CENTER; //Change dependent on which input is reflective of potentiometer input, defaults to center
 }
 
-void ManualHandler::updateCurrentHeading(int potentiometerPos) {
-    this->currentHeading = (int)((potentiometerPos - POTENTIOMETER_CENTER) / POTENTIOMETER_STEP_SIZE);
-}
-
+//Mode Handling Topic
 void ManualHandler::onChange() {
     Serial.println("Changed to Manual Handler");
 
@@ -50,16 +49,27 @@ void ManualHandler::onChange() {
     Serial.println("Manual Handler Changed.");
 }
 
+void ManualHandler::updateMotors(int currentDrive) {
+    this->driveForward(currentDrive);
+    delay(rampDelay); //Consider replacing delays with sleep so it doesn't halt entire thread
+}
+
 void ManualHandler::handle() {
+
+    //Steering Topic
     this->potentiometerPos = this->findPotentiometerPos();
-     Serial.println(this->potentiometerPos);
-    this->updateCurrentHeading(this->potentiometerPos); //Relevant for rendering on-screen information
+    Serial.println(this->potentiometerPos);
+    this->currentHeading = this->updateCurrentHeading(this->potentiometerPos); //Relevant for rendering on-screen information
     Serial.println(this->currentHeading);
 
+    //Driving/Braking Topic
+    //(braking is handled by pedal)
     this->pedalVal = this->findPedalVal();
     Serial.println(this->pedalVal);
-    this->updateDesiredDrive(this->pedalVal);
-    this->updateCurrentDrive(this->desiredDrive);
+    this->targetDrive = this->updateTargetDrive(this->pedalVal);
+    this->updateCurrentDrive(this->currentDrive, this->targetDrive);
+
+    this->updateMotors(this->currentDrive);
 
     if (this->currentDrive > OFF_DRIVE) this->driveForward(this->currentDrive);
 }

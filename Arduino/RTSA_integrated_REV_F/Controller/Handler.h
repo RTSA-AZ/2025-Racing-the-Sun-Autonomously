@@ -5,22 +5,51 @@
 
 class Handler {
     protected:
-    static constexpr uint8_t SYREN_ADDR = 128;
+    //Pins & Addresses
     static constexpr uint16_t DISENGAGE_BRAKE = 0,
                             ENGAGE_BRAKE = 300;
-                          
     static constexpr uint8_t CLUTCH_PIN = 47,
                             RED_LIGHT_PIN = 51, //I believe we only had 1 pin for the light, so this will probably need to be changed.
                             GREEN_LIGHT_PIN = 49,
-                            HORN_PIN = 53;
+                            HORN_PIN = 53,
+                            SYREN_ADDR = 128; //Motor controller address
+
+   //Motor Controller Drive Constants
+   static constexpr int OFF_DRIVE = 0,
+                        MED_DRIVE = 100,
+                        HIGH_DRIVE = 120;
+    static constexpr int DRIVE_STEP_SIZE = 5,
+                        RAMP_DELAY = 20;
+
+    //Heading Topic Potentiometer Constants         
+    static constexpr int POTENTIOMETER_CENTER = 480,
+                        POTENTIOMETER_STEP_SIZE = 10;
+    //Steering Topic
+    int potentiometerPos = -1;
+    int findPotentiometerPos(); //"Find" keyword for reading from analog
+    virtual int updateCurrentHeading(int potentiometerPos); //returns step of wheel potentiometer
+
+    //Driving/Braking Topic
+    virtual int updateTargetDrive() = 0; 
+    virtual int updateCurrentDrive() = 0;
 
     virtual void driveForward(uint8_t speed); //will need to be changed likely to accomodate changed motor drivers
     virtual void sendSyRenCommand(uint8_t cmd, uint8_t data);
+    virtual void updateMotors() = 0;
+
     virtual void setBrakeActuatorTarget(uint16_t target); //will need to be modified to accomodate changes in braking system
 
+    //Mode Handling Topic
     virtual void onChange() = 0; //Called when changing to the given handler, e.g. setting pins, horn, etc.
-
+    
     public:
+    //Steering Topic
+    int currentHeading = 0;
+     
+    //Driving/Braking Topic
+    int targetDrive = OFF_DRIVE;
+    int currentDrive = OFF_DRIVE;
+
     virtual ~Handler() = default;
     virtual void handle() = 0; //Main handle loop, each handler calls this to do the majority of its tasks
 };

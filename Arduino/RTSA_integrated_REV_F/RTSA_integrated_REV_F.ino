@@ -1570,9 +1570,9 @@ void handleRemote() {
   checkSignal(throttle);
 
   //STEERING
-  updateCurrentHeading(); //Why does it update current before target?
+  updateCurrentHeading(); 
   updateTargetHeading();
-  updateTargetTurnDir(); //But here updates target before heading?
+  updateTargetTurnDir(); 
   updateTargetTurnSpeed();
   updateCurrentTurnDir();
   updateCurrentTurnSpeed();
