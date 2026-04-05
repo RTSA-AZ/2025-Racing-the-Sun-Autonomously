@@ -12,12 +12,12 @@ void ScreenManager::setScreen(AppScreen newScreen) {
 
     switch(newScreen) { //TODO: Setup enums so that setScreen works as intended
         case MODE_SELECT:  
-          lv_scr_load(modeSelectScreen.getScreenObj()); //Therefore, our screens will need to be stored within ScreenManager as well to make things easy on ourselves.
+          lv_scr_load(this->modeSelectScreen.getScreenObj()); //Therefore, our screens will need to be stored within ScreenManager as well to make things easy on ourselves.
           break;
-        case MANUAL: lv_scr_load(manualScreen.getScreenObj()); break;
-        case REMOTE: lv_scr_load(remoteScreen.getScreenObj()); break;
-        case AUTONOMOUS_SETUP: lv_scr_load(autonomousSetupScreen.getScreenObj()); break;
-        case AUTONOMOUS_CALIBRATION: lv_scr_load(autonomousCalibrationScreen.getScreenObj()); break;
+        case MANUAL: lv_scr_load(this->manualScreen.getScreenObj()); break;
+        case REMOTE: lv_scr_load(this->remoteScreen.getScreenObj()); break;
+        case AUTONOMOUS_SETUP: lv_scr_load(this->autonomousSetupScreen.getScreenObj()); break;
+        case AUTONOMOUS_CALIBRATION: lv_scr_load(this->autonomousCalibrationScreen.getScreenObj()); break;
     }
 }
 
@@ -26,10 +26,10 @@ int ScreenManager::getScreen() {
 }
 
 void ScreenManager::setup() { //After setup() is called, and throw an error if a screen isn't setup correctly. (e.g. iterating through the screen's objects using DFS to make sure they are init correctly)
-    this-> modeSelectScreen = setupModeSelectScreen();
-    this-> manualScreen = setupManualScreen();
-    this-> remoteScreen = setupRemoteScreen();
-    this-> autonomousSetupScreen = setupAutonomousScreen();
+    this->modeSelectScreen = setupModeSelectScreen();
+    this->manualScreen = setupManualScreen();
+    this->remoteScreen = setupRemoteScreen();
+    this->autonomousSetupScreen = setupAutonomousScreen();
     if (initialScreen != MODE_SELECT) { 
         setScreen(initialScreen);
     }

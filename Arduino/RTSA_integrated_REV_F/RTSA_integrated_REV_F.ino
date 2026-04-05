@@ -1476,7 +1476,7 @@ void setupManual() {
 * MANUALMODE: Updates target drive based on recorded pedal value (off, medium, high) TOPIC: targetDrive Updates TYPE: Target
 * @param {number} pedalVal - Current voltage input from the pedal (main numerical input)
 * @returns {number} targetDrive - Target drive speed of the kart (off, medium, high)
-* @note NEEDS TO BE CHANGED TO OFF, LOW, MEDIUM, HIGH
+* @note NEEDS TO BE CHANGED TO OFF, MEDIUM, HIGH
 */
 int Manual_CheckDesiredDrive(int PEDAL_VAL){ //should be targetDrive
   int DESIRED_DRIVE;
