@@ -23,8 +23,8 @@ int ManualHandler::updateTargetDrive(int pedalVal) {
 }
 
 int ManualHandler::updateCurrentDrive(int currentDrive, int targetDrive) { //Ramps speed up/down by drive step size
-    if (this->currentDrive < targetDrive) return currentDrive += DRIVE_STEP_SIZE;
-    else if (this->currentDrive > targetDrive) return currentDrive -= DRIVE_STEP_SIZE;
+    if (currentDrive < targetDrive) return currentDrive += DRIVE_STEP_SIZE;
+    else if (currentDrive > targetDrive) return currentDrive -= DRIVE_STEP_SIZE;
     return currentDrive;
 }
 

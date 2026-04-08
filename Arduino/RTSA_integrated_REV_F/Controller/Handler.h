@@ -12,10 +12,13 @@ class Handler {
                             RED_LIGHT_PIN = 51, //I believe we only had 1 pin for the light, so this will probably need to be changed.
                             GREEN_LIGHT_PIN = 49,
                             HORN_PIN = 53,
+                            EMERGENCY_STOP = 3,
+                            THROTTLE = 4,
                             SYREN_ADDR = 128; //Motor controller address
 
    //Motor Controller Drive Constants
    static constexpr int OFF_DRIVE = 0,
+                        LOW_DRIVE = 60,
                         MED_DRIVE = 100,
                         HIGH_DRIVE = 120;
     static constexpr int DRIVE_STEP_SIZE = 5,
@@ -23,6 +26,8 @@ class Handler {
 
     //Heading Topic Potentiometer Constants         
     static constexpr int POTENTIOMETER_CENTER = 480,
+                        POTENTIOMETER_LEFT_THRES = 800,
+                        POTENTIOMETER_RIGHT_THRES = 200,
                         POTENTIOMETER_STEP_SIZE = 10;
     //Steering Topic
     int potentiometerPos = -1;

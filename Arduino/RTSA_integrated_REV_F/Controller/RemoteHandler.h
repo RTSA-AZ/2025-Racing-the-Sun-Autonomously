@@ -22,39 +22,44 @@ class RemoteHandler : public Handler {
         //turn speed of steering motor (into motor controller)
         static constexpr int NO_TURN_SPEED = 0,
                             SLOW_TURN_SPEED = 40,
-                            MAX_TURN_SPEED = 130,
-                            TURN_SPEED_STEP = 10;                   
+                            FAST_TURN_SPEED = 130,
+                            FAST_TURN_HEADING_THRES = 10;            
         static constexpr bool LEFT = LOW,
                             RIGHT = HIGH;
 
-
         //Shutdown/Emergency Stop Topic
         bool shutdown = false;
-        bool emergencyStop = false;
+        int emergencyStop = false;
         bool signal = false;
         int emergencyStopSignal = 1800;
 
         //Driving/Braking Topic
+        //RC "throttle" control value
         unsigned long throttle = 0;
 
         //Steering Topic
+        //RC "steering" control value
         unsigned long steering = 0;
+        //Controller values
         bool targetTurnDir = LEFT;
         int targetTurnSpeed = 0;
 
         //Shutdown/Emergency Stop Topic
-        bool findSignal(int throttle);
-        bool updateEmergencyStop(int emergencyStopSignal, int throttle);
+        bool updateSignal(int throttle);//
+        int findEmergencyStopSignal(int stopSignal);//
+        bool shouldStop(int emergencyStopSignal, int throttle);
 
         //Driving/Braking Topic
-        int updateTargetDrive(unsigned long throttle, int currDrive) override;
-        int updateCurrentDrive(int currDrive, int targetDrive, bool shutdown) override;//maybe should move this to top for checking shutdown
-
+        unsigned long findThrottle();//
+        int updateTargetDrive(unsigned long throttle, int currentDrive) override;//
+        int updateCurrentDrive(int currentDrive, int targetDrive) override;//maybe should move this to top for checking shutdown
+        //
         //Steering Topic
-        int updateTargetHeading(int potentiometerPos);
-        bool updateTargetTurnDir(int currHeadimg, int targetHeading);
-        bool updatecurrentTurnDir(bool targetTurnDir);
-
+        int updateTargetHeading(unsigned long steering);
+        bool updateTargetTurnDir(int currentHeading, int targetHeading); //
+        bool updateCurrentTurnDir(bool targetTurnDir, bool currentTurnDir, int currentTurnSpeed);//
+        int updateTargetTurnSpeed(int currentHeading, int targetHeading, bool targetTurnDir, bool currentTurnDir, int currentTurnSpeed, int potentiometerPos);//
+        int updateCurrentTurnSpeed();
 
     public:
         bool currTurnDir = LEFT;
