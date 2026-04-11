@@ -1570,9 +1570,9 @@ void handleRemote() {
   checkSignal(throttle);
 
   //STEERING
-  updateCurrentHeading(); //Why does it update current before target?
+  updateCurrentHeading(); 
   updateTargetHeading();
-  updateTargetTurnDir(); //But here updates target before heading?
+  updateTargetTurnDir(); 
   updateTargetTurnSpeed();
   updateCurrentTurnDir();
   updateCurrentTurnSpeed();
@@ -1776,7 +1776,7 @@ void updateCurrentHeading(){
 
 /**
  * REMOTEMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates TYPE: Target
- * @param {number} updatedSteer - The updated steering target (left/right)
+ * @param {number} updatedSteer - The updated steering target (left/right) from RC controller
  * @returns {void} Updates targHeading to left/right based on potentiometer reading
  */ 
 void updateTargetHeading(){
@@ -1813,9 +1813,13 @@ void updateTargetTurnDir(){
 * @param {number} currHeading - Current direction of steering wheel read from potentiometer
 * @param {number} targHeading - "Wanted" direction of steering wheel
 * @param {number} potPos - Current reading from potentiometer (raw)
-* @returns {void} Updates turn speed to slow, max or none
+* @param {bool} targTurnDir - Target turn direction (LEFT/RIGHT)
+* @param {bool} currTurnDir - Current turn direction (LEFT/RIGHT)
+* @param {number} currTurnSpeed - Current speed of the system recorded by the controller
+* @returns {int} Updates turn speed to slow, max or none
 */
 void updateTargetTurnSpeed(){
+  //Main Logic
   int heading_diff = currHeading - targHeading;
 
   if(currHeading == targHeading){
@@ -1833,10 +1837,12 @@ void updateTargetTurnSpeed(){
   }
 
   //Conflicts
+  //Conflict 1
   if((targTurnDir != currTurnDir) && (currTurnSpeed > 0)){
     targTurnSpeed = 0;
   }
 
+  //Conflict 2&3
   if((targTurnDir == LOW) && (potPos >= potLeftThreshold)){                    //If I want to turn left but I've reached the threshold
     targTurnSpeed = 0;            //Stop
     Serial.println("LEFT LIMIT");
@@ -1849,8 +1855,10 @@ void updateTargetTurnSpeed(){
 
 /**
  * REMOTEMODE: Updates current "turn direction pin" based on target TOPIC: currentTurnDir Updates TYPE: Current
- * @param {number} targetTurnDir - Target direction (left/right) to turn
+ * @param {bool} targetTurnDir - Target direction (left/right) to turn
+ * @param {bool} currentTurnDir - Current direction (left/right) to turn
  * @param {number} currTurnSpeed - Current speed that wheel is changing direction
+ * @returns {bool} currentTurnDir of vehicle
  */
 void updateCurrentTurnDir(){
   //If the motor is now stopped and I want to go either left or right, set direction pin
