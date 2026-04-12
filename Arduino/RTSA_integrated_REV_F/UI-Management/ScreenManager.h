@@ -7,10 +7,12 @@ enum class AppScreen {
     REMOTE,
     AUTONOMOUS,
     AUTONOMOUS_SETUP
-}
+};
 
 class ScreenManager {
     private:
+        lv_flex_align_t bottomAligns[3] = {LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER}
+
         void setup();
         LVGLScreen setupModeSelectScreen();
         LVGLScreen setupManualScreen();

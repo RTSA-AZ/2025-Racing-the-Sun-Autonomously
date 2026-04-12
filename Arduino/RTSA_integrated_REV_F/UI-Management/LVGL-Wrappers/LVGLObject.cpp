@@ -1,8 +1,8 @@
-#include <LVGLObject.h>
+#include "LVGLObject.h"
 
-
-LVGLObject::~LVGLObject() = default;
-LVGLObject::LVGLObject(lv_obj_t* obj, int height, int width, lv_obj_t* parent = nullptr) : obj(obj), parent(parent) { 
+//LVGL Object
+//Constructors
+LVGLObject::LVGLObject(lv_obj_t* obj, int height, int width, lv_obj_t* parent) : obj(obj), parent(parent) { 
         this->obj = obj == nullptr ? lv_obj_create(parent) : obj;
         this->parent = parent;
         this->height = height == -1 ? lv_obj_get_height(this->obj) : height;
@@ -23,13 +23,14 @@ LVGLObject::LVGLObject(int height, int width) : obj(nullptr), parent(nullptr), h
     lv_obj_set_size(this->obj, width, height);
 }
     
+//Functions
 void LVGLObject::setSize(int width, int height) {
     this->width = width;
     this->height = height;
     lv_obj_set_size(obj, width, height);
 }
 
-LVGLObject::lv_obj_t* LVGLObject::getObject() {
+lv_obj_t* LVGLObject::getObject() {
     return obj;
 }
 
@@ -62,9 +63,19 @@ void LVGLObject::setAlign(lv_align_t align, int xOffset, int yOffset) {
     lv_obj_align(this->obj, align, xOffset, yOffset); //offset from top-left corner, +x is right, +y is down
 }
 
+void LVGLObject::setTextAlign(lv_text_align_t textAlign) {
+    this->textAlign = textAlign;
+    lv_obj_set_style_text_align(this->obj, textAlign, 0);
+}
+
 void LVGLObject::setFlexFlow(lv_flex_flow_t flexFlow) {
     this->flexFlow = flexFlow;
     lv_obj_set_flex_flow(this->obj, flexFlow);
+}
+
+void LVGLObject::setFlexGrow(lv_flex_grow_t flexGrow) {
+    this->flexGrow = flexGrow;
+    lv_obj_set_style_flex_grow(this->obj, flexGrow, LV_PART_MAIN);
 }
 
 void LVGLObject::setFlexAlign(lv_flex_align_t flexAlign) {
@@ -73,7 +84,9 @@ void LVGLObject::setFlexAlign(lv_flex_align_t flexAlign) {
 }
 
 void LVGLObject::setFlexAlignDetailed(lv_flex_align_t mainAxisFlexAlign, lv_flex_align_t crossAxisFlexAlign, lv_flex_align_t trackAxisFlexAlign) {
-    this->flexAlignDetailed = {mainAxisFlexAlign, crossAxisFlexAlign, trackAxisFlexAlign};
+    this->flexAlignDetailed[0] = mainAxisFlexAlign;
+    this->flexAlignDetailed[1] = crossAxisFlexAlign;
+    this->flexAlignDetailed[2] = trackAxisFlexAlign;
     lv_obj_set_flex_align(this->obj, mainAxisFlexAlign, crossAxisFlexAlign, trackAxisFlexAlign);
 }
 
@@ -98,15 +111,10 @@ void LVGLObject::setStylesDetailed(lv_bg_opa_t bgOpacity, lv_border_width_t bord
     setFlexAlignDetailed(flexAlignDetailed[0], flexAlignDetailed[1], flexAlignDetailed[2]);
 }
 
-LVGLScreen::LVGLScreen() : LVGLObject() { // change later to init with height and width for screens
-    this->obj = lv_obj_create(NULL);
-    this->parent = nullptr;
-    this->height = -1;
-    this->width = -1;
+//LVGLLabel
+LVGLLabel::LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj, height, width, zone) {
+    this->setLabel(label);
+    this->setFlexGrow(flexGrow);
+    this->setTextAlign(textAlign);
 }
-
-LVGLZone::LVGLZone(lv_obj_t* obj, int height, int width, lv_obj_t* screen) : LVGLObject(obj, height, width, screen) {}
-
-LVGLZone::LVGLZone(lv_obj_t* obj, int height, int width, LVGLScreen screen) : LVGLZone(obj, height, width, screen.getObject()) {}
-
 
