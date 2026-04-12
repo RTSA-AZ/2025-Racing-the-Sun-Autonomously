@@ -1,4 +1,5 @@
 #include "Handler.h"
+#include "ControllerUtils.h"
 #include "Arduino.h"
 
 //Driving/Braking Topic
@@ -31,6 +32,10 @@ void Handler::setBrakeActuatorTarget(uint16_t target) { //Copied from original R
 }
 
 //Steering Topics
+int Handler::findPotentiometerPos() {
+   return analogRead(A1); //Change dependent on which input is reflective of potentiometer input, defaults to center
+}
+
 int Handler::updateCurrentHeading(int potentiometerPos) { 
   return (int)((potentiometerPos - POTENTIOMETER_CENTER) / POTENTIOMETER_STEP_SIZE);
 }

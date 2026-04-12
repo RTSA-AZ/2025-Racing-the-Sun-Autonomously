@@ -1,7 +1,5 @@
-
-//Interface for all Handlers
-
 #include <cstdint>
+#include "Arduino.h"
 
 class Handler {
     protected:
@@ -12,8 +10,11 @@ class Handler {
                             RED_LIGHT_PIN = 51, //I believe we only had 1 pin for the light, so this will probably need to be changed.
                             GREEN_LIGHT_PIN = 49,
                             HORN_PIN = 53,
-                            EMERGENCY_STOP = 3,
+                            EMERGENCY_STOP = 2,
                             THROTTLE = 4,
+                            STEERING = 3,
+                            STEERING_PWM = 9,
+                            STEERING_DIRECTION = 8,
                             SYREN_ADDR = 128; //Motor controller address
 
    //Motor Controller Drive Constants
@@ -29,15 +30,17 @@ class Handler {
                         POTENTIOMETER_LEFT_THRES = 800,
                         POTENTIOMETER_RIGHT_THRES = 200,
                         POTENTIOMETER_STEP_SIZE = 10;
+    //General
+    unsigned long time = millis();
+
     //Steering Topic
     int potentiometerPos = -1;
+
+    //Steering Topic
     int findPotentiometerPos(); //"Find" keyword for reading from analog
     virtual int updateCurrentHeading(int potentiometerPos); //returns step of wheel potentiometer
 
     //Driving/Braking Topic
-    virtual int updateTargetDrive() = 0; 
-    virtual int updateCurrentDrive() = 0;
-
     virtual void driveForward(uint8_t speed); //will need to be changed likely to accomodate changed motor drivers
     virtual void sendSyRenCommand(uint8_t cmd, uint8_t data);
     virtual void updateMotors() = 0;
@@ -50,10 +53,6 @@ class Handler {
     public:
     //Steering Topic
     int currentHeading = 0;
-     
-    //Driving/Braking Topic
-    int targetDrive = OFF_DRIVE;
-    int currentDrive = OFF_DRIVE;
 
     virtual ~Handler() = default;
     virtual void handle() = 0; //Main handle loop, each handler calls this to do the majority of its tasks
