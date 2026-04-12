@@ -1873,6 +1873,7 @@ void updateCurrentTurnDir(){
 
 /**
 * REMOTEMODE: Updates current turn speed based on target TOPIC: currentTurnSpeed Updates TYPE: Current
+* @param {number} currTurnSpeed - Current turn speed
 * @param {number} targTurnSpeed - Target turn speed (none, slow, max)
 * @returns {void} Increment/decrement currTurnSpeed with turnStepSize (prevents too high)
 */
