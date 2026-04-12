@@ -11,7 +11,7 @@ ManualHandler::ManualHandler() {
 
 //Driving/Braking Topic
 int ManualHandler::findPedalVal() {
-    return analogRead(A0) ?? PEDAL_LOW_RANGE - 1; //Default to off
+    return analogRead(A0); //Default to off
 }
 
 int ManualHandler::updateTargetDrive(int pedalVal) {
@@ -28,11 +28,6 @@ int ManualHandler::updateCurrentDrive(int currentDrive, int targetDrive) { //Ram
     return currentDrive;
 }
 
-//Steering Topic
-int ManualHandler::findPotentiometerPos() {
-    return analogRead(A1) ?? POTENTIOMETER_CENTER; //Change dependent on which input is reflective of potentiometer input, defaults to center
-}
-
 //Mode Handling Topic
 void ManualHandler::onChange() {
     Serial.println("Changed to Manual Handler");
@@ -40,7 +35,7 @@ void ManualHandler::onChange() {
     Serial1.write(OFF_DRIVE);
     this->setBrakeActuatorTarget(DISENGAGE_BRAKE);
     
-    uint8_t disabledPins[4] = [CLUTCH_PIN, GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN];
+    uint8_t disabledPins[4] = {CLUTCH_PIN, GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
     for (uint8_t pin : disabledPins) {
         digitalWrite(pin, LOW);
     }
@@ -49,9 +44,9 @@ void ManualHandler::onChange() {
     Serial.println("Manual Handler Changed.");
 }
 
-void ManualHandler::updateMotors(int currentDrive) {
-    this->driveForward(currentDrive);
-    delay(rampDelay); //Consider replacing delays with sleep so it doesn't halt entire thread
+void ManualHandler::updateMotors() {
+    this->driveForward(this->currentDrive);
+    delay(RAMP_DELAY); //Consider replacing delays with sleep so it doesn't halt entire thread
 }
 
 void ManualHandler::handle() {
@@ -67,7 +62,7 @@ void ManualHandler::handle() {
     this->pedalVal = this->findPedalVal();
     Serial.println(this->pedalVal);
     this->targetDrive = this->updateTargetDrive(this->pedalVal);
-    this->updateCurrentDrive(this->currentDrive, this->targetDrive);
+    this->currentDrive = this->updateCurrentDrive(this->currentDrive, this->targetDrive);
 
     this->updateMotors(this->currentDrive);
 
