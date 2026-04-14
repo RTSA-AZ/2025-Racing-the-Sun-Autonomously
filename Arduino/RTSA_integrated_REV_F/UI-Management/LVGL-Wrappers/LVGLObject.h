@@ -1,22 +1,11 @@
 #include "lvgl.h"
+#pragma once
 
 class LVGLObject{
 public:
     lv_obj_t *obj;
     lv_obj_t *parent;
-    int height;
-    int width;
-    lv_label_t* label = nullptr;
-
-    lv_color_t color{};
-    lv_bg_opa_t bgOpacity{};
-    lv_border_width_t borderWidth{};
-    lv_align_t align{};
-    lv_text_align_t textAlign{};
-    lv_flex_grow_t flexGrow{};
-    lv_flex_flow_t flexFlow{};
-    lv_flex_align_t flexAlign{};
-    lv_flex_align_t flexAlignDetailed[3]{};
+    lv_obj_t* label = nullptr;
 
     LVGLObject(lv_obj_t *obj, int height, int width, lv_obj_t *parent = nullptr);
     LVGLObject();
@@ -26,7 +15,7 @@ public:
     
     //Style Functions
     virtual void setSize(int width, int height);
-    virtual void setLabel(const char* label);
+    virtual void setLabel(const char* label, bool centerLabel = true);
     virtual void setColor(unsigned int colorHex);
     virtual void setDefaultBackgroundOpacity(lv_bg_opa_t bgOpacity);
     virtual void setBorderWidth(lv_border_width_t borderWidth);

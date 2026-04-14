@@ -1,5 +1,6 @@
 #include "lvgl.h"
 #include "LVGLObject.h"
+#pragma once
 
 enum class AppScreen {
     MODE_SELECT,
