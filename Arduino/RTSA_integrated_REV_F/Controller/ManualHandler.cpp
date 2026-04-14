@@ -41,7 +41,7 @@ void ManualHandler::onChange() {
     }
 
     delay(2000);
-    Serial.println("Manual Handler Changed.");
+    Serial.println("Manual Handler Outputs Updated.");
 }
 
 void ManualHandler::updateMotors() {

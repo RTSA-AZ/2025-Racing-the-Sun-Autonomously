@@ -98,6 +98,22 @@ void RemoteHandler::updateMotors() {
     delay(RAMP_DELAY);
 }
 
+void RemoteHandler::onChange() {
+    Serial.println("Changed to Remote Handler");
+    this->currentTurnSpeed = NO_TURN_SPEED;
+    this->currentTurnDir = LEFT;
+    this->currentDrive = OFF_DRIVE;
+    this->updateMotors();
+
+    digitalWrite(CLUTCH_PIN, HIGH);
+    digitalWrite(GREEN_LIGHT_PIN, HIGH);
+    digitalWrite(RED_LIGHT_PIN, LOW);
+
+    delay(2000);
+
+    Serial.println("Remote Handler Outputs Updated.")
+}
+
 void RemoteHandler::handle() {
     //Signals
     this->emergencyStopSignal = this->findEmergencyStopSignal();
