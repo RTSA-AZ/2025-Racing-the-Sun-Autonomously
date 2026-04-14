@@ -46,14 +46,13 @@ class Handler {
     virtual void updateMotors() = 0;
 
     virtual void setBrakeActuatorTarget(uint16_t target); //will need to be modified to accomodate changes in braking system
-
-    //Mode Handling Topic
-    virtual void onChange() = 0; //Called when changing to the given handler, e.g. setting pins, horn, etc.
     
     public:
     //Steering Topic
     int currentHeading = 0;
 
     virtual ~Handler() = default;
+    //Mode Handling Topic
+    virtual void onChange() = 0; //Called when changing to the given handler, e.g. setting pins, horn, etc.
     virtual void handle() = 0; //Main handle loop, each handler calls this to do the majority of its tasks
 };

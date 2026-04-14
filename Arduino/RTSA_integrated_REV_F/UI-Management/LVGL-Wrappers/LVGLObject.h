@@ -1,5 +1,5 @@
-#include "lvgl.h"
 #pragma once
+#include "lvgl.h"
 
 class LVGLObject{
 public:

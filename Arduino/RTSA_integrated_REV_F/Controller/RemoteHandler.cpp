@@ -22,7 +22,7 @@ bool RemoteHandler::shouldStop(int emergencyStopSignal, int throttle) {
 //Driving/Braking Topic
 //D/B: Finding Signal from Pulsing in from Throttle
 unsigned long RemoteHandler::findThrottle() {
-    return pulseIn(THROTTLE, HIGH) ?? NO_THROTTLE_SIGNAL - 1;
+    return pulseIn(THROTTLE, HIGH);
 }
 
 int RemoteHandler::updateTargetDrive(bool signal, unsigned long throttle, int currentDrive) {
@@ -42,7 +42,7 @@ int RemoteHandler::updateCurrentDrive(int currentDrive, int targetDrive) {
 //Steering Topic
 //S: Finding Signal from Pulsing in from Steering
 unsigned long RemoteHandler::findSteering() {
-    return pulseIn(STEERING, HIGH) ?? STEER_CENTER;
+    return pulseIn(STEERING, HIGH);
 }
 
 int RemoteHandler::updateTargetHeading(unsigned long steering) {
