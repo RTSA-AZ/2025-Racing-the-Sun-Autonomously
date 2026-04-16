@@ -1,0 +1,68 @@
+#include <cstdint>
+#include "Arduino.h"
+
+class SteerController {
+private:
+    //Pins
+    static constexpr uint8_t POTENTIOMETER_PIN = A0;
+
+    static constexpr uint8_t STEERING_DIR_PIN = 2,
+                            STEERING_PWM_PIN = 3,
+                            CLUTCH_PIN = 4,
+                            STEERING_INPUT_RAW_PIN = 5; //Modify based on where PWM is being read from
+
+    static constexpr unsigned long DELAY = 20,
+                                SIGNAL_TIMEOUT_MS = 2000;
+
+    //Signal Ranges
+    static constexpr int RC_RAW_LOW = 1090,
+                        RC_RAW_HIGH = 1900,
+                        POT_RAW_LOW = 0,
+                        POT_RAW_HIGH = 1023,
+                        PID_RAW_LOW = 0,
+                        PID_RAW_HIGH = 1000;
+
+    //Normalized/Converted Value Ranges
+    static constexpr int NORMALIZED_NEG = -1000,
+                        NORMALIZED_POS = 1000,
+                        PWM_9_BIT_LOW = 0,
+                        PWM_9_BIT_HIGH = 255;                 
+
+    //PID
+    static constexpr int ERROR_THRES = 20,
+                        POT_HOLD_THRESHOLD = 3,
+                        PID_DEADBAND = 20;
+    static constexpr float KP = 4.3,
+                            KI = 0.01,
+                            KD = 0.8,
+                            POT_ALPHA = 0.3;
+    
+    bool signal = false;
+    unsigned long lastTime = 0;
+    unsigned long lastValidSignalTime = 0;
+
+    int potRaw = 0;
+    float potFiltered = 0.0;
+    int potStable = 0;
+    float potNormalized = 0.0;
+
+    float lastError = 0.0;
+    float integral = 0.0;
+
+    int findPotRaw();
+    int findSteerRaw();
+
+    bool checkSignal(int steerRaw); //can maybe change this based on input
+    float calculatePID(float target, float actual, float dt);
+    int filterPot(int newPot, float filteredPot);
+    void handleNoSignal();
+
+public:
+    int steerRaw = -1;
+    float steerNormalized = 0.0;
+
+    void init();
+    void reset();
+    void onLoop();
+    void updateMotor(float pidTarget);
+};

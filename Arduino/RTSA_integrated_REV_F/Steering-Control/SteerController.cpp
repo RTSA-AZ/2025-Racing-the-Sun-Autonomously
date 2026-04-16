@@ -1,0 +1,116 @@
+#include "SteerController.h"
+#include "ControllerUtils.h"
+#include "Arduino.h"
+
+void SteerController::init() {
+    Serial.begin(115200);
+
+    pinMode(POTENTIOMETER_PIN, INPUT);
+    pinMode(STEERING_INPUT_RAW_PIN, INPUT);
+
+    pinMode(STEERING_PWM_PIN, OUTPUT);
+    pinMode(STEERING_DIR_PIN, OUTPUT);
+    pinMode(CLUTCH_PIN, OUTPUT);
+    
+    lastValidSignalTime = 0;
+    reset();
+}
+
+void SteerController::reset() {
+    signal = false;
+    lastTime = millis();
+
+    integral = 0.0;
+    lastError = 0.0;
+
+    int firstPot = analogRead(POTENTIOMETER_PIN);
+    potFiltered = firstPot;
+    potStable = firstPot;
+
+    analogWrite(STEERING_PWM_PIN, 0);
+    digitalWrite(CLUTCH_PIN, LOW);
+}
+
+void SteerController::handleNoSignal() {
+    signal = false;
+    integral = 0.0;
+    lastError = 0.0;
+
+    analogWrite(STEERING_PWM_PIN, 0);
+    digitalWrite(CLUTCH_PIN, LOW);
+}
+
+int SteerController::findPotRaw() {
+    return analogRead(POTENTIOMETER_PIN);
+}
+
+int SteerController::findSteerRaw() {
+    return pulseIn(STEERING_INPUT_RAW_PIN, HIGH, 25000);
+}
+
+bool SteerController::checkSignal(int steerRaw) {
+    return steerRaw >= RC_RAW_LOW && steerRaw <= RC_RAW_HIGH;
+}
+
+int SteerController::filterPot(int newPot, float filteredPot) {
+    int filtered = (int) (POT_ALPHA * newPot + (1.0 - POT_ALPHA) * filteredPot);
+
+    if (abs(filtered - potStable) <= POT_HOLD_THRESHOLD) return potStable;
+    
+    potStable = filtered;
+    return filtered;
+}
+
+float SteerController::calculatePID(float target, float actual, float dt) {
+    float error = target - actual;
+    if (abs(error) < ERROR_THRES) error = 0;
+
+    integral = clamp(integral += error * dt, NORMALIZED_NEG, NORMALIZED_POS);
+
+    float derivative = dt > 0 ? (error - lastError) / dt : 0;
+    lastError = error;
+
+    return clamp(KP * error + KI * integral + KD * derivative, NORMALIZED_NEG, NORMALIZED_POS);
+}
+
+void SteerController::updateMotor(float pidTarget) {
+    if (abs(pidTarget) < PID_DEADBAND) {
+        analogWrite(STEERING_PWM_PIN, LOW);
+        return;
+    }
+
+    int steerPWM = clamp(map(abs((int) pidTarget), PID_RAW_LOW, PID_RAW_HIGH, PWM_9_BIT_LOW, PWM_9_BIT_HIGH), PWM_9_BIT_LOW, PWM_9_BIT_HIGH);
+
+    digitalWrite(STEERING_DIR_PIN, (pidTarget >= 0) ? HIGH : LOW);
+    analogWrite(STEERING_PWM_PIN, steerPWM);
+}
+
+void SteerController::onLoop() {
+    unsigned long now = millis();
+    steerRaw = findSteerRaw();
+    signal = checkSignal(steerRaw);
+
+    if (signal) lastValidSignalTime = now;
+    
+    if (now - lastValidSignalTime > SIGNAL_TIMEOUT_MS) {
+        handleNoSignal();
+        return;
+    }
+
+    if (now - lastTime < DELAY) return;
+
+    float dt = (now - lastTime) / 1000.0;
+    lastTime = now;
+
+    digitalWrite(CLUTCH_PIN, HIGH);
+
+    potRaw = findPotRaw();
+    potFiltered = filterPot(potRaw, potFiltered);
+    potNormalized = clamp(map(potFiltered, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS), NORMALIZED_NEG, NORMALIZED_POS);
+    steerNormalized = clamp(map(steerRaw, RC_RAW_LOW, RC_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS), NORMALIZED_NEG, NORMALIZED_POS);
+    
+    float pidTarget = calculatePID(steerNormalized, potNormalized, dt);
+
+
+    updateMotor(pidTarget);
+}

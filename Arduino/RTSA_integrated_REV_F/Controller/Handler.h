@@ -2,7 +2,7 @@
 #include "Arduino.h"
 
 class Handler {
-    protected:
+protected:
     // static constexpr uint8_t CLUTCH_PIN = 47,
     //                         RED_LIGHT_PIN = 51, //I believe we only had 1 pin for the light, so this will probably need to be changed.
     //                         GREEN_LIGHT_PIN = 49,
@@ -65,7 +65,7 @@ class Handler {
 
     virtual void setBrakeActuatorTarget(uint16_t target); //will need to be modified to accomodate changes in braking system
     
-    public:
+public:
     //Steering Topic
     int currentHeading = 0;
 
