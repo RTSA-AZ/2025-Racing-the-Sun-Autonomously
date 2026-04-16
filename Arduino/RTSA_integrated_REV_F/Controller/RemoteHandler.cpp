@@ -1,6 +1,45 @@
 #include "RemoteHandler.h"
 #include "ControllerUtils.h"
 #include "Arduino.h"
+#include "Servo.h"
+
+void RemoteHandler::init() {
+    steerOutgoing.attach(STEER_SIGNAL_OUT);
+
+    //Signals
+    throttle = 0;
+    steering = 0;
+    emergencyStopSignal = ESTOP_LOW;
+    signal = false;
+
+    //Driving Topic
+    lastMotorUpdate = millis();
+    lastSignal = 0;
+    targetDrive = OFF_DRIVE;
+    currentDrive = OFF_DRIVE;
+}
+
+void RemoteHandler::reset() {
+    //Signals
+    throttle = findThrottle();
+    steering = findSteering();
+    emergencyStopSignal = findEmergencyStopSignal();
+    signal = checkSignal(throttle, emergencyStopSignal, steering);
+    lastSignal = signal ? millis() : 0;
+
+    //Driving Topic
+    lastMotorUpdate = millis();
+    targetDrive = updateTargetDrive(signal, throttle, currentDrive);
+    currentDrive = OFF_DRIVE;
+}
+
+void RemoteHandler::sendSafeOutputs() {
+    targetDrive = OFF_DRIVE;
+    currentDrive = OFF_DRIVE;
+
+    sendSteer(STEERING_SIGNAL_LOW);
+    driveForward(OFF_DRIVE);
+}
 
 //Shutdown/Emergency Stop Topic
 //SD/EStop: Finding Signals from Pulsing In Values
@@ -9,14 +48,9 @@ int RemoteHandler::findEmergencyStopSignal() {
 }
 
 //SD/EStop: Determining Signal Strength
-//TODO: updateSignal delay/timeout before checking again (maybe not necessary?)
-bool RemoteHandler::updateSignal(int throttle) { 
-    if (throttle < NO_THROTTLE_SIGNAL) return false;
+bool RemoteHandler::checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering) { 
+    if (throttle <= NO_THROTTLE_SIGNAL || emergencyStopSignal >= ESTOP_MED ||  steering == 0) return false;
     return true;
-}
-//TODO: impl
-bool RemoteHandler::shouldStop(int emergencyStopSignal, int throttle) {
-    return false;
 }
 
 //Driving/Braking Topic
@@ -26,11 +60,10 @@ unsigned long RemoteHandler::findThrottle() {
 }
 
 int RemoteHandler::updateTargetDrive(bool signal, unsigned long throttle, int currentDrive) {
-    if (!signal) return currentDrive;
-    if (throttle < NO_DRIVE_THROTTLE_SIGNAL) return OFF_DRIVE;
+    if (!signal || throttle < NO_DRIVE_THROTTLE_SIGNAL) return OFF_DRIVE;
     if (throttle < LOW_DRIVE_THROTTLE_SIGNAL) return LOW_DRIVE;
     if (throttle < MED_DRIVE_THROTTLE_SIGNAL) return MED_DRIVE;
-    return HIGH_DRIVE; //TODO: Check shutdown condition
+    return HIGH_DRIVE; 
 }
 
 int RemoteHandler::updateCurrentDrive(int currentDrive, int targetDrive) {
@@ -45,98 +78,58 @@ unsigned long RemoteHandler::findSteering() {
     return pulseIn(STEERING, HIGH);
 }
 
-int RemoteHandler::updateTargetHeading(unsigned long steering) {
-    int clamped = clamp((int) steering, STEER_LEFT_MAX, STEER_RIGHT_MAX);
-    
-    return (int) ((clamped - STEER_CENTER) / STEER_DZ_RADIUS);
-}
+void RemoteHandler::sendSteer(unsigned long steering) {
+    unsigned long toSend = signal ? steering : STEERING_SIGNAL_LOW;
 
-bool RemoteHandler::updateTargetTurnDir(int currentHeading, int targetHeading) {
-    if ((currentHeading - targetHeading) > targetHeading) return RIGHT;
-    return LEFT;
-}
-
-bool RemoteHandler::updateCurrentTurnDir(bool targetTurnDir, bool currentTurnDir, int currentTurnSpeed) {
-    if (currentTurnSpeed != NO_TURN_SPEED) return currentTurnDir; //Turn motor must be stopped to initiate a new turn
-
-    return targetTurnDir;
-}
-
-int RemoteHandler::updateTargetTurnSpeed(int currentHeading, int targetHeading, bool targetTurnDir, bool currentTurnDir, int currentTurnSpeed, int potentiometerPos) {
-    if (
-        (targetTurnDir != currentTurnDir && currentTurnSpeed > 0) ||
-        (targetTurnDir == LEFT && potentiometerPos >= POTENTIOMETER_LEFT_THRES) ||
-        (targetTurnDir == RIGHT && potentiometerPos <= POTENTIOMETER_RIGHT_THRES)
-    ) return NO_TURN_SPEED;
-
-    int headingDiff = currentHeading - targetHeading;
-    if (headingDiff == 0) return NO_TURN_SPEED;
-    if (
-        headingDiff > FAST_TURN_HEADING_THRES ||
-        headingDiff < -1 * FAST_TURN_HEADING_THRES
-    ) return FAST_TURN_SPEED;
-
-    return SLOW_TURN_SPEED;
-}
-
-int RemoteHandler::updateCurrentTurnSpeed(int currentTurnSpeed, int targetTurnSpeed) {
-    switch(targetTurnSpeed) {
-        case NO_TURN_SPEED:  
-            return currentTurnSpeed > 0 ? currentTurnSpeed -= TURN_STEP_SIZE : currentTurnSpeed;
-        case SLOW_TURN_SPEED:
-        case FAST_TURN_SPEED:
-            return currentTurnSpeed < targetTurnSpeed ? currentTurnSpeed += TURN_STEP_SIZE : currentTurnSpeed;
-        default:
-            return currentTurnSpeed -= TURN_STEP_SIZE;
-    }
-}
-
-void RemoteHandler::updateMotors() {
-    analogWrite(STEERING_PWM, this->currentTurnSpeed);
-    digitalWrite(STEERING_DIRECTION, this->currentTurnDir);
-    this->driveForward(this->currentDrive);
-    delay(RAMP_DELAY);
+    steerOutgoing.writeMicroseconds(toSend);
 }
 
 void RemoteHandler::onChange() {
     Serial.println("Changed to Remote Handler");
-    this->currentTurnSpeed = NO_TURN_SPEED;
-    this->currentTurnDir = LEFT;
-    this->currentDrive = OFF_DRIVE;
-    this->updateMotors();
 
-    digitalWrite(CLUTCH_PIN, HIGH);
+    unsigned long now = millis();
+    reset();
+    updateMotor(now);
+
     digitalWrite(GREEN_LIGHT_PIN, HIGH);
     digitalWrite(RED_LIGHT_PIN, LOW);
 
-    delay(2000);
-
-    Serial.println("Remote Handler Outputs Updated.")
+    Serial.println("Remote Handler Outputs Updated.");
 }
 
 void RemoteHandler::handle() {
+    if (emergencyStopped) {
+        sendSafeOutputs();
+        setBrakeActuatorTarget(ENGAGE_BRAKE);
+        return;
+    }
+
+    unsigned long now = millis();
     //Signals
-    this->emergencyStopSignal = this->findEmergencyStopSignal();
-    this->steering = this->findSteering(); 
-    this->throttle = this->findThrottle();
-    this->potentiometerPos = findPotentiometerPos();
-    //update vars:
-    this->time = millis();
+    emergencyStopSignal = findEmergencyStopSignal();
+    steering = findSteering(); 
+    throttle = findThrottle();
+    signal = checkSignal(throttle, emergencyStopSignal, steering);
 
+    if (!signal) {
+        if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS) || emergencyStopSignal >= ESTOP_MED) {
+            emergencyStopped = true;
+            sendSafeOutputs();
+            setBrakeActuatorTarget(ENGAGE_BRAKE);
+        }
+       
+        return;
+    }
+
+    lastSignal = now;
     //Steering Topic
-    this->currentHeading = this->updateCurrentHeading(this->potentiometerPos);
-    this->targetHeading = this->updateTargetHeading(this->steering);
-
-    this->targetTurnDir = this->updateTargetTurnDir(this->currentHeading, this->targetHeading);
-    this->currentTurnDir = this->updateCurrentTurnDir(this->targetTurnDir, this->currentTurnDir, this->currentTurnSpeed);
-
-    this->targetTurnSpeed = this->updateTargetTurnSpeed(this->currentHeading, this->targetHeading, this->targetTurnDir, this->currentTurnDir, this->currentTurnSpeed, this->potentiometerPos);
-    this->currentTurnSpeed = this->updateCurrentTurnSpeed(this->currentTurnSpeed, this->targetTurnSpeed);
+    //@see SteerController
+    sendSteer(steering);
 
     //Driving Topic
-    this->targetDrive = this->updateTargetDrive(this->signal, this->throttle, this->currentDrive);
-    this->currentDrive = this->updateCurrentDrive(this->currentDrive, this->targetDrive);
+    targetDrive = updateTargetDrive(signal, throttle, currentDrive);
+    currentDrive = updateCurrentDrive(currentDrive, targetDrive);
     
-    this->updateMotors();
+    updateMotor(now);
 }
 

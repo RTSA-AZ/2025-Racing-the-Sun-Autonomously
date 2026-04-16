@@ -51,18 +51,18 @@ private:
 
     int findPotRaw();
     int findSteerRaw();
+    int filterPot(int newPot, float filteredPot);
 
+    void reset();
+    void handleNoSignal();
     bool checkSignal(int steerRaw); //can maybe change this based on input
     float calculatePID(float target, float actual, float dt);
-    int filterPot(int newPot, float filteredPot);
-    void handleNoSignal();
+    void updateMotor(float pidTarget);
 
 public:
     int steerRaw = -1;
     float steerNormalized = 0.0;
 
     void init();
-    void reset();
     void onLoop();
-    void updateMotor(float pidTarget);
 };

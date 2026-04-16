@@ -31,11 +31,17 @@ void Handler::setBrakeActuatorTarget(uint16_t target) { //Copied from original R
   Serial.println(target);
 }
 
-//Steering Topics
-int Handler::findPotentiometerPos() {
-   return analogRead(A1); //Change dependent on which input is reflective of potentiometer input, defaults to center
+void Handler::clearEStop() {
+  if (!emergencyStopped) return;
+
+  emergencyStopped = false;
+  reset();
+  setBrakeActuatorTarget(DISENGAGE_BRAKE);
 }
 
-int Handler::updateCurrentHeading(int potentiometerPos) { 
-  return (int)((potentiometerPos - POTENTIOMETER_CENTER) / POTENTIOMETER_STEP_SIZE);
+void Handler::updateMotor(unsigned long time) {
+    if (currentDrive == OFF_DRIVE || time - lastMotorUpdate < RAMP_DELAY) return;
+
+    lastMotorUpdate = time;
+    driveForward(currentDrive);
 }

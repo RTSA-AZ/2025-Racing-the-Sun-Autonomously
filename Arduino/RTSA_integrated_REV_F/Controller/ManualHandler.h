@@ -14,8 +14,6 @@ private:
     int updateTargetDrive(int pedalVal);
     int updateCurrentDrive(int currentDrive, int targetDrive);
 
-    void updateMotors() override;
-
 public:
     // Driving/Braking Topic
     int targetDrive = OFF_DRIVE;
@@ -23,6 +21,6 @@ public:
 
     void onChange() override;
     void handle() override;
-
+    
     ManualHandler();
 };
