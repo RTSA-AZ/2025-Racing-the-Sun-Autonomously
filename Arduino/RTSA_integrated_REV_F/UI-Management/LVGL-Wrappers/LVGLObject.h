@@ -7,9 +7,9 @@ public:
     lv_obj_t *parent;
     lv_obj_t* label = nullptr;
 
-    LVGLObject(lv_obj_t *obj, int height, int width, lv_obj_t *parent = nullptr);
-    LVGLObject();
-    LVGLObject(int height, int width);
+    LVGLObject(lv_obj_t *obj, int width, int height, lv_obj_t *parent = nullptr);
+    LVGLObject(bool createObject = true);
+    LVGLObject(int width, int height);
 
     virtual lv_obj_t* getObject();
     
@@ -34,29 +34,31 @@ public:
 class LVGLScreen : public LVGLObject{
 public:
     LVGLScreen() : LVGLObject() {}
-    LVGLScreen(int height, int width) : LVGLObject(height, width) {}
+    LVGLScreen(int width, int height) : LVGLObject(width, height) {}
 };
 
 //LVGLZone
 class LVGLZone : public LVGLObject{
 public:
-    LVGLZone(lv_obj_t *obj, int height, int width, lv_obj_t *screen) : LVGLObject(obj, height, width, screen) {}
-    LVGLZone(lv_obj_t *obj, int height, int width, LVGLScreen screen) : LVGLZone(obj, height, width, screen.getObject()) {}
+    LVGLZone(lv_obj_t *obj, int width, int height, lv_obj_t *screen) : LVGLObject(obj, width, height, screen) {}
+    LVGLZone(lv_obj_t *obj, int width, int height, LVGLScreen screen) : LVGLZone(obj, width, height, screen.getObject()) {}
 };
 
 //LVGLLabel
 class LVGLLabel : public LVGLObject{
 public:
+    LVGLLabel();
+    LVGLLabel(lv_obj_t *obj, int width, int height, const char* text, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone);
+    LVGLLabel(lv_obj_t *obj, int width, int height, const char* text, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, LVGLZone zone) : LVGLLabel(obj, width, height, text, flexGrow, textAlign, zone.getObject()) {}
 
-    LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone);
-    LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, LVGLZone zone) : LVGLLabel(obj, height, width, label, flexGrow, textAlign, zone.getObject()) {}
+    void setText(const char* text);
 };
 
 //LVGLPanel
 class LVGLPanel : public LVGLObject{
     public:
-        LVGLPanel(lv_obj_t *obj, int height, int width, lv_obj_t *zone) : LVGLObject(obj, height, width, zone) {}
-        LVGLPanel(lv_obj_t *obj, int height, int width, LVGLZone zone) : LVGLPanel(obj, height, width, zone.getObject()) {}
+        LVGLPanel(lv_obj_t *obj, int width, int height, lv_obj_t *zone) : LVGLObject(obj, width, height, zone) {}
+        LVGLPanel(lv_obj_t *obj, int width, int height, LVGLZone zone) : LVGLPanel(obj, width, height, zone.getObject()) {}
 };
 
 

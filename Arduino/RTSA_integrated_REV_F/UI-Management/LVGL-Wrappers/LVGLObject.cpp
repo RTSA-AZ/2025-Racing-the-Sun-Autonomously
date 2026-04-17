@@ -2,15 +2,15 @@
 
 //LVGL Object
 //Constructors
-LVGLObject::LVGLObject(lv_obj_t* obj, int height, int width, lv_obj_t* parent) : obj(obj == nullptr ? lv_obj_create(parent) : obj), parent(parent) { 
-        this->setSize(width, height);
+LVGLObject::LVGLObject(lv_obj_t* obj, int width, int height, lv_obj_t* parent) : obj(obj == nullptr ? lv_obj_create(parent) : obj), parent(parent) { 
+    this->setSize(width, height);
 }
 
-LVGLObject::LVGLObject() : obj(nullptr), parent(nullptr) {
-    this->obj = lv_obj_create(NULL);
+LVGLObject::LVGLObject(bool createObject) : obj(nullptr), parent(nullptr) {
+    if (createObject) this->obj = lv_obj_create(NULL);
 }
 
-LVGLObject::LVGLObject(int height, int width) : obj(nullptr), parent(nullptr) {
+LVGLObject::LVGLObject(int width, int height) : obj(nullptr), parent(nullptr) {
     this->obj = lv_obj_create(NULL);
     this->setSize(width, height);
 }
@@ -32,7 +32,7 @@ void LVGLObject::setLabel(const char* label, bool centerLabel) {
 }
 
 void LVGLObject::setColor(unsigned int colorHex) {
-    lv_obj_set_style_bg_color(this->obj, colorHex, 0); //Last param by default is LV_PART_MAIN | LV_STATE_DEFAULT, aka when not pressed/toggled/hovered
+    lv_obj_set_style_bg_color(this->obj, lv_color_hex(colorHex), 0); //Last param by default is LV_PART_MAIN | LV_STATE_DEFAULT, aka when not pressed/toggled/hovered
 }
 
 void LVGLObject::setDefaultBackgroundOpacity(lv_bg_opa_t bgOpacity) {
@@ -89,10 +89,20 @@ void LVGLObject::setStylesDetailed(lv_bg_opa_t bgOpacity, lv_border_width_t bord
 }
 
 //LVGLLabel
-LVGLLabel::LVGLLabel(lv_obj_t *obj, int height, int width, const char* label, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj == nullptr ? lv_label_create(zone) : obj, height, width, zone) {
+LVGLLabel::LVGLLabel() : LVGLObject(false) {
+    this->label = nullptr;
+}
+
+LVGLLabel::LVGLLabel(lv_obj_t *obj, int width, int height, const char* text, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj == nullptr ? lv_label_create(zone) : obj, width, height, zone) {
     this->label = (lv_obj_t*) this->obj;
-    this->setLabel(this->label, false);
+    this->setLabel(text, false);
     this->setFlexGrow(flexGrow);
     this->setTextAlign(textAlign);
+}
+
+void LVGLLabel::setText(const char* text) {
+    if (this->obj == nullptr) return;
+    
+    lv_label_set_text(this->obj, text);
 }
 

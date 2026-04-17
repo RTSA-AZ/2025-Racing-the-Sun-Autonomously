@@ -2,7 +2,16 @@
 #include "LVGL-Wrappers/LVGLButton.h"
 #include "LVGL-Wrappers/LVGLObject.h"
 
-void ScreenManager::setup() { //After setup() is called, and throw an error if a screen isn't setup correctly. (e.g. iterating through the screen's objects using DFS to make sure they are init correctly)
+ScreenManager::ScreenManager()
+    : currentScreen(AppScreen::MODE_SELECT),
+      selectedMode(AppScreen::MODE_SELECT),
+      screenWidth(0),
+      screenHeight(0) {}
+
+void ScreenManager::setup(int width, int height) { //After setup() is called, and throw an error if a screen isn't setup correctly. (e.g. iterating through the screen's objects using DFS to make sure they are init correctly)
+    this->screenWidth = width;
+    this->screenHeight = height;
+
     this->modeSelectScreen = this->setupModeSelectScreen();
     this->manualScreen = this->setupManualScreen();
     this->remoteScreen = this->setupRemoteScreen();
@@ -30,10 +39,10 @@ AppScreen ScreenManager::getScreen() {
 }
 
 LVGLScreen ScreenManager::setupModeSelectScreen() {
-    modeSelectScreen = LVGLScreen(Display.width(), Display.height());
+    modeSelectScreen = LVGLScreen(screenWidth, screenHeight);
 
     // ===== Top zone =====
-    LVGLZone topZone = LVGLZone(nullptr, Display.width(), 80, modeSelectScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, modeSelectScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -43,7 +52,7 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     // ==== Middle zone (holds buttons) ====
-    LVGLZone middleZone = LVGLZone(nullptr, Display.width(), 200, modeSelectScreen);
+    LVGLZone middleZone = LVGLZone(nullptr, screenWidth, 200, modeSelectScreen);
     middleZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -53,16 +62,16 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     //Manual button
-    LVGLButton manualBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Manual", changeModeEvent); //changeModeEvent (default was mode_button_event) callback needs impl
+    LVGLButton manualBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Manual", onManualClicked, this); //changeModeEvent (default was mode_button_event) callback needs impl
 
     //Remote button
-    LVGLButton remoteBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Remote", changeModeEvent);
+    LVGLButton remoteBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Remote", onRemoteClicked, this);
 
     //Autonomous button
-    LVGLButton autonomousBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Autonomous", changeModeEvent);
+    LVGLButton autonomousBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Autonomous", onAutonomousClicked, this);
 
     // ==== Bottom zone (holds confirm button) =====
-    LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), 80, modeSelectScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, 80, modeSelectScreen);
     bottomZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -72,17 +81,52 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     //Confirm button
-    LVGLButton confirmBtn = LVGLButton(nullptr, 200, 60, 0xCCCCCC, bottomZone, "Confirm", confirmModeEvent); //confirmModeEvent (default was confirm_mode_event) callback needs impl
+    LVGLButton confirmBtn = LVGLButton(nullptr, 200, 60, 0xCCCCCC, bottomZone, "Confirm", onConfirmClicked, this); //confirmModeEvent (default was confirm_mode_event) callback needs impl
     lv_obj_align(confirmBtn.getObject(), LV_ALIGN_CENTER, 0, 0);
 
     return modeSelectScreen;
 }
 
+void ScreenManager::changeModeEvent(AppScreen mode) {
+    selectedMode = mode;
+}
+
+void ScreenManager::confirmModeEvent(AppScreen mode) {
+    setScreen(mode);
+}
+
+//LVGL requires static event objects, so each event callback needs to be declared explicitly
+void ScreenManager::onManualClicked(lv_event_t* e) {
+    ScreenManager* self = static_cast<ScreenManager*>(lv_event_get_user_data(e));
+    if (self) self->changeModeEvent(AppScreen::MANUAL);
+}
+
+void ScreenManager::onRemoteClicked(lv_event_t* e) {
+    ScreenManager* self = static_cast<ScreenManager*>(lv_event_get_user_data(e));
+    if (self) self->changeModeEvent(AppScreen::REMOTE);
+}
+
+void ScreenManager::onAutonomousClicked(lv_event_t* e) {
+    ScreenManager* self = static_cast<ScreenManager*>(lv_event_get_user_data(e));
+    if (self) self->changeModeEvent(AppScreen::AUTONOMOUS_SETUP);
+}
+
+void ScreenManager::onConfirmClicked(lv_event_t* e) {
+    ScreenManager* self = static_cast<ScreenManager*>(lv_event_get_user_data(e));
+    if (self) self->confirmModeEvent(self->selectedMode);
+}
+
+void ScreenManager::onBackToModeSelectClicked(lv_event_t* e) {
+    ScreenManager* self = static_cast<ScreenManager*>(lv_event_get_user_data(e));
+    if (self) self->setScreen(AppScreen::MODE_SELECT);
+
+}
+
 LVGLScreen ScreenManager::setupManualScreen() {
-    LVGLScreen manualScreen = LVGLScreen(Display.width(), Display.height());
+    LVGLScreen manualScreen = LVGLScreen(screenWidth, screenHeight);
 
     // --- Top zone ---
-    LVGLZone topZone = LVGLZone(nullptr, Display.width(), 80, manualScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, manualScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -92,9 +136,7 @@ LVGLScreen ScreenManager::setupManualScreen() {
     );
 
     //Back button
-    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", [](lv_event_t* e){
-        switchScreen(MODE_SELECT); 
-    });
+    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this);
 
     //Spacer
     LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone);
@@ -104,7 +146,7 @@ LVGLScreen ScreenManager::setupManualScreen() {
     this->manualRefs.modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nManual", 1, LV_TEXT_ALIGN_RIGHT, topZone);
 
     // --- Bottom zone ---
-    LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), Display.height() - 80, manualScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - 80, manualScreen);
     bottomZone.setStylesDetailed(
         LV_OPA_TRANSP, 
         0, 
@@ -141,10 +183,10 @@ LVGLScreen ScreenManager::setupManualScreen() {
 }
 
 LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manualScreen. I wonder if I can just change the label so we don't have extra overhead for no reason
-    LVGLScreen remoteScreen = LVGLScreen(Display.width(), Display.height());
+    LVGLScreen remoteScreen = LVGLScreen(screenWidth, screenHeight);
 
     // --- Top zone ---
-    LVGLZone topZone = LVGLZone(nullptr, Display.width(), 80, remoteScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, remoteScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -154,9 +196,7 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
     );
 
     //Back button
-    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", [](lv_event_t* e){
-        switchScreen(MODE_SELECT); //This lambda is just a placeholder, we'll need to implement the actual back button event callback later
-    });
+    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this);
 
     //Spacer
     LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone);
@@ -166,7 +206,7 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
     this->remoteRefs.modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nRemote", 1, LV_TEXT_ALIGN_RIGHT, topZone);
 
     // --- Bottom zone ---
-    LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), Display.height() - 80, remoteScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - 80, remoteScreen);
     bottomZone.setStylesDetailed(
         LV_OPA_TRANSP, 
         0, 
@@ -175,7 +215,7 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
         this->bottomAligns
     );
 
-        //Accel, speed, gps labels. may need impl for snprintf for formatting these labels correctly
+    //Accel, speed, gps labels. may need impl for snprintf for formatting these labels correctly
     // Accel
     LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
     accelPanel.setColor(0xCCCCCC);
@@ -203,10 +243,10 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
 }
 
 LVGLScreen ScreenManager::setupAutonomousScreen() {
-    LVGLScreen autonomousScreen = LVGLScreen(Display.width(), Display.height());
+    LVGLScreen autonomousScreen = LVGLScreen(screenWidth, screenHeight);
 
     // --- Top zone ---
-    LVGLZone topZone = LVGLZone(nullptr, Display.width(), 80, autonomousScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, autonomousScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -216,9 +256,7 @@ LVGLScreen ScreenManager::setupAutonomousScreen() {
     );
 
     //Back button
-    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", [](lv_event_t* e){
-        switchScreen(MODE_SELECT); //This lambda is just a placeholder, we'll need to implement the actual back button event callback later
-    });
+    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this);
 
     //Spacer
     LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone);
@@ -228,7 +266,7 @@ LVGLScreen ScreenManager::setupAutonomousScreen() {
     LVGLLabel modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nAutonomous Setup", 1, LV_TEXT_ALIGN_RIGHT, topZone); 
 
     // --- Bottom zone ---
-    LVGLZone bottomZone = LVGLZone(nullptr, Display.width(), Display.height() - 80, autonomousScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - 80, autonomousScreen);
     bottomZone.setStylesDetailed(
         LV_OPA_TRANSP, 
         0, 
