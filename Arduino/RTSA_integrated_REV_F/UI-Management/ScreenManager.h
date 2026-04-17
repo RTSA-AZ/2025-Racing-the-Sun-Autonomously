@@ -50,5 +50,6 @@ class ScreenManager {
         ScreenManager();
         void setScreen(AppScreen newScreen);
         void setup(int width, int height);
+        void updateTelemetry(float accel, float speed, float lat, float lon);
         AppScreen getScreen();
 };

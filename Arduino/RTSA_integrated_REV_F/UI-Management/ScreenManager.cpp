@@ -280,3 +280,30 @@ LVGLScreen ScreenManager::setupAutonomousScreen() {
 }
 
 //Autonomous cal screen (TODO) for when we are more aware of what kind of calibrations we're actually doing
+//TODO: Update Telemetry for Outgoing commands from buttons, etc (tracked via selectedMode)
+void ScreenManager::updateTelemetry(float accel, float speed, float lat, float lon) {
+    ScreenRefs refs = nullptr;
+
+    switch(currentScreen) {
+        AppScreen::MANUAL:
+            refs = &manualRefs;
+            break;
+        AppScreen::REMOTE:
+            refs = &remoteRefs;
+            break;
+        default:
+            return;
+    }
+
+    char accelBuf[32];
+    char speedBuf[32];
+    char gpsBuf[64];
+
+    snprintf(accelBuf, sizeof(accelBuf), "Accel:\n%.2f", accel);
+    snprintf(speedBuf, sizeof(speedBuf), "Speed:\n%.2f", speed);
+    snprintf(gpsBuf, sizeof(gpsBuf), "GPS:\nLat: %.2f\nLon: %.2f", lat, lon);
+
+    refs->accelLabel.setText(accelBuf);
+    refs->speedBuf.setText(speedBuf);
+    refs->gpsBuf.setText(gpsBuf);
+}
