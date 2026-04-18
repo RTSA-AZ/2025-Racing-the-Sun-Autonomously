@@ -1,8 +1,6 @@
 #ifndef ARDUINO_UTILS_H
 #define ARDUINO_UTILS_H
 
-#include <type_traits>
-
 template<typename T>
 void swapVal(T& a, T& b) {
     T temp = a;
