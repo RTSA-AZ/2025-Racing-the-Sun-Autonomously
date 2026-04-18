@@ -6,10 +6,10 @@ private:
     //Pins
     static constexpr uint8_t POTENTIOMETER_PIN = A0;
 
-    static constexpr uint8_t STEERING_DIR_PIN = 2,
-                            STEERING_PWM_PIN = 3,
-                            CLUTCH_PIN = 4,
-                            STEERING_INPUT_RAW_PIN = 5; //Modify based on where PWM is being read from
+    static constexpr uint8_t STEERING_DIR_PIN = 8,
+                            STEERING_PWM_PIN = 10,
+                            CLUTCH_PIN = 12,
+                            STEERING_INPUT_RAW_PIN = 2; //Modify based on where PWM is being read from
 
     static constexpr unsigned long DELAY = 20,
                                 SIGNAL_TIMEOUT_MS = 2000;
@@ -23,8 +23,8 @@ private:
                         PID_RAW_HIGH = 1000;
 
     //Normalized/Converted Value Ranges
-    static constexpr int NORMALIZED_NEG = -1000,
-                        NORMALIZED_POS = 1000,
+    static constexpr int NORMALIZED_NEG = -1000.0f,
+                        NORMALIZED_POS = 1000.0f,
                         PWM_9_BIT_LOW = 0,
                         PWM_9_BIT_HIGH = 255;                 
 
