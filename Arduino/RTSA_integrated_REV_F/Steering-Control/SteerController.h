@@ -40,6 +40,7 @@ private:
     bool signal = false;
     unsigned long lastTime = 0;
     unsigned long lastValidSignalTime = 0;
+    bool lastClutchState = false;
 
     int potRaw = 0;
     float potFiltered = 0.0;

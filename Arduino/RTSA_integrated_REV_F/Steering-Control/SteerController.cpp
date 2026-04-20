@@ -28,7 +28,8 @@ void SteerController::reset() {
     potStable = firstPot;
 
     analogWrite(STEERING_PWM_PIN, 0);
-    digitalWrite(CLUTCH_PIN, LOW);
+    lastClutchState = LOW;
+    digitalWrite(CLUTCH_PIN, lastClutchState);
 }
 
 void SteerController::handleNoSignal() {
@@ -37,7 +38,10 @@ void SteerController::handleNoSignal() {
     lastError = 0.0;
 
     analogWrite(STEERING_PWM_PIN, 0);
-    digitalWrite(CLUTCH_PIN, LOW);
+
+    //Sending no power to clutch (should) never cause it to randomly re-activate
+    lastClutchState = LOW;
+    digitalWrite(CLUTCH_PIN, lastClutchState);
 }
 
 int SteerController::findPotRaw() {
@@ -88,10 +92,11 @@ void SteerController::updateMotor(float pidTarget) {
 void SteerController::onLoop() {
     unsigned long now = millis();
     int raw = findSteerRaw();
-    if (raw == 0) {
-      Serial.println(lastClutchState);
-      digitalWrite(CLUTCH_PIN, lastClutchState);
-      return;
+    if (raw == 0) { //Filtering 0'd out remote signal states (should never be read in our application)
+        //Debug Purposes
+        //Serial.println(lastClutchState);
+        //(CLUTCH_PIN, lastClutchState);
+        return;
     }
 
     signal = checkSignal(steerRaw);
@@ -109,7 +114,11 @@ void SteerController::onLoop() {
     float dt = (now - lastTime) / 1000.0;
     lastTime = now;
 
-    digitalWrite(CLUTCH_PIN, HIGH);
+    //Attempt to fix spam clutch off/on by just setting it on once
+    if (!lastClutchState) {
+        digitalWrite(CLUTCH_PIN, HIGH);
+        lastClutchState = LOW;
+    }  
 
     potRaw = findPotRaw();
     potFiltered = filterPot(potRaw, potFiltered);
