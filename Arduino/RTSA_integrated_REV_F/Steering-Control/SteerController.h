@@ -1,4 +1,4 @@
-#include <cstdint>
+#include <stdint.h>
 #include "Arduino.h"
 
 class SteerController {
@@ -11,7 +11,7 @@ private:
                             CLUTCH_PIN = 12,
                             STEERING_INPUT_RAW_PIN = 2; //Modify based on where PWM is being read from
 
-    static constexpr unsigned long DELAY = 20,
+    static constexpr unsigned long DELAY = 10,
                                 SIGNAL_TIMEOUT_MS = 2000;
 
     //Signal Ranges
@@ -56,6 +56,7 @@ private:
 
     void reset();
     void handleNoSignal();
+    void updateClutchState(bool state);
     bool checkSignal(int steerRaw); //can maybe change this based on input
     float calculatePID(float target, float actual, float dt);
     void updateMotor(float pidTarget);

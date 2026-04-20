@@ -28,8 +28,7 @@ void SteerController::reset() {
     potStable = firstPot;
 
     analogWrite(STEERING_PWM_PIN, 0);
-    lastClutchState = LOW;
-    digitalWrite(CLUTCH_PIN, lastClutchState);
+    updateClutchState(LOW);
 }
 
 void SteerController::handleNoSignal() {
@@ -40,8 +39,14 @@ void SteerController::handleNoSignal() {
     analogWrite(STEERING_PWM_PIN, 0);
 
     //Sending no power to clutch (should) never cause it to randomly re-activate
-    lastClutchState = LOW;
-    digitalWrite(CLUTCH_PIN, lastClutchState);
+    updateClutchState(LOW);
+}
+
+void SteerController::updateClutchState(bool state) {
+    if (state == lastClutchState) return;
+
+    lastClutchState = state;
+    digitalWrite(CLUTCH_PIN, state);
 }
 
 int SteerController::findPotRaw() {
@@ -114,11 +119,8 @@ void SteerController::onLoop() {
     float dt = (now - lastTime) / 1000.0;
     lastTime = now;
 
-    //Attempt to fix spam clutch off/on by just setting it on once
-    if (!lastClutchState) {
-        digitalWrite(CLUTCH_PIN, HIGH);
-        lastClutchState = LOW;
-    }  
+    //Attempt to fix spam clutch off/on by just setting it on once if was previously off
+    if (!lastClutchState) updateClutchState(HIGH); 
 
     potRaw = findPotRaw();
     potFiltered = filterPot(potRaw, potFiltered);
