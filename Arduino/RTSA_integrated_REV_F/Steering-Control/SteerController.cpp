@@ -87,12 +87,19 @@ void SteerController::updateMotor(float pidTarget) {
 
 void SteerController::onLoop() {
     unsigned long now = millis();
-    steerRaw = findSteerRaw();
+    int raw = findSteerRaw();
+    if (raw == 0) {
+      Serial.println(lastClutchState);
+      digitalWrite(CLUTCH_PIN, lastClutchState);
+      return;
+    }
+
     signal = checkSignal(steerRaw);
 
     if (signal) lastValidSignalTime = now;
     
     if (now - lastValidSignalTime > SIGNAL_TIMEOUT_MS) {
+        Serial.println(now - lastValidSignalTime);
         handleNoSignal();
         return;
     }
@@ -110,7 +117,6 @@ void SteerController::onLoop() {
     steerNormalized = clamp(map(steerRaw, RC_RAW_LOW, RC_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS), NORMALIZED_NEG, NORMALIZED_POS);
     
     float pidTarget = calculatePID(steerNormalized, potNormalized, dt);
-
 
     updateMotor(pidTarget);
 }

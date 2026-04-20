@@ -35,4 +35,6 @@ auto clamp(T value, U minVal, V maxVal)
     return v;
 }
 
+#endif
+
 //TODO: map() with float precision (instead of using default Arduino Library map, which converts to int type before calculation)
