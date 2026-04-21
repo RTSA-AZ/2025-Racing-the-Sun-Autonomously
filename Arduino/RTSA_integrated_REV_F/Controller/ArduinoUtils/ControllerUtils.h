@@ -37,9 +37,14 @@ auto clamp(T value, U minVal, V maxVal)
 }
 
 template <typename T, typename U>
-auto signed100ToMicroSeconds(T value, U min, U max) {
+auto signed1000ToMicroSeconds(T value, U min, U max) {
     auto newVal = clamp(value, -1000.0f, 1000.0f);
     return map(value, -1000, 1000, min, max);
+}
+
+template <typename T, typenameU>
+auto unsigned1000toMicroSeconds(T value, U min, U max) {
+    
 }
 
 #endif
