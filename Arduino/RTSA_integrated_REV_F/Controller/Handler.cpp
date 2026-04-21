@@ -2,7 +2,14 @@
 #include "ControllerUtils.h"
 #include "Arduino.h"
 
-//Driving/Braking Topic
+void Handler::sendDrive(unsigned long drivePwm) {
+  driveOutServo.writeMicroseconds(drivePwm);
+}
+
+void Handler::sendSteer(unsigned long steerPwm) {
+  steerOutServo.writeMicroseconds(steerPwm);
+}
+
 void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time) {
   if (time - lastMotorUpdate < RAMP_DELAY) return;
 
@@ -44,12 +51,15 @@ void Handler::setupPinsServos() {
   pinMode(CH4_CMD_PIN, INPUT);
 
   //Servos
-  steerOutServo.attach(STEER_OUT_PIN);
-  driveOutServo.attach(DRIVE_OUT_PIN);
+  checkServoAttachments();
 
   //TODO: Attach Interrupts if not using pulseIn for remote input pins
   
-  steerOutServo.writeMicroseconds(SERVO_OFF);
-  driveOutServo.writeMicroseconds(SERVO_OFF);
+  steerOutServo.writeMicroseconds(SERVO_AWAIT);
+  driveOutServo.writeMicroseconds(SERVO_AWAIT);
+}
 
+void Handler::checkServoAttachments() {
+  if (!steerOutServo.attached()) steerOutServo.attach(STEER_OUT_PIN);
+  if (!driveOutServo.attached()) driveOutServo.attach(DRIVE_OUT_PIN);
 }

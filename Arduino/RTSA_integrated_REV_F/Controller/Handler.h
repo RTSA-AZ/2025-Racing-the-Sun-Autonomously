@@ -6,7 +6,8 @@
 class Handler {
 protected:
     //Analog Pins
-    static constexpr uint8_t PEDAL_PIN = A0;
+    static constexpr uint8_t PEDAL_PIN = A1;
+
     //Digital Pins
     //Remote Control
     static constexpr uint8_t THROTTLE_CMD_PIN = 2,
@@ -21,9 +22,18 @@ protected:
     static constexpr uint8_t GREEN_LIGHT_PIN = 49,
                             RED_LIGHT_PIN = 51,
                             HORN_PIN = 53;                  
+    //Signal Constants
+    static constexpr unsigned long SERVO_OFF = 800,
+                                SERVO_LOW = 1100,
+                                SERVO_AWAIT = 1500,
+                                SERVO_HIGH = 1900;
+
+    //Normalization Constants
+    static constexpr unsigned long NORMALIZED_NEG = -1000,
+                                NORMALIZED_POS = 1000,
+                                ZERO = 0;
 
     //Driving Motor Controller PWM Drive Constants
-    static constexpr int SERVO_OFF = 1500;
     static constexpr int RAMP_DELAY = 20;
 
     //Brake Actuator Constants
@@ -37,17 +47,17 @@ protected:
     Servo steerOutServo;
     Servo driveOutServo;
 
+    //Driving, Braking, Steering
     virtual void setupPinsServos();
+    virtual void checkServoAttachments();
     virtual void updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time);
-    virtual void sendSteer(unsigned long steering) = 0;
-    virtual void sendDrive(unsigned long drive) = 0;
-
+    virtual void sendSteer(unsigned long steering);
+    virtual void sendDrive(unsigned long drive);
     virtual void setBrakeActuatorTarget(uint16_t target); //will need to be modified to accomodate changes in braking system
     
 public:
     bool emergencyStopped = false;
-    unsigned long steering = SERVO_OFF;
-    unsigned long drive = SERVO_OFF;
+    unsigned long drive = SERVO_AWAIT;
 
     virtual ~Handler() = default;
     //Signal Handling

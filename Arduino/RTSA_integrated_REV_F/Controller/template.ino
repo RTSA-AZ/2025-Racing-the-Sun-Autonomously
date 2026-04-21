@@ -91,6 +91,9 @@ void isrSteer() {
   }
 }
 
+//========================
+// Setup + Main Loop
+// =======================
 void setup() {
   Serial.begin(115200);
 
@@ -128,10 +131,8 @@ void loop() {
 
   int ch3 = (pulseCh3 < 1500) ? 0 : 1;
 
-  int ch4;
-  if (pulseCh4 < 1300) ch4 = 0;
-  else if (pulseCh4 < 1700) ch4 = 1;
-  else ch4 = 2;
+  int ch4 = 0;
+  if (pulseCh4 > 1300 && pulseCh4 < 1700) ch4 = 1;
 
   int pedalRaw = analogRead(PEDAL_PIN);
   pedalRaw = constrain(pedalRaw, 170, 640);
@@ -185,7 +186,7 @@ void loop() {
     gasOutMicros   = signed1000ToMicros(0);
 
     steerOut.writeMicroseconds(steerOutMicros);
-    gasOut.writeMicroseconds(gasOutMicros);
+    gasOut.writeMicroseconds(1500);
   }
 
   if (millis() - lastPrint >= 100) {

@@ -8,13 +8,14 @@ private:
 
     // Driving Braking Topic
     int pedal = 0;
-    int findPedalFiltered(); // Pedal val is an input from pins
-
-
+    int findPedalFiltered(); 
+    int normalizePedal(int pedalRaw);
 
 public:
     void onChange() override;
     void handle() override;
+    void reset() override;
+    void init() override;
     
     ManualHandler();
 };

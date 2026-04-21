@@ -1,25 +1,37 @@
 #include "ManualHandler.h"
 #include "Arduino.h"
-#include ""
+#include "ControllerUtils.h"
 
 ManualHandler::ManualHandler() {
     pedal = 0;
+    lastMotorUpdate = millis();
+}
+
+void ManualHandler::init () {
+    pedal = 0;
+    lastMotorUpdate = millis();
+}
+
+void ManualHandler::reset() {
+    pedal = findPedalFiltered();
+    lastMotorUpdate = millis();
 }
 
 //Driving/Braking Topic
 int ManualHandler::findPedalFiltered() {
-    return filterPedal(analogRead(A0)); //Default to off
+    return filterPedal(analogRead(PEDAL_PIN)); //Default to off
 }
 
-int ManualHandler::filterPedal(int pedalRaw) {
-    return map(pedalRaw, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, 0, 1000);
+int ManualHandler::normalizePedal(int pedalRaw) {
+    return clamp(map(pedalRaw, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, ZERO, NORMALIZED_POS), ZERO, NORMALIZED_POS);
 }
 
 //Mode Handling Topic
 void ManualHandler::onChange() {
     Serial.println("Changed to Manual Handler");
 
-    Serial1.write(OFF_DRIVE);
+    reset();
+    updateMotors(SERVO_OFF, SERVO_OFF, now);
     setBrakeActuatorTarget(DISENGAGE_BRAKE);
     
     uint8_t disabledPins[4] = {CLUTCH_PIN, GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
@@ -32,13 +44,21 @@ void ManualHandler::onChange() {
 }
 
 void ManualHandler::handle() {
+    unsigned long now = millis();
+    //TODO: E-Stop and Loop Leave condition (send safe outputs/updateMotors both SERVO_OFF)
+
     //Steering Topic
-    //@see SteerController
+    //@see SteerController (steering should not be sent to motor)
 
     //Driving/Braking Topic
-    //(braking is handled by pedal)
     pedal = findPedalFiltered();
     Serial.println(pedal);
-    int 
-    updateMotors()
+    unsigned long normalizedPedal = normalizePedal(pedal);
+    //TODO: Moving backwards (invert normalized pedal) - requires another input boolean check
+    drive = signed1000ToMicroSeconds(normalizedPedal, SERVO_AWAIT, SERVO_HIGH);
+    //TODO: Braking (manual pedal)
+
+    //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
+    
+    updateMotors(SERVO_OFF, drive, now);  
 }

@@ -4,41 +4,38 @@
 #include "Servo.h"
 
 void RemoteHandler::init() {
-    steerOutgoing.attach(STEER_SIGNAL_OUT);
-
     //Signals
-    throttle = 0;
-    steering = 0;
-    emergencyStopSignal = ESTOP_LOW;
+    throttle = SERVO_AWAIT;
+    throttleFiltered = SERVO_AWAIT;
+    steering = SERVO_AWAIT;
+    sterringFiltered = SERVO_AWAIT;
+
+    emergencyStopSignal = SERVO_LOW;
     signal = false;
 
     //Driving Topic
     lastMotorUpdate = millis();
     lastSignal = 0;
-    targetDrive = OFF_DRIVE;
-    currentDrive = OFF_DRIVE;
 }
 
 void RemoteHandler::reset() {
     //Signals
     throttle = findThrottle();
+    throttleFiltered = SERVO_AWAIT;
     steering = findSteering();
+    steeringFiltered = SERVO_AWAIT;
+
     emergencyStopSignal = findEmergencyStopSignal();
     signal = checkSignal(throttle, emergencyStopSignal, steering);
     lastSignal = signal ? millis() : 0;
 
     //Driving Topic
     lastMotorUpdate = millis();
-    targetDrive = updateTargetDrive(signal, throttle, currentDrive);
-    currentDrive = OFF_DRIVE;
 }
 
 void RemoteHandler::sendSafeOutputs() {
-    targetDrive = OFF_DRIVE;
-    currentDrive = OFF_DRIVE;
-
-    sendSteer(STEERING_SIGNAL_LOW);
-    driveForward(OFF_DRIVE);
+    sendSteer(SERVO_OFF);
+    driveForward(SERVO_AWAIT);
 }
 
 //Shutdown/Emergency Stop Topic
@@ -49,7 +46,7 @@ int RemoteHandler::findEmergencyStopSignal() {
 
 //SD/EStop: Determining Signal Strength
 bool RemoteHandler::checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering) { 
-    if (throttle <= NO_THROTTLE_SIGNAL || emergencyStopSignal >= ESTOP_MED ||  steering == 0) return false;
+    if (throttle <= SERVO_LOW || emergencyStopSignal >= SERVO_AWAIT || steering <= SERVO_LOW) return false;
     return true;
 }
 
@@ -59,29 +56,10 @@ unsigned long RemoteHandler::findThrottle() {
     return pulseIn(THROTTLE, HIGH);
 }
 
-int RemoteHandler::updateTargetDrive(bool signal, unsigned long throttle, int currentDrive) {
-    if (!signal || throttle < NO_DRIVE_THROTTLE_SIGNAL) return OFF_DRIVE;
-    if (throttle < LOW_DRIVE_THROTTLE_SIGNAL) return LOW_DRIVE;
-    if (throttle < MED_DRIVE_THROTTLE_SIGNAL) return MED_DRIVE;
-    return HIGH_DRIVE; 
-}
-
-int RemoteHandler::updateCurrentDrive(int currentDrive, int targetDrive) {
-    if (currentDrive < targetDrive) return currentDrive += DRIVE_STEP_SIZE;
-    else if (currentDrive > targetDrive) return currentDrive -= DRIVE_STEP_SIZE;
-    return currentDrive;
-}
-
 //Steering Topic
 //S: Finding Signal from Pulsing in from Steering
 unsigned long RemoteHandler::findSteering() {
     return pulseIn(STEERING, HIGH);
-}
-
-void RemoteHandler::sendSteer(unsigned long steering) {
-    unsigned long toSend = signal ? steering : STEERING_SIGNAL_LOW;
-
-    steerOutgoing.writeMicroseconds(toSend);
 }
 
 void RemoteHandler::onChange() {
@@ -89,7 +67,7 @@ void RemoteHandler::onChange() {
 
     unsigned long now = millis();
     reset();
-    updateMotor(now);
+    updateMotors(SERVO_OFF, SERVO_OFF, now);
 
     digitalWrite(GREEN_LIGHT_PIN, HIGH);
     digitalWrite(RED_LIGHT_PIN, LOW);
@@ -122,14 +100,16 @@ void RemoteHandler::handle() {
     }
 
     lastSignal = now;
+
+    //I believe mapping steering/throttle to signed values and then back to RC values is redundant, since they map directly back to each other. (1100 - 1900) -> (-1000, 1000) -> (1100 - 1900)
     //Steering Topic
     //@see SteerController
-    sendSteer(steering);
+    steeringFiltered = holdFilter(steering, steeringFiltered, RC_HOLD_THRES);
 
     //Driving Topic
-    targetDrive = updateTargetDrive(signal, throttle, currentDrive);
-    currentDrive = updateCurrentDrive(currentDrive, targetDrive);
-    
-    updateMotor(now);
+    throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
+    drive = throttleFiltered;
+
+    updateMotors(steerFiltered, drive, now);
 }
 
