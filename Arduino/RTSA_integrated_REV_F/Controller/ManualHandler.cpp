@@ -1,29 +1,18 @@
 #include "ManualHandler.h"
 #include "Arduino.h"
+#include ""
 
 ManualHandler::ManualHandler() {
-    pedalVal = 0;
-    targetDrive = OFF_DRIVE;
-    currentDrive = OFF_DRIVE;
+    pedal = 0;
 }
 
 //Driving/Braking Topic
-int ManualHandler::findPedalVal() {
-    return analogRead(A0); //Default to off
+int ManualHandler::findPedalFiltered() {
+    return filterPedal(analogRead(A0)); //Default to off
 }
 
-int ManualHandler::updateTargetDrive(int pedalVal) {
-    if (pedalVal < PEDAL_LOW_RANGE) return OFF_DRIVE;
-    if (pedalVal < PEDAL_MED_RANGE) return MED_DRIVE;
-    if (pedalVal < PEDAL_HIGH_RANGE) return HIGH_DRIVE;
-
-    return OFF_DRIVE; //Default to off
-}
-
-int ManualHandler::updateCurrentDrive(int currentDrive, int targetDrive) { //Ramps speed up/down by drive step size
-    if (currentDrive < targetDrive) return currentDrive += DRIVE_STEP_SIZE;
-    else if (currentDrive > targetDrive) return currentDrive -= DRIVE_STEP_SIZE;
-    return currentDrive;
+int ManualHandler::filterPedal(int pedalRaw) {
+    return map(pedalRaw, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, 0, 1000);
 }
 
 //Mode Handling Topic
@@ -48,12 +37,8 @@ void ManualHandler::handle() {
 
     //Driving/Braking Topic
     //(braking is handled by pedal)
-    pedalVal = this->findPedalVal();
-    Serial.println(this->pedalVal);
-    targetDrive = this->updateTargetDrive(this->pedalVal);
-    currentDrive = this->updateCurrentDrive(this->currentDrive, this->targetDrive);
-
-    updateMotors(this->currentDrive);
-
-    if (this->currentDrive > OFF_DRIVE) this->driveForward(this->currentDrive);
+    pedal = findPedalFiltered();
+    Serial.println(pedal);
+    int 
+    updateMotors()
 }

@@ -17,12 +17,16 @@ void SteerController::init() {
 }
 
 void SteerController::reset() {
+    //Signals
     signal = false;
     lastTime = millis();
 
+    //PID
     integral = 0.0;
     lastError = 0.0;
+    pidFiltered = 0;
 
+    //Potentiometer
     int firstPot = analogRead(POTENTIOMETER_PIN);
     potFiltered = firstPot;
     potStable = firstPot;
@@ -70,6 +74,10 @@ int SteerController::filterPot(int newPot, float filteredPot) {
     return filtered;
 }
 
+float SteerController::filterPid(float newPid, float oldPid) {
+    return PID_FILTER_BETA * oldPid + PID_FILTER_ALPHA * oldPid;
+}
+
 float SteerController::calculatePID(float target, float actual, float dt) {
     float error = target - actual;
     if (abs(error) < ERROR_THRES) error = 0;
@@ -77,6 +85,7 @@ float SteerController::calculatePID(float target, float actual, float dt) {
     integral = clamp(integral += error * dt, NORMALIZED_NEG, NORMALIZED_POS);
 
     float derivative = dt > 0 ? (error - lastError) / dt : 0;
+    derivative *= min(1.0f, abs(error) / 100.0f); //smooth derivative when near target (less jitter)
     lastError = error;
 
     return clamp(KP * error + KI * integral + KD * derivative, NORMALIZED_NEG, NORMALIZED_POS);
@@ -97,15 +106,10 @@ void SteerController::updateMotor(float pidTarget) {
 void SteerController::onLoop() {
     unsigned long now = millis();
     int raw = findSteerRaw();
-    if (raw == 0) { //Filtering 0'd out remote signal states (should never be read in our application)
-        //Debug Purposes
-        //Serial.println(lastClutchState);
-        //(CLUTCH_PIN, lastClutchState);
-        return;
-    }
-
+    if (raw == 0) return; //Filter signal states of 0
+    
+    steerRaw = raw;
     signal = checkSignal(steerRaw);
-
     if (signal) lastValidSignalTime = now;
     
     if (now - lastValidSignalTime > SIGNAL_TIMEOUT_MS) {
@@ -113,21 +117,20 @@ void SteerController::onLoop() {
         handleNoSignal();
         return;
     }
-
     if (now - lastTime < DELAY) return;
 
     float dt = (now - lastTime) / 1000.0;
     lastTime = now;
 
-    //Attempt to fix spam clutch off/on by just setting it on once if was previously off
     if (!lastClutchState) updateClutchState(HIGH); 
 
+    //Find pot position, normalize potentiometer and steering
     potRaw = findPotRaw();
     potFiltered = filterPot(potRaw, potFiltered);
     potNormalized = clamp(map(potFiltered, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS), NORMALIZED_NEG, NORMALIZED_POS);
     steerNormalized = clamp(map(steerRaw, RC_RAW_LOW, RC_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS), NORMALIZED_NEG, NORMALIZED_POS);
     
     float pidTarget = calculatePID(steerNormalized, potNormalized, dt);
-
+    pidFiltered = filterPid(pidTarget, pidFiltered);
     updateMotor(pidTarget);
 }

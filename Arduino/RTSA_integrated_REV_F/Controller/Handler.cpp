@@ -3,17 +3,12 @@
 #include "Arduino.h"
 
 //Driving/Braking Topic
-//Will likely need revision as the motor driver changes
-void Handler::sendSyRenCommand(uint8_t cmd, uint8_t data) {
-    uint8_t dataSizeCheck = (SYREN_ADDR + cmd + data) & 0x7F;
-    Serial1.write(SYREN_ADDR);
-    Serial1.write(cmd);
-    Serial1.write(data);
-    Serial1.write(dataSizeCheck);
-}
+void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time) {
+  if (time - lastMotorUpdate < RAMP_DELAY) return;
 
-void Handler::driveForward(uint8_t speed) {
-    this->sendSyRenCommand(0, speed);
+  lastMotorUpdate = time;
+  sendSteer(steerPwm);
+  sendDrive(drivePwm);
 }
 
 void Handler::setBrakeActuatorTarget(uint16_t target) { //Copied from original RTSA_integrated, unsure if correct.
@@ -39,9 +34,22 @@ void Handler::clearEStop() {
   setBrakeActuatorTarget(DISENGAGE_BRAKE);
 }
 
-void Handler::updateMotor(unsigned long time) {
-    if (currentDrive == OFF_DRIVE || time - lastMotorUpdate < RAMP_DELAY) return;
+void Handler::setupPinsServos() {
+  //Manual
+  pinMode(PEDAL_PIN, INPUT);
 
-    lastMotorUpdate = time;
-    driveForward(currentDrive);
+  //Remote
+  pinMode(THROTTLE_CMD_PIN, INPUT);
+  piMode(STEERING_CMD_PIN, INPUT);
+  pinMode(CH4_CMD_PIN, INPUT);
+
+  //Servos
+  steerOutServo.attach(STEER_OUT_PIN);
+  driveOutServo.attach(DRIVE_OUT_PIN);
+
+  //TODO: Attach Interrupts if not using pulseIn for remote input pins
+  
+  steerOutServo.writeMicroseconds(SERVO_OFF);
+  driveOutServo.writeMicroseconds(SERVO_OFF);
+
 }

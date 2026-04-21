@@ -1,5 +1,6 @@
 #ifndef ARDUINO_UTILS_H
 #define ARDUINO_UTILS_H
+#include "Arduino.h"
 
 template<typename T>
 void swapVal(T& a, T& b) {
@@ -33,6 +34,12 @@ auto clamp(T value, U minVal, V maxVal)
     if (v < lo) return lo;
     if (v > hi) return hi;
     return v;
+}
+
+template <typename T, typename U>
+auto signed100ToMicroSeconds(T value, U min, U max) {
+    auto newVal = clamp(value, -1000.0f, 1000.0f);
+    return map(value, -1000, 1000, min, max);
 }
 
 #endif

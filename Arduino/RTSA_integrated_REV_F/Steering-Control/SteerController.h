@@ -20,22 +20,25 @@ private:
                         POT_RAW_LOW = 0,
                         POT_RAW_HIGH = 1023,
                         PID_RAW_LOW = 0,
-                        PID_RAW_HIGH = 1000;
+                        PID_RAW_HIGH = 1000,
+                        SERVO_OFF = 1500;
 
     //Normalized/Converted Value Ranges
     static constexpr int NORMALIZED_NEG = -1000.0f,
                         NORMALIZED_POS = 1000.0f,
                         PWM_9_BIT_LOW = 0,
-                        PWM_9_BIT_HIGH = 255;                 
+                        PWM_9_BIT_HIGH = 255;               
 
     //PID
-    static constexpr int ERROR_THRES = 20,
+    static constexpr int ERROR_THRES = 25,
                         POT_HOLD_THRESHOLD = 3,
-                        PID_DEADBAND = 20;
-    static constexpr float KP = 4.3,
+                        PID_DEADBAND = 110;
+    static constexpr float KP = 2,
                             KI = 0.01,
-                            KD = 0.8,
-                            POT_ALPHA = 0.3;
+                            KD = 0.3,
+                            POT_ALPHA = 0.3,
+                            PID_FILTER_ALPHA = 0.1f,
+                            PID_FILTER_BETA = 0.9f;
     
     bool signal = false;
     unsigned long lastTime = 0;
@@ -53,6 +56,7 @@ private:
     int findPotRaw();
     int findSteerRaw();
     int filterPot(int newPot, float filteredPot);
+    float filterPid(float newPid, float oldPid);
 
     void reset();
     void handleNoSignal();
@@ -64,6 +68,7 @@ private:
 public:
     int steerRaw = -1;
     float steerNormalized = 0.0;
+    float pidFiltered = 0.0;
 
     void init();
     void onLoop();
