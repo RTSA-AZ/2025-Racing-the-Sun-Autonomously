@@ -16,7 +16,8 @@ protected:
                             CH4_CMD_PIN = 5;
     //Sending to Back Motor/Steering Arduino
     static constexpr uint8_t STEER_OUT_PIN = 6,
-                            DRIVE_OUT_PIN = 7;
+                            DRIVE_OUT_PIN = 7,
+                            BRAKE_OUT_PIN = 9;
 
     //Misc
     static constexpr uint8_t GREEN_LIGHT_PIN = 49,
@@ -37,8 +38,8 @@ protected:
     static constexpr int RAMP_DELAY = 20;
 
     //Brake Actuator Constants
-    static constexpr uint16_t DISENGAGE_BRAKE = 0,
-                            ENGAGE_BRAKE = 300;
+    static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW,
+                            ENGAGE_BRAKE = SERVO_HIGH;
 
     //General
     unsigned long lastMotorUpdate = millis();
@@ -46,6 +47,7 @@ protected:
     //Driving/Braking Topic
     Servo steerOutServo;
     Servo driveOutServo;
+    Servo brakeOutServo;
 
     //Driving, Braking, Steering
     virtual void setupPinsServos();
@@ -53,7 +55,7 @@ protected:
     virtual void updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time);
     virtual void sendSteer(unsigned long steering);
     virtual void sendDrive(unsigned long drive);
-    virtual void setBrakeActuatorTarget(uint16_t target); //will need to be modified to accomodate changes in braking system
+    virtual void setBrakeActuatorTarget(unsigned long brake);
     
 public:
     bool emergencyStopped = false;
