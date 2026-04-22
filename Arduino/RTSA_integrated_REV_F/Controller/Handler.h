@@ -13,7 +13,8 @@ protected:
     static constexpr uint8_t THROTTLE_CMD_PIN = 2,
                             STEERING_CMD_PIN = 3,
                             ACTUATOR_CMD_PIN = 4,
-                            CH4_CMD_PIN = 5;
+                            CH4_CMD_PIN = 5; //will hold mode information for now, keeping track of here until it's implemented in actual controller
+
     //Sending to Back Motor/Steering Arduino
     static constexpr uint8_t STEER_OUT_PIN = 6,
                             DRIVE_OUT_PIN = 7,

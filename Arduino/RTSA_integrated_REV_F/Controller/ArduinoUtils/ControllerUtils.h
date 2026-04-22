@@ -2,6 +2,10 @@
 #define ARDUINO_UTILS_H
 #include "Arduino.h"
 
+/** Swaps the VALUES (not pointers) of two variables of the same type.
+* @param {any} a - The first value.
+* @param {any} b - The second value.
+*/
 template<typename T>
 void swapVal(T& a, T& b) {
     T temp = a;
@@ -50,6 +54,12 @@ auto unsigned1000toMicroSeconds(T value, U minMapped, U maxMapped) {
     return clamp(map(newVal, 0, 1000, minMapped, maxMapped), minMapped, maxMapped); //clamp again in case mapped value fell outside range
 }
 
+/** Filers values that have not reached a certain threshold in different from the previous value.
+* @param {number} newVal - The value being tested for being within change threshold.
+* @param {number} oldVal - The value being tested AGAINST; the previous value held.
+* @param {number} thresHold - The threshold that the new value will be accepted at.
+* @returns {number} The old value if newVal does not meet the threshold, or the new value if it does.
+*/
 template <typename T, typename U> 
 auto holdFilter(T newVal, T oldVal, U threshold) {
     if (abs(newVal - oldVal) <= threshold) return oldVal;

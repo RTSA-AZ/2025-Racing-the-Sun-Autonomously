@@ -33,6 +33,7 @@ void RemoteHandler::reset() {
     lastMotorUpdate = millis();
 }
 
+/** Sets the steering and driving motors off. */
 void RemoteHandler::sendSafeOutputs() {
     sendSteer(SERVO_OFF);
     driveForward(SERVO_AWAIT);
@@ -45,6 +46,12 @@ int RemoteHandler::findEmergencyStopSignal() {
 }
 
 //SD/EStop: Determining Signal Strength
+/** Determines if the remote handler has signal from the RC controller by checking acceptable ranges.
+* @param {unsigned long} throttle - The RC PWM throttle value from the receiver.
+* @param {unsigned long} emergencyStopSIgnal - The RC PWM emergency value from the receiver.
+* @param {unsigned long} steering - the RC PWM steering value from the receiver.
+* @returns {bool} Whether acceptable signals are currently being received via the receiver.
+*/
 bool RemoteHandler::checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering) { 
     if (throttle <= SERVO_LOW || emergencyStopSignal >= SERVO_AWAIT || steering <= SERVO_LOW) return false;
     return true;

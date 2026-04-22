@@ -35,6 +35,7 @@ void SteerController::reset() {
     updateClutchState(LOW);
 }
 
+/** Resets PID built values and turns off the clutch/steering motor.*/
 void SteerController::handleNoSignal() {
     signal = false;
     integral = 0.0;
@@ -46,6 +47,10 @@ void SteerController::handleNoSignal() {
     updateClutchState(LOW);
 }
 
+/** Blocking, stately clutch updates to prevent attempting to set the clutch to on if already on.
+* @param {bool} state - The state to attempt to set the clutch to (LOW/HIGH).
+* @note Attempted fix to an issue where the clutch would repeatedly turn on/off despite only sending a HIGH signal repeatedly.
+*/
 void SteerController::updateClutchState(bool state) {
     if (state == lastClutchState) return;
 
@@ -61,10 +66,19 @@ int SteerController::findSteerRaw() {
     return pulseIn(STEERING_INPUT_RAW_PIN, HIGH, 25000);
 }
 
+/** Determines if the steering controller has signal from the RC controller by checking an acceptable range.
+* @param {number} steerRaw - The raw RC PWM signal from the back motor Arduino.
+* @returns {bool} Whether an acceptable signal is curently being received via the back motor Arduino.
+*/
 bool SteerController::checkSignal(int steerRaw) {
     return steerRaw >= RC_RAW_LOW && steerRaw <= RC_RAW_HIGH;
 }
 
+/** Filters potentiometer using weighted (Alpha/Beta weightings) old and new values.
+* @param {int} newPot - The new raw potentiometer value being read.
+* @param {float} filteredPot - The old filtered potentiometer value considered stable.
+* @returns The last stable potentiometer value, or the filtered value if it was above the threshold.
+*/
 int SteerController::filterPot(int newPot, float filteredPot) {
     int filtered = (int) (POT_ALPHA * newPot + (1.0 - POT_ALPHA) * filteredPot);
 
@@ -74,10 +88,20 @@ int SteerController::filterPot(int newPot, float filteredPot) {
     return filtered;
 }
 
+/** Filters PID using weighted (Alpha/Beta weightings) old and new values.
+* @param {float} newPid - The new calculated value of PID.
+* @param {float} oldPid - The previous accepted value of PID.
+* @returns {float} The filtered PID value.
+*/
 float SteerController::filterPid(float newPid, float oldPid) {
     return PID_FILTER_BETA * oldPid + PID_FILTER_ALPHA * oldPid;
 }
 
+/** Calculates PID (Proportion-Integral-Derivative) for more accurate steering tuning.
+* @param {float} target - The target/"wanted" normalized value the potentiometer should be at.
+* @param {float} actual - The current normalized value of the potentiometer.
+* @param {float} dt - The last time that PID was calculated (used in derivative calculation).
+*/
 float SteerController::calculatePID(float target, float actual, float dt) {
     float error = target - actual;
     if (abs(error) < ERROR_THRES) error = 0;
@@ -91,6 +115,10 @@ float SteerController::calculatePID(float target, float actual, float dt) {
     return clamp(KP * error + KI * integral + KD * derivative, NORMALIZED_NEG, NORMALIZED_POS);
 }
 
+/** Updates the motor based on the next PID target, unless it falls within the deadband region.
+* @param {float} pidTarget - The target potentiometer to move the wheel to.
+* @note If the target is less than the deadband, the motor is disengaged (to prevent small motor movements that may disconnect wires due to vibrations).
+*/
 void SteerController::updateMotor(float pidTarget) {
     if (abs(pidTarget) < PID_DEADBAND) {
         analogWrite(STEERING_PWM_PIN, LOW);
