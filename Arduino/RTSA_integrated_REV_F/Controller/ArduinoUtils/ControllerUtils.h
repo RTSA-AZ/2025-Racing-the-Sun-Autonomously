@@ -48,7 +48,7 @@ auto signed1000ToMicroSeconds(T value, U minMapped, U maxMapped) {
     return clamp(map(newVal, -1000, 1000, minMapped, maxMapped), minMapped, maxMapped); //clamp again in case mapped value fell outside range
 }
 
-template <typename T, typenameU>
+template <typename T, typename U>
 auto unsigned1000toMicroSeconds(T value, U minMapped, U maxMapped) {
     auto newVal = clamp(value, 0.0f, 1000.0f);
     return clamp(map(newVal, 0, 1000, minMapped, maxMapped), minMapped, maxMapped); //clamp again in case mapped value fell outside range

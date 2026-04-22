@@ -19,9 +19,13 @@ void ManualHandler::reset() {
 
 //Driving/Braking Topic
 int ManualHandler::findPedalFiltered() {
-    return filterPedal(analogRead(PEDAL_PIN)); //Default to off
+    return normalizePedal(analogRead(PEDAL_PIN)); //Default to off
 }
 
+/** Normalizes the pedal value by clamping the value after it has been mapped from 0-1000
+* @param {number} pedalRaw - The raw pedal value (ranging from 170-640).
+* @returns {number} A normalized pedal value between 0-1000.
+*/
 int ManualHandler::normalizePedal(int pedalRaw) {
     return clamp(map(pedalRaw, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, ZERO, NORMALIZED_POS), ZERO, NORMALIZED_POS);
 }
@@ -31,7 +35,7 @@ void ManualHandler::onChange() {
     Serial.println("Changed to Manual Handler");
 
     reset();
-    updateMotors(SERVO_OFF, SERVO_OFF, now);
+    updateMotors(SERVO_OFF, SERVO_OFF, millis());
     setBrakeActuatorTarget(DISENGAGE_BRAKE);
     
     uint8_t disabledPins[4] = {CLUTCH_PIN, GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
