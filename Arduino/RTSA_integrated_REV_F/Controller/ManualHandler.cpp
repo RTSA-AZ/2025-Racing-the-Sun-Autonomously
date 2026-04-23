@@ -8,6 +8,7 @@ ManualHandler::ManualHandler() {
 }
 
 void ManualHandler::init () {
+    setupPinsServos();
     pedal = 0;
     lastMotorUpdate = millis();
 }
@@ -38,7 +39,7 @@ void ManualHandler::onChange() {
     updateMotors(SERVO_OFF, SERVO_OFF, millis());
     setBrakeActuatorTarget(DISENGAGE_BRAKE);
     
-    uint8_t disabledPins[4] = {CLUTCH_PIN, GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
+    uint8_t disabledPins[3] = {GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
     for (uint8_t pin : disabledPins) {
         digitalWrite(pin, LOW);
     }
@@ -57,9 +58,8 @@ void ManualHandler::handle() {
     //Driving/Braking Topic
     pedal = findPedalFiltered();
     Serial.println(pedal);
-    unsigned long normalizedPedal = normalizePedal(pedal);
     //TODO: Moving backwards (invert normalized pedal) - requires another input boolean check
-    drive = signed1000ToMicroSeconds(normalizedPedal, SERVO_AWAIT, SERVO_HIGH);
+    drive = unsigned1000ToMicroSeconds(pedal, SERVO_AWAIT, SERVO_HIGH);
     //TODO: Braking (manual pedal)
 
     //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn

@@ -4,11 +4,12 @@
 #include "Servo.h"
 
 void RemoteHandler::init() {
+    setupPinsServos();
     //Signals
     throttle = SERVO_AWAIT;
     throttleFiltered = SERVO_AWAIT;
     steering = SERVO_AWAIT;
-    sterringFiltered = SERVO_AWAIT;
+    steeringFiltered = SERVO_AWAIT;
 
     emergencyStopSignal = SERVO_LOW;
     signal = false;
@@ -36,13 +37,13 @@ void RemoteHandler::reset() {
 /** Sets the steering and driving motors off. */
 void RemoteHandler::sendSafeOutputs() {
     sendSteer(SERVO_OFF);
-    driveForward(SERVO_AWAIT);
+    sendDrive(SERVO_AWAIT);
 }
 
 //Shutdown/Emergency Stop Topic
 //SD/EStop: Finding Signals from Pulsing In Values
 int RemoteHandler::findEmergencyStopSignal() {
-    return pulseIn(EMERGENCY_STOP, HIGH);
+    return pulseIn(ACTUATOR_CMD_PIN, HIGH);
 }
 
 //SD/EStop: Determining Signal Strength
@@ -53,20 +54,20 @@ int RemoteHandler::findEmergencyStopSignal() {
 * @returns {bool} Whether acceptable signals are currently being received via the receiver.
 */
 bool RemoteHandler::checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering) { 
-    if (throttle <= SERVO_LOW || emergencyStopSignal >= SERVO_AWAIT || steering <= SERVO_LOW) return false;
+    if (throttle <= SERVO_LOW || steering <= SERVO_LOW) return false;
     return true;
 }
 
 //Driving/Braking Topic
 //D/B: Finding Signal from Pulsing in from Throttle
 unsigned long RemoteHandler::findThrottle() {
-    return pulseIn(THROTTLE, HIGH);
+    return pulseIn(THROTTLE_CMD_PIN, HIGH);
 }
 
 //Steering Topic
 //S: Finding Signal from Pulsing in from Steering
 unsigned long RemoteHandler::findSteering() {
-    return pulseIn(STEERING, HIGH);
+    return pulseIn(STEERING_CMD_PIN, HIGH);
 }
 
 void RemoteHandler::onChange() {
@@ -90,14 +91,21 @@ void RemoteHandler::handle() {
     }
 
     unsigned long now = millis();
-    //Signals
+    //Signals & E-Stop Handling
     emergencyStopSignal = findEmergencyStopSignal();
+    if (emergencyStopSignal >= SERVO_AWAIT) {
+        emergencyStopped = true;
+        sendSafeOutputs();
+        setBrakeActuatorTarget(ENGAGE_BRAKE);
+        return;
+    }
+
     steering = findSteering(); 
     throttle = findThrottle();
     signal = checkSignal(throttle, emergencyStopSignal, steering);
 
     if (!signal) {
-        if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS) || emergencyStopSignal >= ESTOP_MED) {
+        if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS) || emergencyStopSignal >= SERVO_AWAIT) {
             emergencyStopped = true;
             sendSafeOutputs();
             setBrakeActuatorTarget(ENGAGE_BRAKE);
@@ -117,6 +125,6 @@ void RemoteHandler::handle() {
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
 
-    updateMotors(steerFiltered, drive, now);
+    updateMotors(steeringFiltered, drive, now);
 }
 

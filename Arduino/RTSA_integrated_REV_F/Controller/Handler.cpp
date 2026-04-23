@@ -62,9 +62,15 @@ void Handler::setupPinsServos() {
   //Servos
   checkServoAttachments();
 
+  //Misc
+  pinMode(GREEN_LIGHT_PIN, OUTPUT);
+  pinMode(RED_LIGHT_PIN, OUTPUT);
+  pinMode(HORN_PIN, OUTPUT);
+
   //TODO: Attach Interrupts if not using pulseIn for remote input pins
-  steerOutServo.writeMicroseconds(SERVO_AWAIT);
-  driveOutServo.writeMicroseconds(SERVO_AWAIT);
+  sendSteer(SERVO_AWAIT);
+  sendDrive(SERVO_AWAIT);
+  setBrakeActuatorTarget(DISENGAGE_BRAKE);
 }
 
 /** Attaches servos to their relevant pins. */

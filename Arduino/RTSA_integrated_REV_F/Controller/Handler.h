@@ -26,7 +26,7 @@ protected:
                             HORN_PIN = 53;                  
     //Signal Constants
     static constexpr unsigned long SERVO_OFF = 800,
-                                SERVO_LOW = 1100,
+                                SERVO_LOW = 1100,qq
                                 SERVO_AWAIT = 1500,
                                 SERVO_HIGH = 1900;
 
@@ -39,13 +39,15 @@ protected:
     static constexpr int RAMP_DELAY = 20;
 
     //Brake Actuator Constants
-    static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW,
+    static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW, //These PWM signals map to 0-100 on the actuator.
                             ENGAGE_BRAKE = SERVO_HIGH;
 
     //General
     unsigned long lastMotorUpdate = millis();
 
     //Driving/Braking Topic
+    //TODO: Move Servos to a separate manager file/object
+    //so that each handler doesn't initialize a new set of servos each time
     Servo steerOutServo;
     Servo driveOutServo;
     Servo brakeOutServo;
