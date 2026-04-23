@@ -1,8 +1,8 @@
 #pragma once
 #include <stdint.h>
 #include "ControllerUtils.h"
+#include "HardwareManager.h"
 #include "Arduino.h"
-#include "Servo.h"
 
 class Handler {
 protected:
@@ -15,11 +15,7 @@ protected:
                             STEERING_CMD_PIN = 3,
                             ACTUATOR_CMD_PIN = 4,
                             CH4_CMD_PIN = 5; //will hold mode information for now, keeping track of here until it's implemented in actual controller
-
-    //Sending to Back Motor/Steering Arduino
-    static constexpr uint8_t STEER_OUT_PIN = 6,
-                            DRIVE_OUT_PIN = 7,
-                            BRAKE_OUT_PIN = 9;
+    //@see HardwareManager for Servo out pins
 
     //Misc
     static constexpr uint8_t GREEN_LIGHT_PIN = 49,
@@ -44,25 +40,17 @@ protected:
                             ENGAGE_BRAKE = SERVO_HIGH;
 
     //General
-    unsigned long lastMotorUpdate = millis();
-
-    //Driving/Braking Topic
-    Servo steerOutServo;
-    Servo driveOutServo;
-    Servo brakeOutServo;
+    HardwareManager& hardware;
+    unsigned long lastMotorUpdate = 0;
 
     //Driving, Braking, Steering
-    virtual void setupPinsServos();
-    virtual void checkServoAttachments();
+    virtual void setupPins();
     virtual void updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time);
-    virtual void sendSteer(unsigned long steering);
-    virtual void sendDrive(unsigned long drive);
-    virtual void setBrakeActuatorTarget(unsigned long brake);
-    
 public:
     bool emergencyStopped = false;
     unsigned long drive = SERVO_AWAIT;
 
+    explicit Handler(HardwareManager& hardwareRef) : hardware(hardwareRef) {}
     virtual ~Handler() = default;
     //Signal Handling
     virtual void clearEStop();

@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "ManualHandler.h"
 #include "RemoteHandler.h"
+#include "HardwareManager.h"
 
 /*
   Draft back-motor Arduino sketch.
@@ -31,8 +32,9 @@ static constexpr int MODE_REMOTE_LOW_US = 1300;
 static constexpr int MODE_REMOTE_HIGH_US = 1700;
 static constexpr int CLEAR_ESTOP_ACTIVE_US = 1500;
 
-ManualHandler manualHandler;
-RemoteHandler remoteHandler;
+HardwareManager hardwareManager;
+ManualHandler manualHandler(hardwareManager);
+RemoteHandler remoteHandler(hardwareManager);
 
 Handler* activeHandler = nullptr;
 ControlMode activeMode = MODE_MANUAL;
@@ -88,6 +90,7 @@ void setup() {
     Each handler should call the base setup for pins and servos from init().
     Until that is wired in, setup here only covers the top-level router inputs.
   */
+  hardwareManager.begin();
   manualHandler.init();
   remoteHandler.init();
 

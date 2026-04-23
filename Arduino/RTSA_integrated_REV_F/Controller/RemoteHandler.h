@@ -28,7 +28,6 @@ private:
     // Shutdown/Emergency Stop Topic
     bool checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering); 
     int findEmergencyStopSignal();   
-    void reset() override;
     void sendSafeOutputs();
 
     // Driving/Braking Topic
@@ -38,6 +37,7 @@ private:
     unsigned long findSteering();
 
 public:
+    explicit RemoteHandler(HardwareManager& hardwareRef) : Handler(hardwareRef) {}
 
     void onChange() override;
     void handle() override;

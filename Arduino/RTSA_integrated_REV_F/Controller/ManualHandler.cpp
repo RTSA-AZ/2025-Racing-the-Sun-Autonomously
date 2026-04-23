@@ -3,7 +3,7 @@
 #include "ControllerUtils.h"
 
 void ManualHandler::init () {
-    setupPinsServos();
+    setupPins();
     pedal = 0;
     lastMotorUpdate = millis();
 }
@@ -33,7 +33,7 @@ void ManualHandler::onChange() {
 
     reset();
     updateMotors(SERVO_OFF, drive, millis());
-    setBrakeActuatorTarget(DISENGAGE_BRAKE);
+    hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
     
     uint8_t disabledPins[3] = {GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
     for (uint8_t pin : disabledPins) {

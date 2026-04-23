@@ -12,6 +12,8 @@ private:
     int normalizePedal(int pedalRaw);
 
 public:
+    explicit ManualHandler(HardwareManager& hardwareRef) : Handler(hardwareRef) {}
+
     void onChange() override;
     void handle() override;
     void reset() override;

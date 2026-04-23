@@ -4,7 +4,7 @@
 #include "Servo.h"
 
 void RemoteHandler::init() {
-    setupPinsServos();
+    setupPins();
     //Signals
     throttle = SERVO_AWAIT;
     throttleFiltered = SERVO_AWAIT;
@@ -37,8 +37,8 @@ void RemoteHandler::reset() {
 
 /** Sets the steering and driving motors off. */
 void RemoteHandler::sendSafeOutputs() {
-    sendSteer(SERVO_OFF);
-    sendDrive(SERVO_AWAIT);
+    hardware.sendSteer(SERVO_OFF);
+    hardware.sendDrive(SERVO_AWAIT);
 }
 
 //Shutdown/Emergency Stop Topic
@@ -76,7 +76,7 @@ void RemoteHandler::onChange() {
 
     unsigned long now = millis();
     reset();
-    if (!emergencyStopped) setBrakeActuatorTarget(DISENGAGE_BRAKE);
+    if (!emergencyStopped) hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
     updateMotors(steeringFiltered, drive, now);
 
     digitalWrite(GREEN_LIGHT_PIN, HIGH);
@@ -88,7 +88,7 @@ void RemoteHandler::onChange() {
 void RemoteHandler::handle() {
     if (emergencyStopped) {
         sendSafeOutputs();
-        setBrakeActuatorTarget(ENGAGE_BRAKE);
+        hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
         return;
     }
 
@@ -98,7 +98,7 @@ void RemoteHandler::handle() {
     if (emergencyStopSignal >= SERVO_AWAIT) {
         emergencyStopped = true;
         sendSafeOutputs();
-        setBrakeActuatorTarget(ENGAGE_BRAKE);
+        hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
         return;
     }
 
@@ -110,7 +110,7 @@ void RemoteHandler::handle() {
         if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS)) {
             emergencyStopped = true;
             sendSafeOutputs();
-            setBrakeActuatorTarget(ENGAGE_BRAKE);
+            hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
         }
        
         return;
