@@ -17,8 +17,8 @@ private:
     //Signal Ranges
     static constexpr int RC_RAW_LOW = 1090,
                         RC_RAW_HIGH = 1900,
-                        POT_RAW_LOW = 0,
-                        POT_RAW_HIGH = 1023,
+                        POT_RAW_LOW = 160, //full to right
+                        POT_RAW_HIGH = 870, //full to left
                         PID_RAW_LOW = 0,
                         PID_RAW_HIGH = 1000,
                         SERVO_OFF = 1500;
@@ -31,7 +31,7 @@ private:
 
     //PID
     static constexpr int ERROR_THRES = 25,
-                        POT_HOLD_THRESHOLD = 3,
+                        POT_HOLD_THRESHOLD = 2,
                         PID_DEADBAND = 110;
     static constexpr float KP = 2,
                             KI = 0.01,

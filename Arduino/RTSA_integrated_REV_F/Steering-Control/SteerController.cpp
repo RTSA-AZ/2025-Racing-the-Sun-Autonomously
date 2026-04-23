@@ -94,7 +94,7 @@ int SteerController::filterPot(int newPot, float filteredPot) {
 * @returns {float} The filtered PID value.
 */
 float SteerController::filterPid(float newPid, float oldPid) {
-    return PID_FILTER_BETA * oldPid + PID_FILTER_ALPHA * oldPid;
+    return PID_FILTER_BETA * oldPid + PID_FILTER_ALPHA * newPid;
 }
 
 /** Calculates PID (Proportion-Integral-Derivative) for more accurate steering tuning.
@@ -134,17 +134,22 @@ void SteerController::updateMotor(float pidTarget) {
 void SteerController::onLoop() {
     unsigned long now = millis();
     int raw = findSteerRaw();
-    if (raw == 0) return; //Filter signal states of 0
+    bool validSample = (raw != 0) && checkSignal(raw);
+
+    if (validSample) { //Filtering 0-signals or signals outside of ranges while still enabling timer
+        steerRaw = raw;
+        signal = true
+        lastValidSignalTime = now;
+    }
+    else signal = false;
     
-    steerRaw = raw;
-    signal = checkSignal(steerRaw);
-    if (signal) lastValidSignalTime = now;
-    
-    if (now - lastValidSignalTime > SIGNAL_TIMEOUT_MS) {
+    if (now - lastValidSignalTime > SIGNAL_TIMEOUT_MS) { 
         Serial.println(now - lastValidSignalTime);
         handleNoSignal();
         return;
     }
+
+    if (!validSample) return;
     if (now - lastTime < DELAY) return;
 
     float dt = (now - lastTime) / 1000.0;
@@ -160,5 +165,5 @@ void SteerController::onLoop() {
     
     float pidTarget = calculatePID(steerNormalized, potNormalized, dt);
     pidFiltered = filterPid(pidTarget, pidFiltered);
-    updateMotor(pidTarget);
+    updateMotor(pidFiltered);
 }
