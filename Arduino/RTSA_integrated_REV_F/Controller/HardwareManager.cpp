@@ -35,7 +35,7 @@ void HardwareManager::sendSteer(unsigned long pwm) {
 }
 
 //Conversion of setBrakeActuatorTarget to match new PWM signal method
-//@see https://www.pololu.com/docs/0J38/3.b for input setup docs (requires setup and plugging into jrk controller)
+//@see https://www.pololu.com/docs/0J38/all for input setup docs (requires setup and plugging into jrk controller)
 void HardwareManager::setBrakeActuatorTarget(unsigned long pwm) { 
     if (!initialized) return;
     brakeOutServo.writeMicroseconds(pwm);
