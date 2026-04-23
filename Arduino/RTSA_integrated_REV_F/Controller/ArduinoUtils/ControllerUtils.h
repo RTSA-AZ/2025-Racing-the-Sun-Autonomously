@@ -43,13 +43,13 @@ auto clamp(T value, U minVal, V maxVal)
 //TODO: Clamping first seems backwards, maybe these functions need refinement.
 //TODO: maybe add signed as a flag instead of adding another function for it
 template <typename T, typename U>
-auto signed1000ToMicroSeconds(T value, U minMapped, U maxMapped) {
+auto signed1000ToMicroSeconds(T value, U minMapped, U maxMapped) -> decltype(map(value, -1000, 1000, minMapped, maxMapped)) {
     auto newVal = clamp(value, -1000.0f, 1000.0f);
     return clamp(map(newVal, -1000, 1000, minMapped, maxMapped), minMapped, maxMapped); //clamp again in case mapped value fell outside range
 }
 
 template <typename T, typename U>
-auto unsigned1000ToMicroSeconds(T value, U minMapped, U maxMapped) {
+auto unsigned1000ToMicroSeconds(T value, U minMapped, U maxMapped) -> decltype(map(value, 0, 1000, minMapped, maxMapped)) {
     auto newVal = clamp(value, 0.0f, 1000.0f);
     return clamp(map(newVal, 0, 1000, minMapped, maxMapped), minMapped, maxMapped); //clamp again in case mapped value fell outside range
 }
@@ -61,7 +61,7 @@ auto unsigned1000ToMicroSeconds(T value, U minMapped, U maxMapped) {
 * @returns {number} The old value if newVal does not meet the threshold, or the new value if it does.
 */
 template <typename T, typename U> 
-auto holdFilter(T newVal, T oldVal, U threshold) {
+auto holdFilter(T newVal, T oldVal, U threshold) -> T {
     if (abs(newVal - oldVal) <= threshold) return oldVal;
     return newVal;
 }
