@@ -137,7 +137,7 @@ void SteerController::onLoop() {
     int raw = findSteerRaw();
     bool validSample = (raw != 0) && checkSignal(raw);
 
-    if (validSample) { //Filtering 0-signals or signals outside of ranges while still enabling timer
+    if (validSample && potFiltered >= POT_RAW_LOW) { //Filtering 0-signals or signals outside of ranges while still enabling timer
         steerRaw = raw;
         signal = true;
         lastValidSignalTime = now;

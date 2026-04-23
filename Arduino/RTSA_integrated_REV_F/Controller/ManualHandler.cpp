@@ -2,11 +2,6 @@
 #include "Arduino.h"
 #include "ControllerUtils.h"
 
-ManualHandler::ManualHandler() {
-    pedal = 0;
-    lastMotorUpdate = millis();
-}
-
 void ManualHandler::init () {
     setupPinsServos();
     pedal = 0;
@@ -45,9 +40,9 @@ void ManualHandler::onChange() {
         digitalWrite(pin, LOW);
     }
 
-    delay(2000);
     Serial.println("Manual Handler Outputs Updated.");
 }
+
 
 void ManualHandler::handle() {
     unsigned long now = millis();
@@ -58,12 +53,13 @@ void ManualHandler::handle() {
 
     //Driving/Braking Topic
     pedal = findPedalFiltered();
-    Serial.println(pedal);
+    //Serial.print("Manual Handler.cpp, Pedal :");
+    //Serial.print(pedal);
     //TODO: Moving backwards (invert normalized pedal) - requires another input boolean check
     drive = unsigned1000ToMicroSeconds(pedal, SERVO_AWAIT, SERVO_HIGH);
+  
     //TODO: Braking (manual pedal)
 
     //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
-    
     updateMotors(SERVO_OFF, drive, now);  
 }

@@ -16,8 +16,6 @@
 
   Notes:
   - template.ino is intentionally left unchanged.
-  - This sketch assumes the handler classes own output safety for their mode.
-  - The handler classes still need cleanup before this sketch can compile cleanly.
 */
 
 enum ControlMode {
@@ -25,7 +23,7 @@ enum ControlMode {
   MODE_REMOTE
 };
 
-static constexpr uint8_t MODE_SELECT_PIN = 5;
+static constexpr uint8_t MODE_SELECT_PIN = 5; //same as Ch4 pin
 static constexpr uint8_t CLEAR_ESTOP_PIN = 4;
 
 static constexpr unsigned long RC_PULSE_TIMEOUT_US = 25000;
@@ -93,17 +91,18 @@ void setup() {
   manualHandler.init();
   remoteHandler.init();
 
-  setActiveMode(readRequestedMode());
+  setActiveMode(MODE_MANUAL);
 }
 
 void loop() {
-  const ControlMode requestedMode = readRequestedMode();
+  clearAllEStopsIfRequested();
+  if (activeHandler != nullptr && activeHandler->emergencyStopped) return;
 
+  const ControlMode requestedMode = readRequestedMode();
   if (requestedMode != activeMode) {
     setActiveMode(requestedMode);
   }
-
-  clearAllEStopsIfRequested();
+  
 
   if (activeHandler != nullptr) {
     activeHandler->handle();

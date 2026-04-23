@@ -1,3 +1,4 @@
+#pragma once
 #include <stdint.h>
 #include "ControllerUtils.h"
 #include "Arduino.h"
@@ -6,7 +7,7 @@
 class Handler {
 protected:
     //Analog Pins
-    static constexpr uint8_t PEDAL_PIN = A1;
+    static constexpr uint8_t PEDAL_PIN = A0;
 
     //Digital Pins
     //Remote Control
@@ -31,7 +32,7 @@ protected:
                                 SERVO_HIGH = 1900;
 
     //Normalization Constants
-    static constexpr unsigned long NORMALIZED_NEG = -1000,
+    static constexpr int NORMALIZED_NEG = -1000,
                                 NORMALIZED_POS = 1000,
                                 ZERO = 0;
 
@@ -39,15 +40,13 @@ protected:
     static constexpr int RAMP_DELAY = 20;
 
     //Brake Actuator Constants
-    static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW, //These PWM signals map to 0-100 on the actuator.
+    static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW,
                             ENGAGE_BRAKE = SERVO_HIGH;
 
     //General
     unsigned long lastMotorUpdate = millis();
 
     //Driving/Braking Topic
-    //TODO: Move Servos to a separate manager file/object
-    //so that each handler doesn't initialize a new set of servos each time
     Servo steerOutServo;
     Servo driveOutServo;
     Servo brakeOutServo;

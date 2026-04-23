@@ -17,5 +17,4 @@ public:
     void reset() override;
     void init() override;
     
-    ManualHandler();
 };
