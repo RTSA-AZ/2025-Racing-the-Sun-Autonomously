@@ -121,6 +121,7 @@ float SteerController::calculatePID(float target, float actual, float dt) {
 */
 void SteerController::updateMotor(float pidTarget) {
     if (abs(pidTarget) < PID_DEADBAND) {
+        updateClutchState(LOW); //Determine if this is necessary in testing
         analogWrite(STEERING_PWM_PIN, LOW);
         return;
     }

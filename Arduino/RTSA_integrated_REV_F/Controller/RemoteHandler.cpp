@@ -31,6 +31,7 @@ void RemoteHandler::reset() {
     lastSignal = signal ? millis() : 0;
 
     //Driving Topic
+    drive = SERVO_AWAIT;
     lastMotorUpdate = millis();
 }
 
@@ -75,7 +76,8 @@ void RemoteHandler::onChange() {
 
     unsigned long now = millis();
     reset();
-    updateMotors(SERVO_OFF, SERVO_OFF, now);
+    if (!emergencyStopped) setBrakeActuatorTarget(DISENGAGE_BRAKE);
+    updateMotors(steeringFiltered, drive, now);
 
     digitalWrite(GREEN_LIGHT_PIN, HIGH);
     digitalWrite(RED_LIGHT_PIN, LOW);
@@ -105,7 +107,7 @@ void RemoteHandler::handle() {
     signal = checkSignal(throttle, emergencyStopSignal, steering);
 
     if (!signal) {
-        if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS) || emergencyStopSignal >= SERVO_AWAIT) {
+        if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS)) {
             emergencyStopped = true;
             sendSafeOutputs();
             setBrakeActuatorTarget(ENGAGE_BRAKE);

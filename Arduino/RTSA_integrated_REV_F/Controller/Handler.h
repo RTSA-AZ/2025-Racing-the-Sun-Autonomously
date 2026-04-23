@@ -26,7 +26,7 @@ protected:
                             HORN_PIN = 53;                  
     //Signal Constants
     static constexpr unsigned long SERVO_OFF = 800,
-                                SERVO_LOW = 1100,qq
+                                SERVO_LOW = 1100,
                                 SERVO_AWAIT = 1500,
                                 SERVO_HIGH = 1900;
 

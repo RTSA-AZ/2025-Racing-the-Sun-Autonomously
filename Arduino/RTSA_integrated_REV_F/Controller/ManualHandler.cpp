@@ -15,6 +15,7 @@ void ManualHandler::init () {
 
 void ManualHandler::reset() {
     pedal = findPedalFiltered();
+    drive = SERVO_AWAIT;
     lastMotorUpdate = millis();
 }
 
@@ -36,7 +37,7 @@ void ManualHandler::onChange() {
     Serial.println("Changed to Manual Handler");
 
     reset();
-    updateMotors(SERVO_OFF, SERVO_OFF, millis());
+    updateMotors(SERVO_OFF, drive, millis());
     setBrakeActuatorTarget(DISENGAGE_BRAKE);
     
     uint8_t disabledPins[3] = {GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
