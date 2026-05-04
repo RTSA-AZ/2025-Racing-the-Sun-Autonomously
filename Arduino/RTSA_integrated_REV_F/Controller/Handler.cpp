@@ -2,12 +2,6 @@
 #include "ControllerUtils.h"
 #include "Arduino.h"
 
-/** Sends PWM signals to the steering and driving controllers/motors.
-* @param {unsigned long} steerPwm - The PWM signal to be sent to the steering motor.
-* @param {unsigned long} drivePwm - The PWM signal to be sent to the driving motor controller.
-* @param {unsigned long} time - The current time in milliseconds. Often called via millis() (Arduino.h).
-* @note Will not update the motors if the function has been called before the RAMP_DELAY has passed.
-*/
 void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time) {
   if (time - lastMotorUpdate < RAMP_DELAY) return;
 
@@ -16,7 +10,6 @@ void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsig
   hardware.sendDrive(drivePwm);
 }
 
-/** Clears emergency-stop, releases brakes, and resets the handler. Should be called outside the system via a .ino.*/
 void Handler::clearEStop() {
   if (!emergencyStopped) return;
 
@@ -25,7 +18,6 @@ void Handler::clearEStop() {
   hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
 }
 
-/** Sets up pins and servos to be used by the handler. Should be called in setup() of .ino. */
 void Handler::setupPins() {
   //Manual
   pinMode(PEDAL_PIN, INPUT);
