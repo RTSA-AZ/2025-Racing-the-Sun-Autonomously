@@ -8,7 +8,17 @@ private:
 
     // Driving Braking Topic
     int pedal = 0;
+
+    /** 
+     * @brief Finds the pedal value from its pin, then normalizes it.
+     * @returns The normalized pedal value.
+     */
     int findPedalFiltered(); 
+
+    /** @brief Normalizes the pedal value by clamping the value after it has been mapped from 0-1000
+      * @param pedalRaw - The raw pedal value (ranging from 170-640).
+      * @returns A normalized pedal value between 0-1000.
+      */
     int normalizePedal(int pedalRaw);
 
 public:
