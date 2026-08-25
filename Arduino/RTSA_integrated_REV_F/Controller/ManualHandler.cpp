@@ -1,6 +1,7 @@
 #include "ManualHandler.h"
 #include "Arduino.h"
 #include "ControllerUtils.h"
+#include "ControllerConstants.h"
 
 void ManualHandler::init () {
     setupPins();
@@ -53,8 +54,7 @@ void ManualHandler::handle() {
 
     //Driving/Braking Topic
     pedal = findPedalFiltered();
-    //Serial.print("Manual Handler.cpp, Pedal :");
-    //Serial.print(pedal);
+
     //TODO: Moving backwards (invert normalized pedal) - requires another input boolean check
     drive = unsigned1000ToMicroSeconds(pedal, SERVO_AWAIT, SERVO_HIGH);
   

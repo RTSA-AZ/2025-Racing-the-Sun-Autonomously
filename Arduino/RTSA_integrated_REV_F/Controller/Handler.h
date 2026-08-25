@@ -1,44 +1,10 @@
 #pragma once
-#include <stdint.h>
+#include <Arduino.h>
 #include "ControllerUtils.h"
 #include "HardwareManager.h"
-#include "Arduino.h"
 
 class Handler {
 protected:
-    //Analog Pins
-    static constexpr uint8_t PEDAL_PIN = A0;
-
-    //Digital Pins
-    //Remote Control
-    static constexpr uint8_t THROTTLE_CMD_PIN = 2,
-                            STEERING_CMD_PIN = 3,
-                            ACTUATOR_CMD_PIN = 4,
-                            CH4_CMD_PIN = 5; //will hold mode information for now, keeping track of here until it's implemented in actual controller
-    //@see HardwareManager for Servo out pins
-
-    //Misc
-    static constexpr uint8_t GREEN_LIGHT_PIN = 49,
-                            RED_LIGHT_PIN = 51,
-                            HORN_PIN = 53;                  
-    //Signal Constants
-    static constexpr unsigned long SERVO_OFF = 800,
-                                SERVO_LOW = 1100,
-                                SERVO_AWAIT = 1500,
-                                SERVO_HIGH = 1900;
-
-    //Normalization Constants
-    static constexpr int NORMALIZED_NEG = -1000,
-                                NORMALIZED_POS = 1000,
-                                ZERO = 0;
-
-    //Driving Motor Controller PWM Drive Constants
-    static constexpr int RAMP_DELAY = 20;
-
-    //Brake Actuator Constants
-    static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW,
-                            ENGAGE_BRAKE = SERVO_HIGH;
-
     //General
     HardwareManager& hardware;
     unsigned long lastMotorUpdate = 0;

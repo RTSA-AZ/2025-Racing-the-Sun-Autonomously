@@ -1,6 +1,7 @@
 #include "Handler.h"
 #include "ControllerUtils.h"
 #include "Arduino.h"
+#include "ControllerConstants.h"
 
 /** Sends PWM signals to the steering and driving controllers/motors.
 * @param {unsigned long} steerPwm - The PWM signal to be sent to the steering motor.
@@ -34,7 +35,7 @@ void Handler::setupPins() {
   pinMode(THROTTLE_CMD_PIN, INPUT);
   pinMode(STEERING_CMD_PIN, INPUT);
   pinMode(ACTUATOR_CMD_PIN, INPUT);
-  pinMode(CH4_CMD_PIN, INPUT);
+  pinMode(MODE_CMD_PIN, INPUT);
 
   //Misc
   pinMode(GREEN_LIGHT_PIN, OUTPUT);
