@@ -2,6 +2,7 @@
 #include "ManualHandler.h"
 #include "RemoteHandler.h"
 #include "HardwareManager.h"
+#include "ControllerConstants.h"
 
 /*
   Draft back-motor Arduino sketch.
@@ -90,9 +91,15 @@ void setup() {
     Each handler should call the base setup for pins and servos from init().
     Until that is wired in, setup here only covers the top-level router inputs.
   */
-  hardwareManager.begin();
-  manualHandler.init();
-  remoteHandler.init();
+  hardwareManager.init();
+  hardwareManager.sendSteer(SERVO_AWAIT);
+  hardwareManager.sendDrive(SERVO_AWAIT);
+  hardwareManager.setBrakeActuatorTarget(DISENGAGE_BRAKE);
+
+  Handler* handlers[] = {&manualHandler, &remoteHandler};
+  for (Handler* handler : handlers) {
+    handler->initLastMotorUpdate(millis());
+  }
 
   setActiveMode(MODE_MANUAL);
 }

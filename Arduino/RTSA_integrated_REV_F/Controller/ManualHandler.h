@@ -27,6 +27,5 @@ public:
     void onChange() override;
     void handle() override;
     void reset() override;
-    void init() override;
     
 };

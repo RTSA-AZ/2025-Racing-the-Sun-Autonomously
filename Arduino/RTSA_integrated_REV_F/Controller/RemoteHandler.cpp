@@ -4,26 +4,11 @@
 #include "Servo.h"
 #include "ControllerConstants.h"
 
-void RemoteHandler::init() {
-    setupPins();
-    //Signals
-    throttle = SERVO_AWAIT;
-    throttleFiltered = SERVO_AWAIT;
-    steering = SERVO_AWAIT;
-    steeringFiltered = SERVO_AWAIT;
-
-    emergencyStopSignal = SERVO_LOW;
-    signal = false;
-
-    //Driving Topic
-    lastMotorUpdate = millis();
-    lastSignal = 0;
-}
-
 void RemoteHandler::reset() {
     //Signals
     throttle = findThrottle();
     throttleFiltered = SERVO_AWAIT;
+    
     steering = findSteering();
     steeringFiltered = SERVO_AWAIT;
 

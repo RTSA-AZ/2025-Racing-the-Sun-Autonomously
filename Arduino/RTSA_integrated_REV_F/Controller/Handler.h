@@ -7,14 +7,9 @@ class Handler {
 protected:
     //General
     HardwareManager& hardware;
-    unsigned long lastMotorUpdate = 0;
+    unsigned long lastMotorUpdate = millis();
 
     //Driving, Braking, Steering
-    /** 
-     * @brief Sets up pins and servos to be used by the handler. Should be called in setup() of .ino.
-     */
-    virtual void setupPins();
-
     /**
      * @brief  Sends PWM signals to the steering and driving controllers/motors.
      * @param steerPwm The PWM signal to be sent to the steering motor.
@@ -39,5 +34,5 @@ public:
     virtual void onChange() = 0; //Called when changing to the given handler, e.g. setting pins, horn, etc.
     virtual void handle() = 0; //Main handle loop, each handler calls this to do the majority of its tasks
     virtual void reset() = 0;
-    virtual void init() = 0;
+    virtual void initLastMotorUpdate(long now);
 };

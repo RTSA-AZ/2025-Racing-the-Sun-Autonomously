@@ -11,14 +11,16 @@ private:
     /**
      * @brief Attaches servos to their relevant pins (6, 7, 8).
      */
-    void checkServoAttachments();
+    void attachServos();
 public:
     bool initialized = false;
     
     /**
      * @brief Initialization function for when setup() is called.
+     * @note This should be called before any other functions in this class are called.
+     * @note This will set the pin modes and servos for all I/O on the kart.
      */
-    void begin();
+    void init();
 
     /** 
      * @brief Sends a PWM signal to the driving motor controller via writeMicroseconds (Servo.h).

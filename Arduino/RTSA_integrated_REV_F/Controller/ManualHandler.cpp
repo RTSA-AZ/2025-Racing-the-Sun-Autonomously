@@ -3,12 +3,6 @@
 #include "ControllerUtils.h"
 #include "ControllerConstants.h"
 
-void ManualHandler::init () {
-    setupPins();
-    pedal = 0;
-    lastMotorUpdate = millis();
-}
-
 void ManualHandler::reset() {
     pedal = findPedalFiltered();
     drive = SERVO_AWAIT;
