@@ -10,10 +10,10 @@ private:
     int pedal = 0;
 
     /** 
-     * @brief Finds the pedal value from its pin, then normalizes it.
-     * @returns The normalized pedal value.
+     * @brief Finds the pedal value from its pin.
+     * @returns The pedal value.
      */
-    int findPedalFiltered(); 
+    int findPedal(); 
 
     /** @brief Normalizes the pedal value by clamping the value after it has been mapped from 0-1000
       * @param pedalRaw - The raw pedal value (ranging from 170-640).

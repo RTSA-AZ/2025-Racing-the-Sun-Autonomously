@@ -4,18 +4,18 @@
 #include "ControllerConstants.h"
 
 void ManualHandler::reset() {
-    pedal = findPedalFiltered();
+    pedal = findPedal();
     drive = SERVO_AWAIT;
     lastMotorUpdate = millis();
 }
 
 //Driving/Braking Topic
-int ManualHandler::findPedalFiltered() {
-    return normalizePedal(analogRead(PEDAL_PIN)); //Default to off
+int ManualHandler::findPedal() {
+    return analogRead(PEDAL_PIN);
 }
 
 int ManualHandler::normalizePedal(int pedalRaw) {
-    return clamp(map(pedalRaw, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, ZERO, NORMALIZED_POS), ZERO, NORMALIZED_POS);
+    return mapToClamped(pedalRaw, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, ZERO, NORMALIZED_POS);
 }
 
 //Mode Handling Topic
@@ -41,13 +41,15 @@ void ManualHandler::handle() {
     //E-Stop and Loop Leave condition (send safe outputs/updateMotors both SERVO_OFF)
 
     //Steering Topic
-    //@see SteerController (steering should not be sent to motor)
+    //@see SteerController (steering should not be sent to front motor in Manual Mode)
 
     //Driving/Braking Topic
-    pedal = findPedalFiltered();
+    pedal = findPedal();
+    int pedalNormalized = normalizePedal(pedal);
 
     //TODO: Moving backwards (invert normalized pedal) - requires another input boolean check
-    drive = unsigned1000ToMicroSeconds(pedal, SERVO_AWAIT, SERVO_HIGH);
+    //map normalized pedal value to servo range (SERVO_AWAIT to SERVO_HIGH) and clamp to that range
+    drive = mapToClamped(pedalNormalized, ZERO, NORMALIZED_POS, SERVO_AWAIT, SERVO_HIGH);
 
     //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
     updateMotors(SERVO_OFF, drive, now);  
