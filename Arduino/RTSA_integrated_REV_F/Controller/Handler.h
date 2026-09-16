@@ -31,8 +31,26 @@ public:
     virtual void clearEStop();
     
     //Mode Handling Topic
-    virtual void onChange() = 0; //Called when changing to the given handler, e.g. setting pins, horn, etc.
-    virtual void handle() = 0; //Main handle loop, each handler calls this to do the majority of its tasks
+    /**
+     * @brief Called when changing to the given handler, e.g. setting pins, horn, etc.
+     * @note This is called from the main loop when the mode changes, and should be used to reset any state or set outputs for the new mode.
+     */
+    virtual void onChange() = 0;
+    /**
+     * @brief Main handle loop, each handler calls this to do the majority of its tasks.
+     * @note This is called from the main loop when the mode is active, and should used to read inputs, update kart state and send outputs to motors/actuators.
+     * @note This should be called frequently, and should not block for long periods of time. (called on every loop)
+     */
+    virtual void handle() = 0;
+    /**
+     * @brief Resets the handler to its initial state, e.g. setting pins, horn, etc.
+     * @note This is called from the main loop when the mode changes, and should be used to reset any state or set outputs for the new mode.
+     */
     virtual void reset() = 0;
+    /**
+     * @brief Initializes the lastMotorUpdate variable to the given time.
+     * @param now The current time in milliseconds. Often called via millis() (Arduino.h).
+     * @note This should be called for each handler in setup() for the .ino, to ensure that the first call to updateMotors() does not block due to RAMP_DELAY.
+     */
     virtual void initLastMotorUpdate(long now);
 };

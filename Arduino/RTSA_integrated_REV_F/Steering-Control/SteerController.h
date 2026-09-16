@@ -100,7 +100,7 @@ private:
 
     /** 
      * @brief Updates the motor based on the next PID target, unless it falls within the deadband region.
-     * @param {float} pidTarget - The target potentiometer to move the wheel to.
+     * @param pidTarget - The target potentiometer to move the wheel to.
      * @note If the target is less than the deadband, the motor is disengaged (to prevent small motor movements that may disconnect wires due to vibrations).
      */
     void updateMotor(float pidTarget);
