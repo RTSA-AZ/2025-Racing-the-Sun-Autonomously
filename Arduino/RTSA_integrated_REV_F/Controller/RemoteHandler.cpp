@@ -2,13 +2,13 @@
 #include "ControllerUtils.h"
 #include "Arduino.h"
 #include "Servo.h"
-#include "ControllerConstants.h"
+#include <HandlerConstants.h>
 
 void RemoteHandler::reset() {
     //Signals
     throttle = findThrottle();
     throttleFiltered = SERVO_AWAIT;
-    
+
     steering = findSteering();
     steeringFiltered = SERVO_AWAIT;
 
@@ -25,6 +25,7 @@ void RemoteHandler::reset() {
 void RemoteHandler::sendSafeOutputs() {
     hardware.sendSteer(SERVO_OFF);
     hardware.sendDrive(SERVO_AWAIT);
+    hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
 }
 
 //Shutdown/Emergency Stop Topic
@@ -34,15 +35,8 @@ int RemoteHandler::findEmergencyStopSignal() {
 }
 
 //SD/EStop: Determining Signal Strength
-/** Determines if the remote handler has signal from the RC controller by checking acceptable ranges.
-* @param {unsigned long} throttle - The RC PWM throttle value from the receiver.
-* @param {unsigned long} emergencyStopSIgnal - The RC PWM emergency value from the receiver.
-* @param {unsigned long} steering - the RC PWM steering value from the receiver.
-* @returns {bool} Whether acceptable signals are currently being received via the receiver.
-*/
 bool RemoteHandler::checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering) { 
-    if (throttle <= SERVO_LOW || steering <= SERVO_LOW) return false;
-    return true;
+    return throttle > SERVO_LOW && emergencyStopSignal < SERVO_AWAIT && steering > SERVO_LOW;
 }
 
 //Driving/Braking Topic
@@ -63,7 +57,7 @@ void RemoteHandler::onChange() {
     unsigned long now = millis();
     reset();
     if (!emergencyStopped) hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
-    updateMotors(steeringFiltered, drive, now);
+    updateMotors(steeringFiltered, SERVO_AWAIT, now);
 
     digitalWrite(GREEN_LIGHT_PIN, HIGH);
     digitalWrite(RED_LIGHT_PIN, LOW);
@@ -72,36 +66,28 @@ void RemoteHandler::onChange() {
 }
 
 void RemoteHandler::handle() {
-    if (emergencyStopped) {
-        sendSafeOutputs();
-        hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
-        return;
-    }
+    if (emergencyStopped) return sendSafeOutputs();
 
     unsigned long now = millis();
-    //Signals & E-Stop Handling
     emergencyStopSignal = findEmergencyStopSignal();
     if (emergencyStopSignal >= SERVO_AWAIT) {
         emergencyStopped = true;
         sendSafeOutputs();
-        hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
         return;
     }
 
-    steering = findSteering(); 
+    steering = findSteering(); //the raw PWM value from RC controller is already 1100-1900, so does not need to be normalize
     throttle = findThrottle();
-    signal = checkSignal(throttle, emergencyStopSignal, steering);
 
+    signal = checkSignal(throttle, emergencyStopSignal, steering);
     if (!signal) {
         if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS)) {
             emergencyStopped = true;
             sendSafeOutputs();
-            hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
         }
        
         return;
     }
-
     lastSignal = now;
 
     //I believe mapping steering/throttle to signed values and then back to RC values is redundant, since they map directly back to each other. (1100 - 1900) -> (-1000, 1000) -> (1100 - 1900)

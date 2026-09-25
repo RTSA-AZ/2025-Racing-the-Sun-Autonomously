@@ -1,7 +1,7 @@
 #include "ManualHandler.h"
 #include "Arduino.h"
 #include "ControllerUtils.h"
-#include "ControllerConstants.h"
+#include <HandlerConstants.h>
 
 void ManualHandler::reset() {
     pedal = findPedal();

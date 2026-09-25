@@ -3,6 +3,7 @@
 SteerController steerController;
 
 void setup() {
+    Serial.begin(115200);
     steerController.init();
 }
 

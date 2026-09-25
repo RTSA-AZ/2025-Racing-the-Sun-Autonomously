@@ -79,9 +79,9 @@ auto mapTo(T value, U inMin, V inMax, W outMin, X outMax) -> decltype(value + in
  * @returns The mapped and clamped value.
  */
 template <typename T, typename U, typename V, typename W, typename X>
-auto mapToClamped(T value, U minNorm, V maxNorm, W minRange, X maxRange) -> decltype(value + minRange + maxRange + minNorm + maxNorm)
+auto mapToClamped(T value, U inMin, V inMax, W outMin, X outMax) -> decltype(value + outMin + outMax + inMin + inMax)
 {
-    return clamp(mapTo(value, minNorm, maxNorm, minRange, maxRange), minRange, maxRange);
+    return clamp(mapTo(value, inMin, inMax, outMin, outMax), outMin, outMax);
 }
 
 /** Filers values that have not reached a certain threshold in different from the previous value.

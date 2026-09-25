@@ -1,7 +1,7 @@
 #include "Handler.h"
 #include "ControllerUtils.h"
 #include "Arduino.h"
-#include "ControllerConstants.h"
+#include <HandlerConstants.h>
 
 void Handler::initLastMotorUpdate(long now) {
   lastMotorUpdate = now;
