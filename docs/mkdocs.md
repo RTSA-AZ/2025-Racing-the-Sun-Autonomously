@@ -1,6 +1,6 @@
 # MkDocs Tutorial
 
-MkDocs is a simple, open-source static site generator designed explicitly for building project documentation sites. Pages are formatted in-database in Markdown and automatically converted into a clean and searchable HTML website.
+MkDocs is a simple, open-source static site generator designed explicitly for building project documentation sites. Pages are formatted in-database in Markdown and automatically converted into a clean and searchable HTML website. The goal in context of RTSA-2 is to have .md documentation on for systems within their respectives folders, as well as within MkDocs for a centralized location to access information.
 
 ## Markdown
 
@@ -8,7 +8,7 @@ As stated previously, Markdown is the primary formatting language used to build 
 
 Refer to the following [Github Reference](https://github.com/adam-p/markdown-here/wiki/markdown-cheatsheet) or [External Reference](https://www.markdownguide.org/cheat-sheet/) as cheat sheets for formatting with markdown.
 
-## Layout, Formatting
+## Layout, Formatting   
 
 ## Adding Pages
 
