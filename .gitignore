@@ -19,13 +19,13 @@ __pycache__/
 **/__pycache__/
 **/*.pyc
 .venv/
+.venv-wsl-backup/
 *.egg-info
 
 # Editors/OS cruft
 .vscode/
 .DS_Store
 Thumbs.db
-.venv/
 venv/
 __pycache__/
 *.pyc
