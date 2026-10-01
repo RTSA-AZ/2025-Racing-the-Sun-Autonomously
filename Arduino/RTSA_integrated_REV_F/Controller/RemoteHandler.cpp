@@ -2,7 +2,7 @@
 #include "ControllerUtils.h"
 #include "Arduino.h"
 #include "Servo.h"
-#include <HandlerConstants.h>
+#include "HandlerConstants.h"
 
 void RemoteHandler::reset() {
     //Signals
@@ -36,7 +36,9 @@ int RemoteHandler::findEmergencyStopSignal() {
 
 //SD/EStop: Determining Signal Strength
 bool RemoteHandler::checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering) { 
-    return throttle > SERVO_LOW && emergencyStopSignal < SERVO_AWAIT && steering > SERVO_LOW;
+    return throttle > SERVO_LOW && throttle < SERVO_HIGH 
+            && emergencyStopSignal < SERVO_AWAIT 
+                && steering > SERVO_LOW && steering < SERVO_HIGH;
 }
 
 //Driving/Braking Topic
@@ -49,6 +51,12 @@ unsigned long RemoteHandler::findThrottle() {
 //S: Finding Signal from Pulsing in from Steering
 unsigned long RemoteHandler::findSteering() {
     return pulseIn(STEERING_CMD_PIN, HIGH);
+}
+
+unsigned long RemoteHandler::filterSteering(int newSteering, int oldSteering) {
+    if (abs(newSteering - RC_STEER_CENTER) <= RC_CENTER_THRESHOLD) return oldSteering;
+
+    return holdFilter(newSteering, oldSteering, RC_HOLD_THRES);
 }
 
 void RemoteHandler::onChange() {
@@ -76,7 +84,7 @@ void RemoteHandler::handle() {
         return;
     }
 
-    steering = findSteering(); //the raw PWM value from RC controller is already 1100-1900, so does not need to be normalize
+    steering = findSteering(); 
     throttle = findThrottle();
 
     signal = checkSignal(throttle, emergencyStopSignal, steering);

@@ -30,6 +30,10 @@ static constexpr unsigned long SERVO_HIGH = 1900;
 static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW;
 static constexpr uint16_t ENGAGE_BRAKE = SERVO_HIGH;
 
+
+static constexpr int RC_CENTER_THRESHOLD = 15;
+static constexpr int RC_HOLD_THRES = 10;
+static constexpr int RC_STEER_CENTER = 1472; //modify based on steering calibration 
 //Normalized values (-1000, 1000) for different device write amounts
 static constexpr int NORMALIZED_NEG = -1000;
 static constexpr int ZERO = 0;
