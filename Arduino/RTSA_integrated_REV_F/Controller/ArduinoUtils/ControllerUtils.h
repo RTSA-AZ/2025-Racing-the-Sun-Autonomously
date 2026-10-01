@@ -15,39 +15,30 @@ void swapVal(T& a, T& b) {
 
 /** 
  * @brief Clamps a value to be within a range. Uses maximum precision between the three values.
- * @tparam T The type of the value being clamped.
- * @tparam U The type of the minimum range.
- * @tparam V The type of the maximum range.
  * @param value - The value being clamped.
  * @param minVal - The minimum range.
  * @param maxVal - The maximum range.
  * @returns A value "clamped" or within the range, if the value is outside. Or, the value itself if it is in the range.
  */
-template <typename T, typename U, typename V>
-auto clamp(T value, U minVal, V maxVal) -> decltype(value + minVal + maxVal)
+template<typename T>
+float clamp(T value, float minVal, float maxVal)
 {
-    using CommonType = decltype(value + minVal + maxVal);
+    float v  = static_cast<float>(value);
 
-    CommonType v  = static_cast<CommonType>(value);
-    CommonType lo = static_cast<CommonType>(minVal);
-    CommonType hi = static_cast<CommonType>(maxVal);
-
-    if (lo > hi) {
-        CommonType temp = lo;
-        lo = hi;
-        hi = temp;
+    if (minVal > maxVal) {
+        float temp = minVal;
+        minVal = maxVal;
+        maxVal = temp;
     }
 
-    if (v < lo) return lo;
-    if (v > hi) return hi;
+    if (v < minVal) return minVal;
+    if (v > maxVal) return maxVal;
     return v;
 }
 
 /** 
  * @brief Maps a value from one range to another with maximum precision between the five values.
  * @tparam T The type of the input value.
- * @tparam U The type of the input range minimum.
- * @tparam V The type of the input range maximum.
  * @param value The value to be mapped.
  * @param inMin The minimum of the input range.
  * @param inMax The maximum of the input range.
@@ -55,18 +46,12 @@ auto clamp(T value, U minVal, V maxVal) -> decltype(value + minVal + maxVal)
  * @param outMax The maximum of the output range.
  * @returns The mapped value.
  */
-template <typename T, typename U, typename V, typename W, typename X>
-auto mapTo(T value, U inMin, V inMax, W outMin, X outMax) -> decltype(value + inMin + inMax + outMin + outMax)
+template <typename T>
+float mapTo(T value, float inMin, float inMax, float outMin, float outMax)
 {
-    using CommonType = decltype(value + inMin + inMax + outMin + outMax);
+    float v = static_cast<float>(value);
 
-    CommonType v = static_cast<CommonType>(value);
-    CommonType iMin = static_cast<CommonType>(inMin);
-    CommonType iMax = static_cast<CommonType>(inMax);
-    CommonType oMin = static_cast<CommonType>(outMin);
-    CommonType oMax = static_cast<CommonType>(outMax);
-
-    return (v - iMin) * (oMax - oMin) / (iMax - iMin) + oMin;
+    return (v - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
 }
 
 /**
@@ -78,8 +63,8 @@ auto mapTo(T value, U inMin, V inMax, W outMin, X outMax) -> decltype(value + in
  * @param outMax The maximum of the output range.
  * @returns The mapped and clamped value.
  */
-template <typename T, typename U, typename V, typename W, typename X>
-auto mapToClamped(T value, U inMin, V inMax, W outMin, X outMax) -> decltype(value + outMin + outMax + inMin + inMax)
+template <typename T>
+float mapToClamped(T value, float inMin, float inMax, float outMin, float outMax)
 {
     return clamp(mapTo(value, inMin, inMax, outMin, outMax), outMin, outMax);
 }
