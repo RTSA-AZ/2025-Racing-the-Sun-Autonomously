@@ -5,28 +5,35 @@
 
 class SteerController {
 private:   
-    bool signal = false;
     unsigned long lastTime = 0;
-    unsigned long lastValidSignalTime = 0;
     bool lastClutchState = false;
 
     int potRaw = 0;
-    float potFiltered = 0.0;
     int potStable = 0;
     float potNormalized = 0.0;
 
     float lastError = 0.0;
     float integral = 0.0;
+    float pidFiltered = 0.0;
 
+    volatile unsigned long riseTimeSteer = 0;
+    volatile int steerPulseWidth = 0;
+    int steerRaw = -1;
+    float steerNormalized = 0.0;
+    unsigned long lastValidSignalTime = 0;
+
+    static SteerController* instance;
+    
+    static void steerISR();
     int findPotRaw();
-    int findSteerRaw();
+    int getSteerRaw();
     /** 
      * @brief Filters potentiometer using weighted (Alpha/Beta) old and new values.
      * @param newPot The new raw potentiometer value being read.
      * @param filteredPot The old filtered potentiometer value considered stable.
      * @returns The last stable potentiometer value, or the filtered value if it was above the readin threshold.
      */
-    int filterPot(int newPot, float filteredPot);
+    int filterPot(int newPot, int oldPot);
 
     /** 
      * @brief Filters PID using weighted (Alpha/Beta) old and new values.
@@ -73,13 +80,9 @@ private:
     /**
      * @brief Disables the steering motor by disengaging the clutch and sending a LOW PWM signal to the motor.
      */
-    void disableSteeringMotor();
+    void disableSteeringMotor(bool clutch = true);
 
 public:
-    int steerRaw = -1;
-    float steerNormalized = 0.0;
-    float pidFiltered = 0.0;
-
     void init();
     void onLoop();
 };
