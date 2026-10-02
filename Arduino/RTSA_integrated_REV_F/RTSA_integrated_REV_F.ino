@@ -398,6 +398,7 @@ void setupModeSelectScreen() {
     lv_obj_align(top_zone, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_set_style_bg_opa(top_zone, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(top_zone, 0, 0);
+
     lv_obj_t* top_label = lv_label_create(top_zone);
     lv_label_set_text(top_label, "Please select a mode");
     lv_obj_center(top_label);
@@ -415,28 +416,36 @@ void setupModeSelectScreen() {
     btn_manual = lv_btn_create(middle_zone);
     lv_obj_set_size(btn_manual, 200, 80);
     lv_obj_set_style_bg_color(btn_manual, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
+    lv_obj_add_event_cb(btn_manual, mode_button_event, LV_EVENT_CLICKED, NULL);
+
+    //Manual label
     lv_obj_t* lbl_manual = lv_label_create(btn_manual);
     lv_label_set_text(lbl_manual, "Manual");
     lv_obj_center(lbl_manual);
-    lv_obj_add_event_cb(btn_manual, mode_button_event, LV_EVENT_CLICKED, NULL);
+    
 
     // Remote button
     btn_remote = lv_btn_create(middle_zone);
     lv_obj_set_size(btn_remote, 200, 80);
     lv_obj_set_style_bg_color(btn_remote, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
+    lv_obj_add_event_cb(btn_remote, mode_button_event, LV_EVENT_CLICKED, NULL);
+
+    //Remote label
     lv_obj_t* lbl_remote = lv_label_create(btn_remote);
     lv_label_set_text(lbl_remote, "Remote");
     lv_obj_center(lbl_remote);
-    lv_obj_add_event_cb(btn_remote, mode_button_event, LV_EVENT_CLICKED, NULL);
 
     // Autonomous button
     btn_autonomous = lv_btn_create(middle_zone);
     lv_obj_set_size(btn_autonomous, 200, 80);
     lv_obj_set_style_bg_color(btn_autonomous, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
+    lv_obj_add_event_cb(btn_autonomous, mode_button_event, LV_EVENT_CLICKED, NULL);
+
+    //Autonomous label
     lv_obj_t* lbl_autonomous = lv_label_create(btn_autonomous);
     lv_label_set_text(lbl_autonomous, "Autonomous");
     lv_obj_center(lbl_autonomous);
-    lv_obj_add_event_cb(btn_autonomous, mode_button_event, LV_EVENT_CLICKED, NULL);
+
 
     // Bottom zone: Confirm button
     lv_obj_t* bottom_zone = lv_obj_create(mode_select_screen_obj);
@@ -445,13 +454,16 @@ void setupModeSelectScreen() {
     lv_obj_set_style_bg_opa(bottom_zone, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(bottom_zone, 0, 0);
 
+    //Confirm button
     lv_obj_t* btn_confirm = lv_btn_create(bottom_zone);
     lv_obj_set_size(btn_confirm, 200, 60);
     lv_obj_align(btn_confirm, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_event_cb(btn_confirm, confirm_mode_event, LV_EVENT_CLICKED, NULL);
+
+    //Confirm label
     lv_obj_t* lbl_confirm = lv_label_create(btn_confirm);
     lv_label_set_text(lbl_confirm, "Confirm");
     lv_obj_center(lbl_confirm);
-    lv_obj_add_event_cb(btn_confirm, confirm_mode_event, LV_EVENT_CLICKED, NULL);
 }
 
 void setupManualScreen() {
@@ -469,14 +481,16 @@ void setupManualScreen() {
     // Back button
     lv_obj_t* btn_back = lv_btn_create(top_zone);
     lv_obj_set_size(btn_back, 120, 50);
-    lv_obj_t* lbl_back = lv_label_create(btn_back);
-    lv_label_set_text(lbl_back, "Back");
-    lv_obj_center(lbl_back);
     lv_obj_add_event_cb(btn_back, [](lv_event_t* e){
         recording = false;               
         lv_obj_set_style_bg_color(btn_record_manual, lv_color_hex(0xFF0000), LV_PART_MAIN); 
         back_to_mode_select_event(e);
     }, LV_EVENT_CLICKED, NULL);
+
+    //Back Label
+    lv_obj_t* lbl_back = lv_label_create(btn_back);
+    lv_label_set_text(lbl_back, "Back");
+    lv_obj_center(lbl_back);
 
     // Spacer
     lv_obj_t* spacer = lv_obj_create(top_zone);
@@ -612,6 +626,7 @@ void setupRemoteScreen() {
     lv_obj_set_size(panel_accel, 180, 100);
     lv_obj_set_style_bg_color(panel_accel, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
     lv_obj_set_style_border_width(panel_accel, 2, LV_PART_MAIN);
+    
     lbl_accel = lv_label_create(panel_accel);
     char label_accel[64];
     snprintf(label_accel, sizeof(label_accel), "Accel:\n%.2f", accel_value);
@@ -623,6 +638,7 @@ void setupRemoteScreen() {
     lv_obj_set_size(panel_speed, 180, 100);
     lv_obj_set_style_bg_color(panel_speed, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
     lv_obj_set_style_border_width(panel_speed, 2, LV_PART_MAIN);
+
     lbl_speed = lv_label_create(panel_speed);
     char label_speed[64];
     snprintf(label_speed, sizeof(label_speed), "Speed:\n%.2f", speed_value);
@@ -634,6 +650,7 @@ void setupRemoteScreen() {
     lv_obj_set_size(panel_gps, 200, 100);
     lv_obj_set_style_bg_color(panel_gps, lv_color_hex(0xCCCCCC), LV_PART_MAIN);
     lv_obj_set_style_border_width(panel_gps, 2, LV_PART_MAIN);
+
     lbl_gps = lv_label_create(panel_gps);
     char label_gps[128];
     snprintf(label_gps, sizeof(label_gps), "Lat:\n%.6f\nLon:\n%.6f", gps_lat, gps_long);
@@ -1455,7 +1472,13 @@ void setupManual() {
 }
 
 //CHECKING STAGES
-int Manual_CheckDesiredDrive(int PEDAL_VAL){
+/**
+* MANUALMODE: Updates target drive based on recorded pedal value (off, medium, high) TOPIC: targetDrive Updates TYPE: Target
+* @param {number} pedalVal - Current voltage input from the pedal (main numerical input)
+* @returns {number} targetDrive - Target drive speed of the kart (off, medium, high)
+* @note NEEDS TO BE CHANGED TO OFF, MEDIUM, HIGH
+*/
+int Manual_CheckDesiredDrive(int PEDAL_VAL){ //should be targetDrive
   int DESIRED_DRIVE;
 
   if(PEDAL_VAL < 376){
@@ -1471,6 +1494,13 @@ int Manual_CheckDesiredDrive(int PEDAL_VAL){
   return DESIRED_DRIVE;
 }
 
+/**
+* MANUALMODE: Updates current drive speed based on target TOPIC: currentDrive Updates TYPE: Current
+* @param {number} currentDrive - The current drive speed of the kart
+* @param {number} targetDrive - The target (wanted) drive speed of the kart
+* @returns {int} Increment/decrement currDrive speed with driveStepSize
+* @returns {void} Drives forwards at the given drive speed // Should be moved to its own function/area
+*/
 int Manual_UpdateCurrentDrive(){
     //RAMP UP OR DOWN
   if(manualCurrentDrive  < manualDesiredDrive ){
@@ -1497,7 +1527,6 @@ void handleManual() {
   Serial.println(pedalVal);
   Serial.println(potPos);
   Serial.println(currHeading);
-
 
 }
 
@@ -1532,7 +1561,7 @@ void handleRemote() {
   eStop = pulseIn(2, HIGH);
   steering = pulseIn(3, HIGH);
   throttle = pulseIn(4, HIGH);
-  remoteDesiredDrive = checkTargetDrive(throttle, remoteCurrentDrive);
+  remoteDesiredDrive = checkTargetDrive(throttle, remoteCurrentDrive); //Should be under "DRIVING"
   potPos = analogRead(A1);
   currTime = millis();
 
@@ -1541,9 +1570,9 @@ void handleRemote() {
   checkSignal(throttle);
 
   //STEERING
-  updateCurrentHeading();
+  updateCurrentHeading(); 
   updateTargetHeading();
-  updateTargetTurnDir();
+  updateTargetTurnDir(); 
   updateTargetTurnSpeed();
   updateCurrentTurnDir();
   updateCurrentTurnSpeed();
@@ -1630,7 +1659,14 @@ void checkThrottle(){
 /////////////// DRIVING MOTOR ///////////////
 
 //DRIVES THE DRIVING MOTOR, ALSO CHECKS FOR SHUTDOWN CONDITION
-void updateCurrentDrive(int CURRENT_DRIVE, int DESIRED_DRIVE, bool ISSHUTDOWN){
+/**
+* REMOTEMODE: Updates current drive speed based on target TOPIC: currentDrive Updates TYPE: Current
+* @param {boolean} shutdown - Whether signal has been lost @see {@link checkTargetDrive}
+* @param {number} currentDrive - The current drive speed of the kart
+* @param {number} targetDrive - THe target (wanted) drive speed of the kart
+* @returns {void} Increment/decrement currDrive speed with driveStepSize // Should be an int return (probably)
+*/
+void updateCurrentDrive(int CURRENT_DRIVE, int DESIRED_DRIVE, bool ISSHUTDOWN){ //DESIRED_DRIVE should be targetDrive
   //ESTOP CONDITION
   if(!ISSHUTDOWN){
     //RAMP UP OR DOWN
@@ -1653,7 +1689,14 @@ void updateCurrentDrive(int CURRENT_DRIVE, int DESIRED_DRIVE, bool ISSHUTDOWN){
 //MID SPEED     (1301 < x < 1700)
 //HIGH SPEED    (1701 < x < 1900)
 //ESTOP MALSPEED    (> 1900)
-int checkTargetDrive(unsigned long THROTTLE, int CURRENT_DRIVE){
+/**
+ * REMOTEMODE: Updates the target drive topic (off, low, medium, high) TOPIC: targetDrive Updates TYPE: Target
+ * @param {boolean} signal - Whether signal has been received recently from remote
+ * @param {number} throttle - Throttle number received from remote (main numerical input)
+ * @param {number} currentDrive - Current (actual) drive speed of the kart
+ * @returns {int} desiredDrive - Target drive speed of the kart (off, low, medium, high)
+ */ 
+int checkTargetDrive(unsigned long THROTTLE, int CURRENT_DRIVE){ //should be "updateTargetDrive"
   int DESIRED_DRIVE;
 
   if(isNoSignal){
@@ -1731,6 +1774,11 @@ void updateCurrentHeading(){
   currHeading = (int)((potPos - potCenter) / potStepSize);  //returns the step of current heading
 }
 
+/**
+ * REMOTEMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates TYPE: Target
+ * @param {number} updatedSteer - The updated steering target (left/right) from RC controller
+ * @returns {void} Updates targHeading to left/right based on potentiometer reading
+ */ 
 void updateTargetHeading(){
   int updatedSteer = steering;
 
@@ -1743,6 +1791,12 @@ void updateTargetHeading(){
   targHeading = (int)((updatedSteer - steerCenter) / steerDZRadius);  //returns the step of target heading
 }
 
+/**
+ * REMOTEMODE: Changes the wheel direction based on the steer topic TOPIC: targetTurnDir Updates TYPE: Target
+ * @param {number} currHeading - Current direction read from potentiometer
+ * @param {number} targHeading - "Wanted" direction of steering wheel
+ * @returns {void} Updates targTurnDir to left/right based on target heading
+ */
 void updateTargetTurnDir(){
   int heading_diff = currHeading - targHeading;
 
@@ -1754,7 +1808,18 @@ void updateTargetTurnDir(){
 
 }
 
+/**
+* REMOTEMODE: Modifies turn speed based on heading topic TOPIC: targetTurnSpeed Updates TYPE: Target
+* @param {number} currHeading - Current direction of steering wheel read from potentiometer
+* @param {number} targHeading - "Wanted" direction of steering wheel
+* @param {number} potPos - Current reading from potentiometer (raw)
+* @param {bool} targTurnDir - Target turn direction (LEFT/RIGHT)
+* @param {bool} currTurnDir - Current turn direction (LEFT/RIGHT)
+* @param {number} currTurnSpeed - Current speed of the system recorded by the controller
+* @returns {int} Updates turn speed to slow, max or none
+*/
 void updateTargetTurnSpeed(){
+  //Main Logic
   int heading_diff = currHeading - targHeading;
 
   if(currHeading == targHeading){
@@ -1772,10 +1837,12 @@ void updateTargetTurnSpeed(){
   }
 
   //Conflicts
+  //Conflict 1
   if((targTurnDir != currTurnDir) && (currTurnSpeed > 0)){
     targTurnSpeed = 0;
   }
 
+  //Conflict 2&3
   if((targTurnDir == LOW) && (potPos >= potLeftThreshold)){                    //If I want to turn left but I've reached the threshold
     targTurnSpeed = 0;            //Stop
     Serial.println("LEFT LIMIT");
@@ -1786,6 +1853,13 @@ void updateTargetTurnSpeed(){
 
 }
 
+/**
+ * REMOTEMODE: Updates current "turn direction pin" based on target TOPIC: currentTurnDir Updates TYPE: Current
+ * @param {bool} targetTurnDir - Target direction (left/right) to turn
+ * @param {bool} currentTurnDir - Current direction (left/right) to turn
+ * @param {number} currTurnSpeed - Current speed that wheel is changing direction
+ * @returns {bool} currentTurnDir of vehicle
+ */
 void updateCurrentTurnDir(){
   //If the motor is now stopped and I want to go either left or right, set direction pin
   if(currTurnSpeed == 0){
@@ -1797,6 +1871,12 @@ void updateCurrentTurnDir(){
   }
 }
 
+/**
+* REMOTEMODE: Updates current turn speed based on target TOPIC: currentTurnSpeed Updates TYPE: Current
+* @param {number} currTurnSpeed - Current turn speed
+* @param {number} targTurnSpeed - Target turn speed (none, slow, max)
+* @returns {void} Increment/decrement currTurnSpeed with turnStepSize (prevents too high)
+*/
 void updateCurrentTurnSpeed(){
   switch(targTurnSpeed){
     case noTurnSpeed:
@@ -2068,6 +2148,12 @@ void auto_updateCurrentHeading() {
   auto_currHeading = (int)((auto_potPos - potCenter) / potStepSize);
 }
 
+/**
+ * AUTOMODE: Updates the heading topic from left to right TOPIC: targetHeading Updates TYPE: Target
+ * @see {@link rtsa_autoHeadingToSteps}
+ * @param {number} auto_target_heading - The current steering target (left/right)
+ * @returns {void} Updates auto_targHeading to 30 or -30 (unsure if left or right) based on what it is currently
+ */ 
 void auto_updateTargetHeading() {
     auto_targHeading = rtsa_autoHeadingToSteps(auto_target_heading);
 }
