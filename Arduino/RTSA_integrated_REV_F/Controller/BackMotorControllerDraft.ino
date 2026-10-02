@@ -2,7 +2,7 @@
 #include "ManualHandler.h"
 #include "RemoteHandler.h"
 #include "HardwareManager.h"
-#include <HandlerConstants.h>
+#include "HandlerConstants.h"
 
 /*
   Draft back-motor Arduino sketch.
@@ -31,7 +31,7 @@ static constexpr uint8_t CLEAR_ESTOP_PIN = 4;
 static constexpr unsigned long RC_PULSE_TIMEOUT_US = 25000;
 static constexpr int MODE_REMOTE_LOW_US = 1300;
 static constexpr int MODE_REMOTE_HIGH_US = 1700;
-static constexpr int CLEAR_ESTOP_ACTIVE_US = 1500;
+static constexpr int ESTOP_ACTIVE_US = 1100;
 
 HardwareManager hardwareManager;
 ManualHandler manualHandler(hardwareManager);
@@ -50,9 +50,9 @@ ControlMode readRequestedMode() {
   return MODE_MANUAL;
 }
 
-bool readClearEStopRequest() {
+int readEStopRequest() {
   const unsigned long pulse = pulseIn(CLEAR_ESTOP_PIN, HIGH, RC_PULSE_TIMEOUT_US);
-  return pulse >= CLEAR_ESTOP_ACTIVE_US;
+  return pulse;
 }
 
 Handler* handlerForMode(ControlMode mode) {
@@ -72,13 +72,14 @@ void setActiveMode(ControlMode newMode) {
   }
 }
 
-void clearAllEStopsIfRequested() {
-  if (!readClearEStopRequest()) {
-    return;
-  }
-
+void clearAllEStops() {
   manualHandler.clearEStop();
   remoteHandler.clearEStop();
+}
+
+void activateAllEStops() {
+  manualHandler.activateEStop();
+  remoteHandler.activateEStop();
 }
 
 void setup() {
@@ -98,15 +99,22 @@ void setup() {
 
   Handler* handlers[] = {&manualHandler, &remoteHandler};
   for (Handler* handler : handlers) {
-    handler->initLastMotorUpdate(millis());
+    handler->init(millis());
   }
 
   setActiveMode(MODE_MANUAL);
 }
 
 void loop() {
-  clearAllEStopsIfRequested();
-  if (activeHandler != nullptr && activeHandler->emergencyStopped) return;
+  int estopPulse = readEStopRequest();
+  if(estopPulse > 0 && estopPulse < ESTOP_ACTIVE_US) {
+    clearAllEStops();
+  } else if (estopPulse >= ESTOP_ACTIVE_US) {
+    activateAllEStops();
+  }
+
+  //if (activeHandler != nullptr && activeHandler->emergencyStopped) return;
+  // handlers should control estop requests in their respective files
 
   const ControlMode requestedMode = readRequestedMode();
   if (requestedMode != activeMode) {

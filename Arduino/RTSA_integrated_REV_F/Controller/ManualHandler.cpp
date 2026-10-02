@@ -1,7 +1,7 @@
 #include "ManualHandler.h"
 #include "Arduino.h"
 #include "ControllerUtils.h"
-#include <HandlerConstants.h>
+#include "HandlerConstants.h"
 
 void ManualHandler::reset() {
     pedal = findPedal();
@@ -36,6 +36,7 @@ void ManualHandler::onChange() {
 
 
 void ManualHandler::handle() {
+    if (emergencyStopped) return;
     unsigned long now = millis();
     //TODO: (Waiting for e-stop button) 
     //E-Stop and Loop Leave condition (send safe outputs/updateMotors both SERVO_OFF)

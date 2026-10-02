@@ -61,12 +61,11 @@ bool SteerController::checkSignal(int steerRaw) {
 }
 
 void SteerController::disableSteeringMotor(bool clutch = true) {
-    if (clutch) {
-        updateClutchState(LOW);
-    }
+    if (clutch) updateClutchState(LOW);
+    
     analogWrite(STEERING_PWM_PIN, LOW);
 }
-
+//Interrupt Service Routine for Steering
 void SteerController::steerISR() {
     if (instance == nullptr) return;
 

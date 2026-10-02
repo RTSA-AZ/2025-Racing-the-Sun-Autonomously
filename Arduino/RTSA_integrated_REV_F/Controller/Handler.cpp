@@ -1,9 +1,9 @@
 #include "Handler.h"
 #include "ControllerUtils.h"
 #include "Arduino.h"
-#include <HandlerConstants.h>
+#include "HandlerConstants.h"
 
-void Handler::initLastMotorUpdate(long now) {
+void Handler::init(long now) {
   lastMotorUpdate = now;
 }
 
@@ -29,3 +29,15 @@ void Handler::clearEStop() {
   reset();
   hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
 }
+
+void Handler::activateEStop() {
+  if (emergencyStopped) return;
+
+  emergencyStopped = true;
+  hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
+}
+
+int Handler::findEmergyencyStopSignal() {
+  return pulseIn(ACTUATOR_CMD_PIN, HIGH);
+}
+

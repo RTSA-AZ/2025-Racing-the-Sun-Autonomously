@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include "ControllerUtils.h"
 #include "HardwareManager.h"
+#include "HandlerConstants.h"
 
 class Handler {
 protected:
@@ -52,5 +53,8 @@ public:
      * @param now The current time in milliseconds. Often called via millis() (Arduino.h).
      * @note This should be called for each handler in setup() for the .ino, to ensure that the first call to updateMotors() does not block due to RAMP_DELAY.
      */
-    virtual void initLastMotorUpdate(long now);
+    virtual void init(long now);
+
+    virtual void activateEStop();
+    virtual int findEmergyencyStopSignal();
 };
