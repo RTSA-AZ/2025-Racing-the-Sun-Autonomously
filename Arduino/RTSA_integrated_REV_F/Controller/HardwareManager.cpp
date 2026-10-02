@@ -1,6 +1,6 @@
-#include <HardwareManager.h>
 #include <Servo.h>
-#include <HandlerConstants.h>
+#include "HandlerConstants.h"
+#include "HardwareManager.h"
 
 void HardwareManager::init() {
     if (initialized) return;
@@ -29,7 +29,6 @@ void HardwareManager::attachServos() {
   brakeOutServo.attach(BRAKE_OUT_PIN);
 }
 
-//We do not wish to clamp these because sometimes we send values outside of the range to disengage the motors
 void HardwareManager::sendDrive(unsigned long pwm) {
     if (!initialized) return;
     driveOutServo.writeMicroseconds(pwm);

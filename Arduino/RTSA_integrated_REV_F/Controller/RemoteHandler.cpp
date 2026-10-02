@@ -22,10 +22,10 @@ void RemoteHandler::activateEStop() {
 
 void RemoteHandler::reset() {
     //Signals
-    throttle = findThrottle();
+    throttle = getThrottle();
     throttleFiltered = SERVO_AWAIT;
 
-    steering = findSteering();
+    steering = getSteering();
     steeringFiltered = SERVO_AWAIT;
 
     signal = checkSignal(throttle, steering);
@@ -47,18 +47,6 @@ void RemoteHandler::sendSafeOutputs() {
 bool RemoteHandler::checkSignal(int throttle, int steering) { 
     return throttle > SERVO_LOW && throttle < SERVO_HIGH  
                 && steering > SERVO_LOW && steering < SERVO_HIGH;
-}
-
-//Driving/Braking Topic
-//D/B: Finding Signal from Pulsing in from Throttle
-int RemoteHandler::findThrottle() {
-    return pulseIn(THROTTLE_CMD_PIN, HIGH);
-}
-
-//Steering Topic
-//S: Finding Signal from Pulsing in from Steering
-int RemoteHandler::findSteering() {
-    return pulseIn(STEERING_CMD_PIN, HIGH);
 }
 
 int RemoteHandler::filterSteering(int newSteering, int oldSteering) {

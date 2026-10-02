@@ -1,6 +1,6 @@
 #include "Handler.h"
 #include "Arduino.h"
-#include "ControllerConstants.h"
+#include "HandlerConstants.h"
 
 class AutonomousHandler : public Handler {
 
@@ -9,11 +9,13 @@ class AutonomousHandler : public Handler {
         static constexpr char START_MARKER = '<';
         static constexpr char END_MARKER = '>';
 
-        bool isNewData = false;
+        bool recvInProg = false;
+        uint8_t index = 0;
+
         char receivedCharacters[MAX_CHARACTERS];
         int steering = SERVO_OFF;
 
-        int readSteeringFromSerial();
+        bool readSteeringFromSerial(int &steeringValue);
         void sendSafeOutputs();
     public:
         explicit AutonomousHandler(HardwareManager& hardwareRef) : Handler(hardwareRef) {}
@@ -21,5 +23,5 @@ class AutonomousHandler : public Handler {
         void onChange() override;
         void handle() override;
         void reset() override;
-        void init() override;
-    }
+        void init(long now) override;
+    };

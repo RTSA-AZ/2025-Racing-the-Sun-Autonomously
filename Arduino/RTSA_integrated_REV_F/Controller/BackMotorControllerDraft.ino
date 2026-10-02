@@ -4,22 +4,6 @@
 #include "HardwareManager.h"
 #include "HandlerConstants.h"
 
-/*
-  Draft back-motor Arduino sketch.
-
-  This is based on the control flow from template.ino, but routes behavior
-  through ManualHandler and RemoteHandler instead of driving outputs directly.
-
-  Intended behavior:
-  - CH4 selects the active mode.
-  - Manual mode uses the pedal for drive and sends steering off to the front UNO.
-  - Remote mode forwards steering PWM to the front UNO and throttle PWM to drive.
-  - CH3 can be used as an "acknowledge / clear e-stop" input.
-
-  Notes:
-  - template.ino is intentionally left unchanged.
-*/
-
 enum ControlMode {
   MODE_MANUAL,
   MODE_REMOTE

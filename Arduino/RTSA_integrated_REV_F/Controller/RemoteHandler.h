@@ -31,7 +31,6 @@ private:
     int steering = SERVO_OFF;
     int steeringFiltered = SERVO_AWAIT;
 
-    // Shutdown Topic
     /** 
      * @brief Determines if the remote handler has signal from the RC controller by checking acceptable ranges.
      * @param throttle - The RC PWM throttle value from the receiver.
@@ -46,25 +45,36 @@ private:
      */
     void sendSafeOutputs();
 
-    // Driving/Braking Topic
-    /** 
-     * @brief Finds the raw PWM throttle signal from the RC controller by reading the PWM value from the receiver.
-     * @returns The PWM value of the throttle signal.
-     */
-    int findThrottle(); 
-
-    // Steering Topic
-    /** 
-     * @brief Finds the raw PWM steering signal from the RC controller by reading the PWM value from the receiver.
-     * @returns The PWM value of the steering signal.
-     */
-    int findSteering();
-
+    /**
+      * @brief Interrupt Service Routine callback for reading the steering PWM signal from the RC controller.
+      * @note This is called when the steering PWM pin changes state (HIGH/LOW) and calculates the pulse width of the signal.
+      */
     static void steerISR();
+
+    /**
+      * @brief Interrupt Service Routine callback for reading the steering PWM signal from the RC controller.
+      * @note This is called when the steering PWM pin changes state (HIGH/LOW) and calculates the pulse width of the signal.
+      */
     static void throttleISR();
+
+    /** 
+     * @brief Gets the current steering value.
+     * @returns The current steering value.
+     */
     int getSteering();
+
+    /** 
+     * @brief Gets the current throttle value.
+     * @returns The current throttle value.
+     */
     int getThrottle();
 
+    /** 
+     * @brief Filters the steering value using a deadband to smooth out noise.
+     * @param newSteering The new steering value.
+     * @param oldSteering The previous steering value.
+     * @returns The filtered steering value.
+     */
     int filterSteering(int newSteering, int oldSteering);
 
 public:

@@ -2,9 +2,8 @@
 #include "AutonomousHandler.h"
 #include "Arduino.h"
 
-void AutonomousHandler::init() {
-    isNewData = false;
-
+void AutonomousHandler::init(long now) {
+    lastMotorUpdate = now;
 }
 
 void AutonomousHandler::onChange() {
@@ -12,39 +11,39 @@ void AutonomousHandler::onChange() {
 }
 
 void AutonomousHandler::reset() {
-    isNewData = false;
-    receivedCharacters.clear();
+    index = 0;
+    memset(receivedCharacters, 0, sizeof(receivedCharacters)); 
+    Serial.println("Autonomous Handler Outputs Updated.");
 }
 
-int AutonomousHandler::readSteeringFromSerial() {
-    static bool recvInProg = false;
-    static uint8_t index = 0;
-    char read_char;
-
-    while (Serial.available() && !isNewData) {
-        read_char = Serial.read();
+bool AutonomousHandler::readSteeringFromSerial(int &steeringValue) {
+    while (Serial.available()) {
+        char read_char = Serial.read();
         
-        if (!recvInProg && read_char == START_MARKER) {
+        if (!recvInProg) {
+            if(read_char != START_MARKER) continue;
             recvInProg = true;
             continue;
         }
 
         if (read_char == END_MARKER) {
             receivedCharacters[index] = '\0'; 
+            
+            //set steering here
+            steeringValue = atoi(receivedCharacters);
+
             recvInProg = false;
             index = 0;
-            isNewData = true;
-            continue;
+
+            return true;
         }
 
         if (index > MAX_CHARACTERS - 1) continue;
 
-        receivedCharacters[index] = read_char;
-        index++;
-
+        receivedCharacters[index++] = read_char;
     }
 
-    return atoi(receivedCharacters);
+    return false;
 }
 
 
@@ -57,13 +56,17 @@ void AutonomousHandler::sendSafeOutputs() {
 void AutonomousHandler::handle() {
     if (emergencyStopped) return sendSafeOutputs();
 
-    steering = readSteeringFromSerial();
-                                                //whatever range you are writing from the jetson
-    unsigned long steerPwm = mapToClamped(steering, -400, 400, SERVO_LOW, SERVO_HIGH);
-    //1550 for testing purposes
-    unsigned long drivePwm = 1550; //1100 = backwards all the way, 1500 = off/not moving, 1900 = forward all the way
-    unsigned long now = millis();
-    updateMotors(steerPwm, drivePwm, now);
+    int newSteering;
+
+    if (readSteeringFromSerial(newSteering)) {
+        steering = newSteering;
+        unsigned long steerPwm = mapToClamped(steering, -400, 400, SERVO_LOW, SERVO_HIGH);
+        //1550 for testing purposes
+        unsigned long drivePwm = 1550; //1100 = backwards all the way, 1500 = off/not moving, 1900 = forward all the way
+        unsigned long now = millis();
+        updateMotors(steerPwm, drivePwm, now);
+
+    }
 }
 
 
