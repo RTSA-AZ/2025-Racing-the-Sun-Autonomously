@@ -72,15 +72,13 @@ void setup() {
   pinMode(MODE_SELECT_PIN, INPUT);
   pinMode(CLEAR_ESTOP_PIN, INPUT);
 
-  /*
-    Each handler should call the base setup for pins and servos from init().
-    Until that is wired in, setup here only covers the top-level router inputs.
-  */
+  //Each handler should call the base setup for pins and servos from hardwareManager.init().
   hardwareManager.init();
   hardwareManager.sendSteer(SERVO_AWAIT);
   hardwareManager.sendDrive(SERVO_AWAIT);
   hardwareManager.setBrakeActuatorTarget(DISENGAGE_BRAKE);
 
+  //Other inits based on the current time (for lastMotorUpdate)
   Handler* handlers[] = {&manualHandler, &remoteHandler};
   for (Handler* handler : handlers) {
     handler->init(millis());

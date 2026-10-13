@@ -1,0 +1,8 @@
+
+# Controller-Specific Libraries
+
+Most utilities are stored within ControllerUtils.h, found within `../../shared_libs/include/` (or `2025-Racing-the-Sun-Autonomously/Arduino/shared_libs/include/`). If utils are needed for functionality individual to the back motor controller, they should be declared here (`./` or `2025-Racing-the-Sun-Autonomously/Arduino/MainController/lib/`). 
+
+# "Handler.h" vs Library Utility
+
+If a method or attribute needs to be implemented in every handler, or unique to a specific handler, it should be implemented directly within `Handler.h` & `Handler.cpp` for shared handler behavior and in the handler specifc (`ManualHandler`, `RemoteHandler` and `AutonomousHandler`) for individual behavior. 
