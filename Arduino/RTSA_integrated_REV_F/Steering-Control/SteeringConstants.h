@@ -12,9 +12,9 @@ static constexpr uint8_t STEERING_INPUT_RAW_PIN = 2;
 static constexpr unsigned long STEER_MOTOR_DELAY = 10;
 static constexpr unsigned long STEER_SIGNAL_TIMEOUT_MS = 2000;
 
-static constexpr int POT_RAW_LOW = 160; //full to right
-static constexpr int POT_RAW_HIGH = 870; //full to left
-static constexpr int POT_HOLD_THRESHOLD = 2;
+static constexpr int POT_RAW_LOW = 180; //full to right
+static constexpr int POT_RAW_HIGH = 890; //full to left
+static constexpr int POT_HOLD_THRESHOLD = 3;
 static constexpr float POT_ALPHA = 0.3f; //filtering potentiometer
 
 static constexpr int PWM_9_BIT_LOW = 0;

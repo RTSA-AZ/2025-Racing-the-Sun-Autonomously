@@ -1,8 +1,8 @@
 #include "SteerController.h"
 #include "ControllerUtils.h"
 #include "Arduino.h"
-#include <SteeringConstants.h>
-#include <HandlerConstants.h>
+#include "SteeringConstants.h"
+#include "HandlerConstants.h"
 
 void SteerController::init() {
     pinMode(POTENTIOMETER_PIN, INPUT);
@@ -11,14 +11,18 @@ void SteerController::init() {
     pinMode(STEERING_PWM_PIN, OUTPUT);
     pinMode(STEERING_DIR_PIN, OUTPUT);
     pinMode(CLUTCH_PIN, OUTPUT);
+
+    instance = this;
+    attachInterrupt(digitalPinToInterrupt(STEERING_INPUT_RAW_PIN), SteerController::steerISR, CHANGE);
     
     lastValidSignalTime = 0;
     reset();
 }
 
+SteerController* SteerController::instance = nullptr;
+
 void SteerController::reset() {
     //Signals
-    signal = false;
     lastTime = millis();
 
     //PID
@@ -28,14 +32,12 @@ void SteerController::reset() {
 
     //Potentiometer
     int firstPot = analogRead(POTENTIOMETER_PIN);
-    potFiltered = firstPot;
     potStable = firstPot;
 
     disableSteeringMotor();
 }
 
 void SteerController::handleNoSignal() {
-    signal = false;
     integral = 0.0;
     lastError = 0.0;
 
@@ -54,29 +56,48 @@ int SteerController::findPotRaw() {
     return analogRead(POTENTIOMETER_PIN);
 }
 
-int SteerController::findSteerRaw() {
-    return pulseIn(STEERING_INPUT_RAW_PIN, HIGH, 25000);
-}
-
 bool SteerController::checkSignal(int steerRaw) {
     return steerRaw >= SERVO_LOW && steerRaw <= SERVO_HIGH;
 }
 
-void SteerController::disableSteeringMotor() {
-    updateClutchState(LOW);
+void SteerController::disableSteeringMotor(bool clutch = true) {
+    if (clutch) updateClutchState(LOW);
+    
     analogWrite(STEERING_PWM_PIN, LOW);
 }
+//Interrupt Service Routine for Steering
+void SteerController::steerISR() {
+    if (instance == nullptr) return;
 
-int SteerController::filterPot(int newPot, float filteredPot) {
-    int filtered = (int) (POT_ALPHA * newPot + (1.0 - POT_ALPHA) * filteredPot);
-    if (abs(filtered - potStable) <= POT_HOLD_THRESHOLD) return potStable;
-    
-    potStable = filtered;
-    return filtered;
+    if (digitalRead(STEERING_INPUT_RAW_PIN) == HIGH) {
+        instance->riseTimeSteer = micros();
+    } else {
+        unsigned long width = micros() - instance->riseTimeSteer;
+
+        if (width >= SERVO_LOW - 10 && width <= SERVO_HIGH) {
+            instance->steerPulseWidth = width;
+            instance->lastValidSignalTime = millis();
+        }
+    }
+}
+
+int SteerController::getSteerRaw() {
+    noInterrupts();
+    int pulseWidth = steerPulseWidth;
+    interrupts();
+
+    return pulseWidth;
 }
 
 float SteerController::filterPid(float newPid, float oldPid) {
     return PID_FILTER_BETA * oldPid + PID_FILTER_ALPHA * newPid;
+}
+
+int SteerController::filterPot(int newPot, int oldPot) {
+    if (abs(newPot - oldPot) <= POT_HOLD_THRESHOLD) return oldPot;
+    
+    return newPot;
+    //return POT_ALPHA * newPot + (1.0f - POT_ALPHA) * oldPot; decide if we want to filter the potentiometer or not (currently not filtering)
 }
 
 float SteerController::calculatePID(float target, float actual, float dt) {
@@ -106,15 +127,8 @@ void SteerController::updateMotorToPIDTarget(float pidTarget) {
 
 void SteerController::onLoop() {
     unsigned long now = millis();
-    int raw = findSteerRaw();
-    bool validSample = (raw != 0) && checkSignal(raw);
-
-    if (validSample && potFiltered >= POT_RAW_LOW) { //Filtering 0-signals or signals outside of ranges while still enabling timer
-        steerRaw = raw;
-        signal = true;
-        lastValidSignalTime = now;
-    }
-    else signal = false;
+    steerRaw = getSteerRaw();
+    bool validSample = checkSignal(steerRaw);
     
     if (now - lastValidSignalTime > STEER_SIGNAL_TIMEOUT_MS) { 
         Serial.println(now - lastValidSignalTime);
@@ -123,7 +137,7 @@ void SteerController::onLoop() {
     }
 
     if (!validSample) return;
-    if (now - lastTime < STEER_MOTOR_DELAY) return;
+    //if (now - lastTime < STEER_MOTOR_DELAY) return; use for delay if needed for motor ramping
 
     float dt = (now - lastTime) / 1000.0;
     lastTime = now;
@@ -131,11 +145,16 @@ void SteerController::onLoop() {
 
     //Find pot position, normalize potentiometer and steering
     potRaw = findPotRaw();
-    potFiltered = filterPot(potRaw, potFiltered);
-    potNormalized = mapToClamped(potFiltered, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
+    potStable = filterPot(potRaw, potStable);
+    potNormalized = mapToClamped(potStable, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
     steerNormalized = mapToClamped(steerRaw, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
     
     float pidTarget = calculatePID(steerNormalized, potNormalized, dt);
     pidFiltered = filterPid(pidTarget, pidFiltered);
+    
     updateMotorToPIDTarget(pidFiltered);
+    //Debugging
+    Serial.print(potNormalized);
+    Serial.print(" ");
+    Serial.print(potNormalized + pidFiltered);
 }

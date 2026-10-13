@@ -2,18 +2,33 @@
 #include "ControllerUtils.h"
 #include "Arduino.h"
 #include "Servo.h"
-#include <HandlerConstants.h>
+#include "HandlerConstants.h"
+
+RemoteHandler* RemoteHandler::instance = nullptr;
+
+void RemoteHandler::init(long now) {
+    lastMotorUpdate = now;
+
+    instance = this;
+    //Maybe change to map/struct list and attach interrupts that way
+    attachInterrupt(digitalPinToInterrupt(THROTTLE_CMD_PIN), RemoteHandler::throttleISR, CHANGE);
+    attachInterrupt(digitalPinToInterrupt(STEERING_CMD_PIN), RemoteHandler::steerISR, CHANGE);
+}
+
+void RemoteHandler::activateEStop() {
+    emergencyStopped = true;
+    sendSafeOutputs();
+}
 
 void RemoteHandler::reset() {
     //Signals
-    throttle = findThrottle();
+    throttle = getThrottle();
     throttleFiltered = SERVO_AWAIT;
 
-    steering = findSteering();
+    steering = getSteering();
     steeringFiltered = SERVO_AWAIT;
 
-    emergencyStopSignal = findEmergencyStopSignal();
-    signal = checkSignal(throttle, emergencyStopSignal, steering);
+    signal = checkSignal(throttle, steering);
     lastSignal = signal ? millis() : 0;
 
     //Driving Topic
@@ -28,27 +43,52 @@ void RemoteHandler::sendSafeOutputs() {
     hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
 }
 
-//Shutdown/Emergency Stop Topic
-//SD/EStop: Finding Signals from Pulsing In Values
-int RemoteHandler::findEmergencyStopSignal() {
-    return pulseIn(ACTUATOR_CMD_PIN, HIGH);
-}
-
 //SD/EStop: Determining Signal Strength
-bool RemoteHandler::checkSignal(unsigned long throttle, unsigned emergencyStopSignal, unsigned long steering) { 
-    return throttle > SERVO_LOW && emergencyStopSignal < SERVO_AWAIT && steering > SERVO_LOW;
+bool RemoteHandler::checkSignal(int throttle, int steering) { 
+    return throttle > SERVO_LOW && throttle < SERVO_HIGH  
+                && steering > SERVO_LOW && steering < SERVO_HIGH;
 }
 
-//Driving/Braking Topic
-//D/B: Finding Signal from Pulsing in from Throttle
-unsigned long RemoteHandler::findThrottle() {
-    return pulseIn(THROTTLE_CMD_PIN, HIGH);
+int RemoteHandler::filterSteering(int newSteering, int oldSteering) {
+    if (abs(newSteering - RC_STEER_CENTER) <= RC_CENTER_THRESHOLD) return oldSteering;
+
+    return holdFilter(newSteering, oldSteering, RC_HOLD_THRES);
 }
 
-//Steering Topic
-//S: Finding Signal from Pulsing in from Steering
-unsigned long RemoteHandler::findSteering() {
-    return pulseIn(STEERING_CMD_PIN, HIGH);
+void RemoteHandler::steerISR() {
+    if (instance == nullptr) return;
+
+    if (digitalRead(STEERING_CMD_PIN) == HIGH) {
+        instance->riseTimeSteering = micros();
+    } else {
+        instance->steerPulse = micros() - instance->riseTimeSteering;
+    }
+}
+
+void RemoteHandler::throttleISR() {
+    if (instance == nullptr) return;
+
+    if (digitalRead(THROTTLE_CMD_PIN) == HIGH) {
+        instance->riseTimeThrottle = micros();
+    } else {
+        instance->throttlePulse = micros() - instance->riseTimeThrottle;
+    }
+}
+
+int RemoteHandler::getSteering() {
+    noInterrupts();
+    int pulseWidth = steerPulse;
+    interrupts();
+
+    return pulseWidth;
+}
+
+int RemoteHandler::getThrottle() {
+    noInterrupts();
+    int pulseWidth = throttlePulse;
+    interrupts();
+
+    return pulseWidth;
 }
 
 void RemoteHandler::onChange() {
@@ -67,23 +107,15 @@ void RemoteHandler::onChange() {
 
 void RemoteHandler::handle() {
     if (emergencyStopped) return sendSafeOutputs();
-
     unsigned long now = millis();
-    emergencyStopSignal = findEmergencyStopSignal();
-    if (emergencyStopSignal >= SERVO_AWAIT) {
-        emergencyStopped = true;
-        sendSafeOutputs();
-        return;
-    }
 
-    steering = findSteering(); //the raw PWM value from RC controller is already 1100-1900, so does not need to be normalize
-    throttle = findThrottle();
+    steering = getSteering(); 
+    throttle = getThrottle();
 
-    signal = checkSignal(throttle, emergencyStopSignal, steering);
+    signal = checkSignal(throttle, steering);
     if (!signal) {
         if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS)) {
             emergencyStopped = true;
-            sendSafeOutputs();
         }
        
         return;
@@ -93,7 +125,7 @@ void RemoteHandler::handle() {
     //I believe mapping steering/throttle to signed values and then back to RC values is redundant, since they map directly back to each other. (1100 - 1900) -> (-1000, 1000) -> (1100 - 1900)
     //Steering Topic
     //@see SteerController
-    steeringFiltered = holdFilter(steering, steeringFiltered, RC_HOLD_THRES);
+    steeringFiltered = filterSteering(steering, steeringFiltered);
 
     //Driving Topic
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
