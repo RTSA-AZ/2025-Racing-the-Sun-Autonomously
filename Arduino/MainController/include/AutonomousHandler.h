@@ -16,6 +16,7 @@ class AutonomousHandler : public Handler {
         int steering = SERVO_OFF;
 
         bool readSteeringFromSerial(int &steeringValue);
+        int findPedalTemp();
         void sendSafeOutputs();
     public:
         explicit AutonomousHandler(HardwareManager& hardwareRef) : Handler(hardwareRef) {}

@@ -1,5 +1,6 @@
 #include "ControllerUtils.h"
 #include "AutonomousHandler.h"
+#include "HandlerConstants.h"
 #include "Arduino.h"
 
 void AutonomousHandler::init(long now) {
@@ -53,20 +54,23 @@ void AutonomousHandler::sendSafeOutputs() {
     hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
 }
 
+int AutonomousHandler::findPedalTemp() {
+    return analogRead(PEDAL_PIN);
+}
+
 void AutonomousHandler::handle() {
     if (emergencyStopped) return sendSafeOutputs();
+    unsigned long now = millis();
 
     int newSteering;
+    if (!readSteeringFromSerial(newSteering)) return;
 
-    if (readSteeringFromSerial(newSteering)) {
-        steering = newSteering;
-        unsigned long steerPwm = mapToClamped(steering, -400, 400, SERVO_LOW, SERVO_HIGH);
-        //1550 for testing purposes
-        unsigned long drivePwm = 1550; //1100 = backwards all the way, 1500 = off/not moving, 1900 = forward all the way
-        unsigned long now = millis();
-        updateMotors(steerPwm, drivePwm, now);
+    steering = newSteering;
+    unsigned long steerPwm = mapToClamped(steering, -400, 400, SERVO_LOW, SERVO_HIGH);
 
-    }
+    int pedalVal = findPedalTemp();
+    unsigned long drivePwm = newSteering > 9000 ? SERVO_OFF : mapToClamped(pedalVal, 170, 640, SERVO_LOW, SERVO_HIGH);
+    updateMotors(steerPwm, drivePwm, now);
 }
 
 

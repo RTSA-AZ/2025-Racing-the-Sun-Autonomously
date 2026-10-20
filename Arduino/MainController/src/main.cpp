@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "AutonomousHandler.h"
 #include "ManualHandler.h"
 #include "RemoteHandler.h"
 #include "HardwareManager.h"
@@ -6,7 +7,8 @@
 
 enum ControlMode {
   MODE_MANUAL,
-  MODE_REMOTE
+  MODE_REMOTE,
+  MODE_AUTONOMOUS
 };
 
 static constexpr uint8_t MODE_SELECT_PIN = 5; //same as Ch4 pin
@@ -20,6 +22,7 @@ static constexpr int ESTOP_ACTIVE_US = 1100;
 HardwareManager hardwareManager;
 ManualHandler manualHandler(hardwareManager);
 RemoteHandler remoteHandler(hardwareManager);
+AutonomousHandler autonomousHandler(hardwareManager);
 
 Handler* activeHandler = nullptr;
 ControlMode activeMode = MODE_MANUAL;
@@ -29,6 +32,8 @@ ControlMode readRequestedMode() {
 
   if (pulse >= MODE_REMOTE_LOW_US && pulse <= MODE_REMOTE_HIGH_US) {
     return MODE_REMOTE;
+  } else if (pulse > MODE_REMOTE_HIGH_US) {
+    return MODE_AUTONOMOUS;
   }
 
   return MODE_MANUAL;
@@ -40,10 +45,8 @@ int readEStopRequest() {
 }
 
 Handler* handlerForMode(ControlMode mode) {
-  if (mode == MODE_REMOTE) {
-    return &remoteHandler;
-  }
-
+  if (mode == MODE_REMOTE) return &remoteHandler;
+  if (mode == MODE_AUTONOMOUS) return &autonomousHandler;
   return &manualHandler;
 }
 
@@ -59,11 +62,13 @@ void setActiveMode(ControlMode newMode) {
 void clearAllEStops() {
   manualHandler.clearEStop();
   remoteHandler.clearEStop();
+  autonomousHandler.clearEStop();
 }
 
 void activateAllEStops() {
   manualHandler.activateEStop();
   remoteHandler.activateEStop();
+  autonomousHandler.activateEStop();
 }
 
 void setup() {
@@ -79,7 +84,7 @@ void setup() {
   hardwareManager.setBrakeActuatorTarget(DISENGAGE_BRAKE);
 
   //Other inits based on the current time (for lastMotorUpdate)
-  Handler* handlers[] = {&manualHandler, &remoteHandler};
+  Handler* handlers[] = {&manualHandler, &remoteHandler, &autonomousHandler};
   for (Handler* handler : handlers) {
     handler->init(millis());
   }

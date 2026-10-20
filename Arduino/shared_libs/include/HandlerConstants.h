@@ -29,6 +29,8 @@ static constexpr unsigned long SERVO_HIGH = 1900;
 //Brake Actuator Constants
 static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW;
 static constexpr uint16_t ENGAGE_BRAKE = SERVO_HIGH;
+// Raw steering value sent from Jetson to indicate that an object is detected and the vehicle should stop.
+//static constexpr int AUTONOMOUS_STEERING_OFF = 9000; 
 
 
 static constexpr int RC_CENTER_THRESHOLD = 15;
