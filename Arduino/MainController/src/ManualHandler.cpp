@@ -37,8 +37,7 @@ void ManualHandler::handle() {
     unsigned long now = millis();
 
     pedal = findPedal();
-    int pedalNormalized = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, ZERO, NORMALIZED_POS);
-    drive = mapToClamped(pedalNormalized, ZERO, NORMALIZED_POS, SERVO_AWAIT, SERVO_HIGH);
+    drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
 
     //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
     updateMotors(SERVO_OFF, drive, now);  

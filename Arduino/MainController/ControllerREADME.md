@@ -1,4 +1,13 @@
 
+# Back Motor/"Main" Controller
+
+## Usage & main.cpp
+
+The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it has been used as a standard to communicate between the MainController Arduino and its associated outputs.
+
+Defined in main.cpp are the main hardware reference used by all sub mode handlers, declarations for each individual handler and a pointer/enum used to track the currently active mode. The `requested mode` is currently read from a switch on the Futaba PCMG3 RC controller. Similarly, the `Emergency Stop` signal is read from a switch on the same controller.
+
+If a handler is modified (removed, added, etc.) it should be modified in all functions that use them, including `clearAllEstops()`, `activateAllEstops()` and `handlerForMode(ControlMode mode)`. It is also required to modify the `ControlMode` enum, as well as modifying the signal range to read for a given ControlMode in `readRequestedMode()`. As it stands, the current RC controller (Futaba PCMG3) has 3 signal ranges for the input it is using for delegating mode. If more are added, this will likely need to be changed or a separate HMI[^1] will need to be used.
 
 ## Handlers & Control Flow
 
@@ -52,8 +61,9 @@ void ManualHandler::handle() {
     //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
     updateMotors(SERVO_OFF, drive, now);  
 }
-
-//remote handler
+```
+```c++
+//RemoteHandler
 void RemoteHandler::handle() {
     if (emergencyStopped) return sendSafeOutputs();
 
@@ -82,12 +92,57 @@ void RemoteHandler::handle() {
 
     updateMotors(steeringFiltered, drive, now);
 }
-
 ```
 
 While the structure of the control flow is effectively the same, some parts differ, such as `RemoteHandler` "sending safe outputs" if the vehicle is emergency stopped, or `ManualHandler` sending a **SERVO_OFF** signal in `updateMotors()`, due to not wanting to activate the steering motor while in this mode.
 
 ### handle() General Control Flow
+
+The `Handler::handle()` control flow should follow a general rule of thumb:
+
+1. Return early from the `handle()` function if an `Emergency Stop` is in effect. If necessary, also send safe outputs (e.g. the vehicle is not directly operator-controlled).
+2. Assign the loop iteration's current time via `millis()` to be used in `updateMotors()` later.
+3. Read in necessary values for drive/steering. This will vary from handler to handler. For example, `RemoteHandler` reads from the non-blocking signal functions:
+```c++
+void RemoteHandler::handle() {
+    ...
+
+    steering = getSteering(); 
+    throttle = getThrottle();
+    ...
+}
+```
+4. Return early/active `Emergency Stop` in case any signals are outside of the expected/intended range. For example, `RemoteHandler` will initiate an `Emergency Stop` if a valid signal is not received for `TIMEOUT_MS` milliseconds:
+```c++
+void RemoteHandler::handle() {
+    ...
+    unsigned long now = millis();
+
+    steering = getSteering(); 
+    throttle = getThrottle();
+
+    signal = checkSignal(throttle, steering);
+    if (!signal) {
+        if ((lastSignal != 0 && now - lastSignal > TIMEOUT_MS)) {
+            emergencyStopped = true;
+        }
+       
+        return;
+    }
+    lastSignal = now;
+    ...
+}
+```
+5. Map any and all signals from their raw input range to the desired output signal range. For example, `ManualHandler` maps from the pedal's input range (170-640) to PWM (1500 - 1900):
+```c++
+void ManualHandler::handle() {
+    ...
+    pedal = findPedal();
+    drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+    ...
+}
+```
+6. Send the mapped output signals to outputs (usually via `Handler::updateMotors(steerPwm, drivePwm, time)`).
 
 ## Blocking vs. Non-blocking Signals (Interrupts vs. pulseIn())
 
@@ -99,7 +154,7 @@ There exists two different synchronous types of signal reads, *blocking* and *no
 ### Non-blocking Signal Reading
 *Non-blocking* signal reading requires additional setup, but acts as an asynchronous/event-driven method. This ensures that sequential processes that follow a *non-blocking* signal continue to execute despite the read signal's state. This signal reading procedure also captures minute changes in signals, quickly adapting the read value in response.  In some cases, this would cause concurrency issues that may mutate the state of calculated values in methods/functions, returning incorrect calculations. By building in a system that stops signal writes at the point that a signal is read, assigns them to a separate value, then re-enables signal writes, this issue can be avoided. 
 
-In Arduino, we use `interrupts` to create these *non-blocking* signal reads. By creating two external values that are assigned as `volatile` (changing during function state), the `width` and `start` of a pulse can be measured such as in the following ISR[^1]:
+In Arduino, we use `interrupts` to create these *non-blocking* signal reads. By creating two external values that are assigned as `volatile` (changing during function state), the `width` and `start` of a pulse can be measured such as in the following ISR[^2]:
 ```c++
 volatile unsigned int pulseStart = 0;
 volatile unsigned int pulseWidth = 0;
@@ -155,4 +210,5 @@ While *blocking* signal reads can be ideal for smaller projects reading from 1-2
 
 Some examples of thisc an be seen in `RemoteHandler`, where *non-blocking* `interrupts` are used to quickly read from RC inputs while continuously sending steering information to the front steering controller and driving information to the back motor controller.
 
-[^1]: Interrupt Service Routine, a callback function used to represent the "assignment" of a volatile pulse relative to when a condition is met (e.g. the falling edge is recorded).
+[^1]: Human Machine Interface, how a system interacts with human inputs
+[^2]: Interrupt Service Routine, a callback function used to represent the "assignment" of a volatile pulse relative to when a condition is met (e.g. the falling edge is recorded).
