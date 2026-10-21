@@ -8,7 +8,6 @@ RemoteHandler* RemoteHandler::instance = nullptr;
 
 void RemoteHandler::init(long now) {
     lastMotorUpdate = now;
-
     instance = this;
     //Maybe change to map/struct list and attach interrupts that way
     attachInterrupt(digitalPinToInterrupt(THROTTLE_CMD_PIN), RemoteHandler::throttleISR, CHANGE);
