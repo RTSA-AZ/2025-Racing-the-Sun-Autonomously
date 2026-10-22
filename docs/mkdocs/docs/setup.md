@@ -69,7 +69,6 @@ As stated before, RTSA2 uses shared libraries (for constants, utilities, etc). T
 
 Adding additional sub-projets (such as UI implementation, etc.) should follow the same structure within its own folder. ReadMe markdown files will also be listed within this Wiki.
 
-**
 
 ### Arduno IDE
 #### Header Imports
