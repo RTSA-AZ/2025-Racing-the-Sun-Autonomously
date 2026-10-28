@@ -21,11 +21,6 @@ void ManualHandler::onChange() {
     reset();
     updateMotors(SERVO_OFF, drive, millis());
     hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
-    
-    uint8_t disabledPins[3] = {GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
-    for (uint8_t pin : disabledPins) {
-        digitalWrite(pin, LOW);
-    }
 
     Serial.println("Manual Handler Outputs Updated.");
 }
