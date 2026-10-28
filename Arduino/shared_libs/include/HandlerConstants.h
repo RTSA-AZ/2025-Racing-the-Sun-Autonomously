@@ -10,8 +10,8 @@ static constexpr uint8_t STEERING_CMD_PIN = 3;
 static constexpr uint8_t ACTUATOR_CMD_PIN = 4;
 static constexpr uint8_t MODE_CMD_PIN = 5;
 //Misc
-static constexpr uint8_t GREEN_LIGHT_PIN = 49;
-static constexpr uint8_t RED_LIGHT_PIN = 51;
+static constexpr uint8_t YELLOW_LIGHT_PIN = 10;
+static constexpr uint8_t GREEN_LIGHT_PIN = 11;
 static constexpr uint8_t HORN_PIN = 53;
 
 //Output Pins for senduing PWM signal to Steering, Driving Motors and Brake Actuator
@@ -42,3 +42,9 @@ static constexpr int ZERO = 0;
 static constexpr int NORMALIZED_POS = 1000;
 
 static constexpr int RAMP_DELAY = 20;
+
+enum LightColor {
+    GREEN,
+    YELLOW,
+    OFF
+};

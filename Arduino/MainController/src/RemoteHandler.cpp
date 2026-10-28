@@ -98,9 +98,7 @@ void RemoteHandler::onChange() {
     reset();
     if (!emergencyStopped) hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
     updateMotors(steeringFiltered, SERVO_AWAIT, now);
-
-    digitalWrite(GREEN_LIGHT_PIN, HIGH);
-    digitalWrite(RED_LIGHT_PIN, LOW);
+    hardware.setLightColor(LightColor::YELLOW);
 
     Serial.println("Remote Handler Outputs Updated.");
 }

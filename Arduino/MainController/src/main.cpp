@@ -63,12 +63,14 @@ void clearAllEStops() {
   manualHandler.clearEStop();
   remoteHandler.clearEStop();
   autonomousHandler.clearEStop();
+  hardwareManager.setLightColor(LightColor::GREEN);
 }
 
 void activateAllEStops() {
   manualHandler.activateEStop();
   remoteHandler.activateEStop();
   autonomousHandler.activateEStop();
+  hardwareManager.setLightColor(LightColor::YELLOW);
 }
 
 void setup() {
