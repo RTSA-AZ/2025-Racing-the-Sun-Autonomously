@@ -1,5 +1,5 @@
 import onnx
-
+# Exports just the flattened ONNX graph without SequenceConstruct nodes (probably just the segmentation)
 ONNX_FILE = "yolopv2.onnx"
 print("Loading ONNX graph for surgery...")
 model = onnx.load(ONNX_FILE)
