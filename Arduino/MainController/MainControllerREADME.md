@@ -144,71 +144,9 @@ void ManualHandler::handle() {
 ```
 6. Send the mapped output signals to outputs (usually via `Handler::updateMotors(steerPwm, drivePwm, time)`).
 
-## Blocking vs. Non-blocking Signals (Interrupts vs. pulseIn())
 
-There exists two different synchronous types of signal reads, *blocking* and *non-blocking*. 
+## Brake Actuator Setup
 
-### Blocking Signal Reading
-*Blocking* signal reading is an easily setup signal reading method, however acts as a synchronous/polling method. This means that all other parts of the software that would execute sequentially following a *blocking* signal read would not execute until the signal is read. Methods such as `pulseIn()` in Arduino represent a *blocking* signal read, as the software will **continuously loop** on a `pulseIn(pin, timeout)` call until it completes or the timeout is reached. Similarly, it will only read the first value read in, meaning that an extended signal loses some of its data. For this reason, *blocking* signal reads are not preferred in complicated integrated systems as it pauses the entire control flow until the timeout is reached or the signal is read.
 
-### Non-blocking Signal Reading
-*Non-blocking* signal reading requires additional setup, but acts as an asynchronous/event-driven method. This ensures that sequential processes that follow a *non-blocking* signal continue to execute despite the read signal's state. This signal reading procedure also captures minute changes in signals, quickly adapting the read value in response.  In some cases, this would cause concurrency issues that may mutate the state of calculated values in methods/functions, returning incorrect calculations. By building in a system that stops signal writes at the point that a signal is read, assigns them to a separate value, then re-enables signal writes, this issue can be avoided. 
-
-In Arduino, we use `interrupts` to create these *non-blocking* signal reads. By creating two external values that are assigned as `volatile` (changing during function state), the `width` and `start` of a pulse can be measured such as in the following ISR[^2]:
-```c++
-volatile unsigned int pulseStart = 0;
-volatile unsigned int pulseWidth = 0;
-int PIN_NUM = 2;
-void pulseISR() {
-    unsigned long now = micros();
-    if (digitalRead(PIN_NUM) == HIGH) {
-        pulseStart = now;
-    } else {
-        pulseWidth = now - pulseStart;
-    }
-}
-```
-
-Using this callback, we assign an interrupt to the pin within `setup()`:
-```c++
-volatile unsigned int pulseStart = 0;
-volatile unsigned int pulseWidth = 0;
-int PIN_NUM = 2;
-
-void setup() {
-    pinMode(PIN_NUM, INPUT);
-     // Assigns an interrupt to apply the pulseISR() callback whenever pin 2 changes.
-    attachInterrupt(digitalPinToInterrupt(PIN_NUM), pulseISR, CHANGE);
-}
-
-void pulseISR();...
-```
-
-And to read the value, we assign it safely within a function/loop to a separate "temporary" variable using `noInterrupts()` and `interrupts()` to quickly disable writing to the value, read the value, and then re-enable writing to it.:
-```c++
-volatile unsigned int pulseStart = 0;
-volatile unsigned int pulseWidth = 0;
-int PIN_NUM = 2;
-
-void setup(); ...
-void pulseISR();...
-
-unsigned long readPulse() {
-    unsigned long safePulseWidth = 0;
-
-    noInterrupts(); //disable writing for a split second
-    safePulseWidth = pulseWidth; //read the value into the temporary value
-    interrupts(); //re-enable writing to the volatile value
-
-    return safePulseWidth;
-}
-```
-
-### Application
-
-While *blocking* signal reads can be ideal for smaller projects reading from 1-2 signals, *non-blocking* reads allow for **consistent, asynchronous behavior** and prevents the system from stalling due to attempting to read inputs. It therefore allows the integrated system to continue operation despite reading from multiple inputs at once, reacting much faster to external stimuli.
-
-Some examples of thisc an be seen in `RemoteHandler`, where *non-blocking* `interrupts` are used to quickly read from RC inputs while continuously sending steering information to the front steering controller and driving information to the back motor controller.
 
 [^1]: Human Machine Interface, how a system interacts with human inputs
-[^2]: Interrupt Service Routine, a callback function used to represent the "assignment" of a volatile pulse relative to when a condition is met (e.g. the falling edge is recorded).

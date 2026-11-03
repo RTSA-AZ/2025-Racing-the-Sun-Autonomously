@@ -39,7 +39,7 @@ This can be uploaded using the Arduino IDE or modifying main.cpp temporarily for
 
 Some potentiometers can have unstable due to age, make, environmental, mounting or other factors that can cause jittery steering motor movements in response. For these cases, it's recommended to use a filtering method to reduce the noise caused by these instabilities.
 
-An example of a simple sample deadband/threshold filtering method, we can view `SteerController::filterPot(int newPot, int oldPot)`:
+An example of a simple sample **deadband/threshold filtering** method, we can view `SteerController::filterPot(int newPot, int oldPot)`:
 
 ```c++
 void SteerController::filterPot(int newPot, int oldPot) {
@@ -50,7 +50,7 @@ void SteerController::filterPot(int newPot, int oldPot) {
 
 This runs a sanity check to verify that the change in the potentiometer value is within a deadband range, preventing minute changes (e.g. Δ2, Δ5) from initiating the steering motor to return back to a target position.
 
-Another filtering method can be to apply a weight system directly in PID (`SteerController::filterPid(float newPid, float oldPid)`):
+Another filtering method can be to apply a **weight system** directly in PID (`SteerController::filterPid(float newPid, float oldPid)`):
 
 ```c++
 float SteerController::filterPid(float newPid, float oldPid) {
@@ -97,7 +97,7 @@ RTSA2's SteerController follows a similar Control Flow to its MainController, ho
 
 1. Use a variable to track the current time using Arduino's `millis()`. This will be used for `dt` in `PID control` as well as to track `Signal Timeout`.
 
-2. Read in the raw steering command from the `Main Controller` using a [non-blocking](../MainController/MainControllerREADME.md#non-blocking-signal-reading) reading function. Verify that the signal is within an acceptable range (SERVO_LOW - SERVO_HIGH or 1100-1900 if using PWM). If not, return early after checking the steering signal timeout.
+2. Read in the raw steering command from the `Main Controller` using a [non-blocking](../ArduinoStructuresREADME.md#non-blocking-signal-reading) reading function. Verify that the signal is within an acceptable range (SERVO_LOW - SERVO_HIGH or 1100-1900 if using PWM). If not, return early after checking the steering signal timeout.
 
 3. If the time elapsed since the last valid signal has been received has exceeded the timeout, disable the steering motor and reset PID integral dependencies via `handleNoSignal()`.
 
@@ -115,6 +115,8 @@ Similar to `MainController`, base cases are handled at the beginning, but turnin
 
 **Disabling the steering Arduino** is  as simple as sending an invalid signal to `SteeringController` (e.g. `SERVO_LOW`) as [seen in ManualHandler](../MainController/src/ManualHandler.cpp) `updateMotors()` call.
  
+
+ ### Manual Driving/Power Steering -- TODO
 
 
 
