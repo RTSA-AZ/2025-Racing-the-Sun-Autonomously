@@ -1,6 +1,10 @@
 
 # Back Motor/"Main" Controller
 
+## I/O Configuration
+
+
+
 ## Usage & main.cpp
 
 The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it has been used as a standard to communicate between the MainController Arduino and its associated outputs.
@@ -101,7 +105,9 @@ While the structure of the control flow is effectively the same, some parts diff
 The `Handler::handle()` control flow should follow a general rule of thumb:
 
 1. Return early from the `handle()` function if an `Emergency Stop` is in effect. If necessary, also send safe outputs (e.g. the vehicle is not directly operator-controlled).
+
 2. Assign the loop iteration's current time via `millis()` to be used in `updateMotors()` later.
+
 3. Read in necessary values for drive/steering. This will vary from handler to handler. For example, `RemoteHandler` reads from the non-blocking signal functions:
 ```c++
 void RemoteHandler::handle() {
@@ -146,6 +152,38 @@ void ManualHandler::handle() {
 
 
 ## Brake Actuator Setup
+
+via [Pololu USB Motor Controller User's Guide](https://www.pololu.com/docs/0J38/all)
+
+The brake actuator used on the RTSA-2 vehicle is controlled by a [Pololu Jrk 21v3 Motor Controller](https://www.pololu.com/product/1392). The following will detail the setup process used for this type of motor controller. To begin setup, you will need the [jrk configuration software](https://www.pololu.com/docs/0J38/all#3) (requires Windows).
+
+This controller has three primary input options: **serial**, **analog voltage** and **pulse width**. RTSA-2 uses PWM (pulse width) signals to send/receive information between most of its I/O, so this section will cover the setup scenario for this case, however the ideas for calibration/setup are the same regardless of communication method.
+
+### Jrk Setup Steps
+
+1. Dismount the brake actuator/motor that the Jrk motor controller is connected to, in order to prevent breakage of parts while configuring. Ensure that the motor/brake actuator is connected to the Jrk motor controller for proper setup measurements.
+
+2. Open the Jrk configuration software and connect to the Jrk motor controller's serial port via USB to your computer. The configuration software should automatically update the `Connected to: ` area when the device is connected.
+
+    Note that the configuration software is made up of three primary sections in its default tab (`Input`): **input mode**, **scaling** and **manual target setting**.
+
+    In the **Manual Target Setting** section:
+
+    It is recommended to experiment with the **Manual set target** option to determine the signal strength that will be necessary to fully actuate (but not over-extend) the brake actuator. Note that the value `4095` refers to a fully-extended actuation and `0` refers to no actuation. It is recommended to not fully extend the actuator while connected to the brake. To send this value to the motor controller, select `Run Motor` at the bottom of the configuration tool.
+
+    Take measurements at which values used in the configuration utility are desirable for usage. In RTSA-2, this was done by setting the brake actuator to a value while connected to the brake and testing the degree to which the back wheel's movement was limited.
+
+3. If using a serial input method, this step may be skipped. In the **scaling** section:
+
+    This section allows to *map* input signals to the output (0-4095) target of the motor controller. The `Minimum` zone refers to the lower range `set target` value and input signal value, and vice versa for the `Maximum` zone. The `Neutral` zone refers to a "middle" value for each, such as if the motor controller needs to be in a partial state during a non-active signal period.
+
+    Using the `Learn...` option the input range can be automatically determined using the input used for signalling. The process will prompt to set the input to the extremes to determine signals and automatically provide a signal range of the input. For example, setting the switch of the RC controller and sending it to the motor controller using its receiver.
+
+4. If using a serial connection, this step can be skipped, as a serial connection sends an `absolute target` value to set the motor controller to. Set the `target` value range in `scaling` to the range determined in `Step 2`. If a neutral position is not required, set the `Minimum` and `Neutral` values to the same (usually 0).
+
+5. On the configuration tool, select `Apply Settings to Device` to ensure the motor controller has the new settings when disconnected.
+
+## Back Motor Controller Setup
 
 
 
