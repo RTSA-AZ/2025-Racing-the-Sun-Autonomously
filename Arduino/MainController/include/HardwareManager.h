@@ -3,12 +3,16 @@
 #include <Arduino.h>
 #include <Servo.h>
 #include "HandlerConstants.h"
+#include "LiquidCrystal_I2C.h"
 
 class HardwareManager {
 private:
+    LiquidCrystal_I2C lcd = LiquidCrystal_I2C(0x27, 16, 2);
     Servo steerOutServo;
     Servo driveOutServo;
     Servo brakeOutServo;
+
+    int lastLCDUpdateMS = 0;
     
     /**
      * @brief Attaches servos to their relevant pins (6, 7, 8).
@@ -44,4 +48,6 @@ public:
     void setBrakeActuatorTarget(unsigned long pwm);
 
     void setLightColor(LightColor color);
+
+    void updateLCD(const String& line1, const String& line2);
 };

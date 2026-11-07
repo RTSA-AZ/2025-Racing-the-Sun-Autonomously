@@ -81,6 +81,22 @@ auto holdFilter(T newVal, T oldVal, U threshold) -> T {
     return newVal;
 }
 
-#endif
+template<typename T>
+auto averageClosest(T a, T b, T c) -> T {
+    if (
+        abs(a - b) <= abs(a - c) && 
+        abs(a - b) <= abs(b - c)
+    ) return (a + b + 1) / 2;
+    if (abs(a - c) <= abs(b - c)) return (a + c + 1) / 2;
+    
+    return (b + c + 1) / 2;
+}
 
-//TODO: map() with float precision (instead of using default Arduino Library map, which converts to int type before calculation)
+template<typename T>
+void pushFixedArray(T value, T array[], size_t size) {
+    for (size_t i = 0; i < size - 1; ++i) {
+        array[i] = array[i + 1];
+    }
+    array[size - 1] = value;
+}
+#endif

@@ -1,6 +1,7 @@
 #include <Servo.h>
 #include "HandlerConstants.h"
 #include "HardwareManager.h"
+#include "LiquidCrystal_I2C.h"
 
 void HardwareManager::init() {
     if (initialized) return;
@@ -62,4 +63,19 @@ void HardwareManager::setLightColor(LightColor color) {
             digitalWrite(YELLOW_LIGHT_PIN, LOW);
             break;
     }
+}
+//2 rows, modify if needed based on how many rows are in LCD display
+void HardwareManager::updateLCD(const String& line1, const String& line2) {
+    if (!initialized) return;
+
+    unsigned long now = millis();
+    if (now - lastLCDUpdateMS < LCD_UPDATE_MS) return;
+
+    lastLCDUpdateMS = now;
+
+    lcd.setCursor(0, 0);
+    lcd.print(line1);
+
+    lcd.setCursor(0, 1);
+    lcd.print(line2);
 }
