@@ -91,6 +91,14 @@ int RemoteHandler::getThrottle() {
     return pulseWidth;
 }
 
+int RemoteHandler::convertToQuadratic(int steerValue) {
+    int centered = steerValue - SERVO_AWAIT;
+    // centered^2/ (range/2)
+    int magnitude = centered * centered / ((SERVO_HIGH - SERVO_LOW) / 2);
+
+    return SERVO_AWAIT + (centered < 0 ? -magnitude : magnitude);
+}
+
 void RemoteHandler::onChange() {
     Serial.println("Changed to Remote Handler");
 
@@ -124,11 +132,13 @@ void RemoteHandler::handle() {
     //Steering Topic
     //@see SteerController
     steeringFiltered = filterSteering(steering, steeringFiltered);
-
+    //can be skipped and used steeringFiltered instead if necessary, added per request of team
+    int quadraticSteer = convertToQuadratic(steeringFiltered);
+    
     //Driving Topic
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
 
-    updateMotors(steeringFiltered, drive, now);
+    updateMotors(quadraticSteer, drive, now);
 }
 

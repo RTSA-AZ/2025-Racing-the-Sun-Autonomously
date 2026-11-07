@@ -7,8 +7,8 @@ class SteerController {
 private:   
     unsigned long lastTime = 0;
     bool lastClutchState = false;
-
-    int potRaw = 0;
+    
+    int potRecentReadings[3] = {0, 0, 0};
     int potStable = 0;
     float potNormalized = 0.0;
 

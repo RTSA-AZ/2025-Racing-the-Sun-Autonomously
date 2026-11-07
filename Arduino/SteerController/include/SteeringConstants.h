@@ -14,7 +14,7 @@ static constexpr unsigned long STEER_SIGNAL_TIMEOUT_MS = 2000;
 
 static constexpr int POT_RAW_LOW = 180; //full to right
 static constexpr int POT_RAW_HIGH = 890; //full to left
-static constexpr int POT_HOLD_THRESHOLD = 3;
+static constexpr int POT_HOLD_THRESHOLD = 5;
 static constexpr float POT_ALPHA = 0.3f; //filtering potentiometer
 
 static constexpr int PWM_9_BIT_LOW = 0;
@@ -30,7 +30,7 @@ static constexpr float PID_FILTER_ALPHA = 0.1f;
 static constexpr float PID_FILTER_BETA = 0.9f;
 
 //PID Constants
-static constexpr float KP = 2.0f;
-static constexpr float KI = 0.01f;
-static constexpr float KD = 0.3f;
+static constexpr float KP = 10.0f;
+static constexpr float KI = 0.1f;
+static constexpr float KD = 0.5f;
 

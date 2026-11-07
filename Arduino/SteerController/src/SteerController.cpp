@@ -32,7 +32,9 @@ void SteerController::reset() {
 
     //Potentiometer
     int firstPot = analogRead(POTENTIOMETER_PIN);
-    potStable = firstPot;
+    for (int& reading : potRecentReadings) {
+        reading = firstPot;
+    }
 
     disableSteeringMotor();
 }
@@ -97,7 +99,6 @@ int SteerController::filterPot(int newPot, int oldPot) {
     if (abs(newPot - oldPot) <= POT_HOLD_THRESHOLD) return oldPot;
     
     return newPot;
-    //return POT_ALPHA * newPot + (1.0f - POT_ALPHA) * oldPot; decide if we want to filter the potentiometer or not (currently not filtering)
 }
 
 float SteerController::calculatePID(float target, float actual, float dt) {
@@ -144,8 +145,15 @@ void SteerController::onLoop() {
     if (!lastClutchState) updateClutchState(HIGH); 
 
     //Find pot position, normalize potentiometer and steering
-    potRaw = findPotRaw();
-    potStable = filterPot(potRaw, potStable);
+    int potRaw = findPotRaw();
+    pushFixedArray(potRaw, potRecentReadings, sizeof(potRecentReadings));
+    int avgClosestPot = averageClosest(
+        potRecentReadings[0], 
+        potRecentReadings[1], 
+        potRecentReadings[2]
+    );
+
+    potStable = filterPot(avgClosestPot, potStable);
     potNormalized = mapToClamped(potStable, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
     steerNormalized = mapToClamped(steerRaw, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
     

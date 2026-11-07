@@ -66,16 +66,19 @@ void AutonomousHandler::handle() {
     if (!readSteeringFromSerial(newSteering)) return;
 
     steering = newSteering;
-    if (newSteering > 9000) {
-        digitalWrite(LED_BUILTIN, HIGH);
-        return sendSafeOutputs();
-    }
-    digitalWrite(LED_BUILTIN, LOW);
+    if (newSteering > 9000) return sendSafeOutputs();
 
-    unsigned long steerPwm = mapToClamped(steering, -400, 400, SERVO_LOW, SERVO_HIGH);
+    //steering reversed in autonomous mode for some reason, so use -steering
+    int steerError = -steering * STEER_CORRECTION;
+    int correctedSteering = Ksteer * steerError;
+    unsigned long steerPwm = mapToClamped(correctedSteering, -400, 400, SERVO_LOW, SERVO_HIGH);
 
     int pedalVal = findPedalTemp();
-    unsigned long drivePwm = mapToClamped(pedalVal, 170, 640, SERVO_AWAIT, SERVO_HIGH);
+    unsigned long drivePwm = mapToClamped(pedalVal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+    hardware.updateLCD(
+        String("USB: ") + String(steering),
+        String("Corrected Steer: ") + String(steerPwm) + String("us")
+    );
     updateMotors(steerPwm, drivePwm, now);
 }
 

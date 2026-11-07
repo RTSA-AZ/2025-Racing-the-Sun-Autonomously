@@ -69,6 +69,8 @@ private:
      */
     int getThrottle();
 
+    int convertToQuadratic(int steerValue);
+
     /** 
      * @brief Filters the steering value using a deadband to smooth out noise.
      * @param newSteering The new steering value.

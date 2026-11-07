@@ -21,6 +21,8 @@ static constexpr uint8_t BRAKE_OUT_PIN = 9;
 //PWM Values used when reading/writing to Servos
 //Primary form of communication between most I/O on the
 //back motor controller
+static constexpr int PEDAL_LOW_RANGE = 170;
+static constexpr int PEDAL_HIGH_RANGE = 640;
 static constexpr unsigned long SERVO_OFF = 800;
 static constexpr unsigned long SERVO_LOW = 1100;
 static constexpr unsigned long SERVO_AWAIT = 1500;
