@@ -69,6 +69,10 @@ private:
      */
     int getThrottle();
 
+    /**
+     * @brief Converts a PWM (1100-1900) steering value into its quadratic value.
+     * @returns The quadratic value, using 1500 as the "center"
+     */
     int convertToQuadratic(int steerValue);
 
     /** 

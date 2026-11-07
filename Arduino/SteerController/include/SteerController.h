@@ -6,8 +6,7 @@
 class SteerController {
 private:   
     unsigned long lastTime = 0;
-    bool lastClutchState = false;
-    
+
     int potRecentReadings[3] = {0, 0, 0};
     int potStable = 0;
     float potNormalized = 0.0;
@@ -45,15 +44,9 @@ private:
     void reset();
     
     /** 
-     * @brief Resets PID built values and turns off the clutch/steering motor.
+     * @brief Resets PID built values and turns off the steering motor.
      */
     void handleNoSignal();
-
-    /** @brief Blocking, stately clutch updates to prevent attempting to set the clutch to on if already on.
-     * @param state The state to attempt to set the clutch to (LOW/HIGH).
-     * @note Attempted fix to an issue where the clutch would repeatedly turn on/off despite only sending a HIGH signal repeatedly.
-     */
-    void updateClutchState(bool state);
 
     /**
      * @brief Determines if the steering controller has signal from the RC controller by checking an acceptable range.
@@ -78,9 +71,9 @@ private:
     void updateMotorToPIDTarget(float pidTarget);
 
     /**
-     * @brief Disables the steering motor by disengaging the clutch and sending a LOW PWM signal to the motor.
+     * @brief Disables the steering motor by sending a LOW PWM signal to the motor.
      */
-    void disableSteeringMotor(bool clutch = true);
+    void disableSteeringMotor();
 
 public:
     void init();

@@ -10,7 +10,6 @@ void SteerController::init() {
 
     pinMode(STEERING_PWM_PIN, OUTPUT);
     pinMode(STEERING_DIR_PIN, OUTPUT);
-    pinMode(CLUTCH_PIN, OUTPUT);
 
     instance = this;
     attachInterrupt(digitalPinToInterrupt(STEERING_INPUT_RAW_PIN), SteerController::steerISR, CHANGE);
@@ -43,15 +42,7 @@ void SteerController::handleNoSignal() {
     integral = 0.0;
     lastError = 0.0;
 
-    //Sending no power to clutch (should) never cause it to randomly re-activate
     disableSteeringMotor();
-}
-
-void SteerController::updateClutchState(bool state) {
-    if (state == lastClutchState) return;
-
-    lastClutchState = state;
-    digitalWrite(CLUTCH_PIN, state);
 }
 
 int SteerController::findPotRaw() {
@@ -62,9 +53,7 @@ bool SteerController::checkSignal(int steerRaw) {
     return steerRaw >= SERVO_LOW && steerRaw <= SERVO_HIGH;
 }
 
-void SteerController::disableSteeringMotor(bool clutch = true) {
-    if (clutch) updateClutchState(LOW);
-    
+void SteerController::disableSteeringMotor() {
     analogWrite(STEERING_PWM_PIN, LOW);
 }
 //Interrupt Service Routine for Steering
@@ -142,7 +131,6 @@ void SteerController::onLoop() {
 
     float dt = (now - lastTime) / 1000.0;
     lastTime = now;
-    if (!lastClutchState) updateClutchState(HIGH); 
 
     //Find pot position, normalize potentiometer and steering
     int potRaw = findPotRaw();

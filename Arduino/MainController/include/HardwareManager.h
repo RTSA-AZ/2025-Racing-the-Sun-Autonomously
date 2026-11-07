@@ -47,7 +47,16 @@ public:
      */ 
     void setBrakeActuatorTarget(unsigned long pwm);
 
+    /**
+     * @brief Sets the color of the back-mounted 360 degree light attached to the RTSA2 vehicle.
+     * @param color The LighColor enum to set the light color to (ORANGE, GREEN, OFF)
+     */
     void setLightColor(LightColor color);
 
+    /**
+     * @brief Updates the LCD screen (16 chars x 2 lines) with the input lines' information.
+     * @param line1 The string to write to the first line of the LCD screen.
+     * @param line2 The string to right to the second line of the LCD screen.
+     */
     void updateLCD(const String& line1, const String& line2);
 };

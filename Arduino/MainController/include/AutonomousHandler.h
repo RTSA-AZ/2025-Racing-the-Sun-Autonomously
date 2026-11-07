@@ -18,7 +18,17 @@ class AutonomousHandler : public Handler {
         char receivedCharacters[MAX_CHARACTERS];
         int steering = SERVO_OFF;
 
+        /**
+         * @brief Reads a serial steering command from the serial buffer sent from the Jetson using the format "<###>"
+         * @returns Whether the full steering command was read (determined by ">" being read).
+         */
         bool readSteeringFromSerial(int &steeringValue);
+        
+        /**
+         * @brief Returns the raw pedal value read from the pedal pin.
+         * @returns The raw pedal value read
+         * @note Currently temporarily used to replace manually determining speed/using a constant speed for safety purposes.
+         */
         int findPedalTemp();
         void sendSafeOutputs();
     public:
