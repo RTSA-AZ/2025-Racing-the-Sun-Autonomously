@@ -23,10 +23,13 @@ static constexpr uint8_t BRAKE_OUT_PIN = 9;
 //back motor controller
 static constexpr int PEDAL_LOW_RANGE = 170;
 static constexpr int PEDAL_HIGH_RANGE = 640;
-static constexpr unsigned long SERVO_OFF = 800;
-static constexpr unsigned long SERVO_LOW = 1100;
-static constexpr unsigned long SERVO_AWAIT = 1500;
-static constexpr unsigned long SERVO_HIGH = 1900;
+static constexpr int AUTONOMOUS_STEERING_LOW = -400;
+static constexpr int AUTONOMOUS_STEERING_HIGH = 400;
+static constexpr int AUTONOMOUS_STEERING_OFF = 9000; //Raw steering value sent from Jetson to indicate that an object is detected and the vehicle should stop.
+static constexpr int SERVO_OFF = 800;
+static constexpr int SERVO_LOW = 1100;
+static constexpr int SERVO_AWAIT = 1500;
+static constexpr int SERVO_HIGH = 1900;
 //Brake actuator (maybe removed later)
 //Brake Actuator Constants
 static constexpr uint16_t DISENGAGE_BRAKE = SERVO_LOW;

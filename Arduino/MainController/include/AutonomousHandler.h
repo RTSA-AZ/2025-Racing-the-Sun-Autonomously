@@ -8,15 +8,15 @@ class AutonomousHandler : public Handler {
         static constexpr int MAX_CHARACTERS = 16;
         static constexpr char START_MARKER = '<';
         static constexpr char END_MARKER = '>';
-        static constexpr float STEER_CORRECTION = 2.5f;
 
         bool recvInProg = false;
         uint8_t index = 0;
+        bool receiveOverflow = false;
 
         float Ksteer = 1.0f;
 
         char receivedCharacters[MAX_CHARACTERS];
-        int steering = SERVO_OFF;
+        int jetsonSteer = ZERO;
 
         /**
          * @brief Reads a serial steering command from the serial buffer sent from the Jetson using the format "<###>"

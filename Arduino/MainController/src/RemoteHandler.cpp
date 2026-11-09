@@ -92,11 +92,12 @@ int RemoteHandler::getThrottle() {
 }
 
 int RemoteHandler::convertToQuadratic(int steerValue) {
-    int centered = steerValue - SERVO_AWAIT;
+    steerValue = mapToClamped(steerValue, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
     // centered^2/ (range/2)
-    int magnitude = centered * centered / ((SERVO_HIGH - SERVO_LOW) / 2);
+    int magnitude = (long)steerValue * (long)steerValue / 1000L;
+    int normalizedQuadratic = steerValue < 0 ? -magnitude : magnitude;
 
-    return SERVO_AWAIT + (centered < 0 ? -magnitude : magnitude);
+    return mapToClamped(normalizedQuadratic, NORMALIZED_NEG, NORMALIZED_POS, SERVO_LOW, SERVO_HIGH);
 }
 
 void RemoteHandler::onChange() {
@@ -138,6 +139,11 @@ void RemoteHandler::handle() {
     //Driving Topic
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
+
+    hardware.updateLCD(
+        String("RSteer: ") + String(steeringFiltered),
+        String("Quad: ") + String(quadraticSteer)
+    );
 
     updateMotors(quadraticSteer, drive, now);
 }

@@ -9,7 +9,7 @@ private:
     static constexpr int TIMEOUT_MS = 3000;
 
     //Signal Hold Constants - Keeping old Value
-    static constexpr int RC_HOLD_THRES = 10;
+    static constexpr int RC_HOLD_THRES = 3;
 
     static RemoteHandler* instance;
 

@@ -18,10 +18,16 @@ void HardwareManager::init() {
     pinMode(GREEN_LIGHT_PIN, OUTPUT);
     pinMode(YELLOW_LIGHT_PIN, OUTPUT);
     pinMode(HORN_PIN, OUTPUT);
-    pinMode(LED_BUILTIN, OUTPUT);
 
+    //LCD
+    lcd.init();
+    lcd.backlight();
+
+    //Servos
     attachServos();
     initialized = true;
+
+    updateLCD("SYSTEM READY", "WAITING FOR RC");
 }
 
 
