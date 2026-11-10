@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from roi_centerline import detect_edges  # we only need edges
+from artifact_archive.RTSA.rtsa.Software.vision.roi_centerline.roi_centerline import detect_edges  # we only need edges
 
 
 # ---------- utilities ----------

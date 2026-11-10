@@ -46,18 +46,31 @@ As stated before, RTSA2 uses shared libraries (for constants, utilities, etc). T
 
     Arduino/
         MainController/
+            .pio/
+                ...
+            .vscode/
+                ...
             include/
+                HardwareManager.h
                 ...
             lib/
             src/
+                HardwareManager.cpp
                 ...
             MainControllerREADME.md
             platform.ini
         SteerController/
+            .pio/
+                ...
+            .vscode/
+                ...
             include/
+                SteerController.h
+                SteeringConstants.h
                 ...
             lib/
             src/
+                SteerController.cpp
                 ...
             SteerinControllerREADME.md
             platform.ini
@@ -69,17 +82,47 @@ As stated before, RTSA2 uses shared libraries (for constants, utilities, etc). T
 
 Adding additional sub-projets (such as UI implementation, etc.) should follow the same structure within its own folder. ReadMe markdown files will also be listed within this Wiki.
 
-**
+**.pio and .vscode folders**
 
-### Arduno IDE
+Please note that if the `/.pio/` and `./vscode/` folders are not present for a PlatformIO project, Intellisense will often fail to function as intended until they are re-generated. To generate these folders, navigate to the directory missing these folders and run the following:
+
+~Note: May require to be in "PlatformIO Terminal" to run pio commands.~
+```shell
+cd Arduino/SteerController # or alternative Arduino/PIO folder
+pio project init --ide vscode # select specific IDE here
+```
+This will generate the `c_cpp_properties.json` among others that properly initializes the PlatformIO project to function with the `platform.ini`'s build flags.
+
+### Arduno IDE/Traditional Project Structure
+
+This section will cover setting up development within the traditional structure. The following shows a potential setup structure for directories for C/C++ development:
+
+    Arduino/
+        utils/
+            ControllerConstants.h
+            ControllerUtils.h
+        Controller/
+            HardwareManager.h
+            HardwareManager.cpp
+            ManualHandler.h
+            ManualHandler.cpp
+            BackMotorController.ino
+            ...
+        Steering/
+            SteeringUtils.h
+            SteeringController.h
+            SteeringController.cpp
+            SteeringMotorController.ino
+            ...
+
 #### Header Imports
 
 Often, editors such as VSCode and its subsystems (notably, Intellisense) will not function correctly until headers are sourced and imported correctly. This is primarily due to Arduino headers existing in a library outside of the folders searched for header dependencies.
 
 To begin, ensure you have the base Arduino core headers installed by verifying that the [Arduino IDE](https://www.arduino.cc/en/software/) is installed. You can check the header installation path on Windows via the PowerShell command:
 
-```
+```shell
 Get-ChildItem "$env:LOCALAPPDATA\Arduino15" -Filter Arduino.h -Recurse
 ```
 
-The header package should ideally return a result similar to `Directory: C:\Users\{USER}\AppData\Local\Arduino15\pacckages\arduino\hardware\avr\{version}\cores\arduino`.
+The header package should ideally return a result similar to `Directory: C:\Users\{USER}\AppData\Local\Arduino15\pacckages\arduino\hardware\avr\{version}\cores\arduino`. Ensure that this directory refers to an `arduino.h` header file.

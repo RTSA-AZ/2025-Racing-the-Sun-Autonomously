@@ -10,7 +10,7 @@ static constexpr uint8_t CLUTCH_PIN = 12;
 static constexpr uint8_t STEERING_INPUT_RAW_PIN = 2;
 
 static constexpr unsigned long STEER_MOTOR_DELAY = 10;
-static constexpr unsigned long STEER_SIGNAL_TIMEOUT_MS = 2000;
+static constexpr unsigned long STEER_SIGNAL_TIMEOUT_MS = 200;
 
 static constexpr int POT_RAW_LOW = 180; //full to right
 static constexpr int POT_RAW_HIGH = 890; //full to left

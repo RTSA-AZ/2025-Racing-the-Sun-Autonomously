@@ -1,6 +1,10 @@
 
 # Back Motor/"Main" Controller
 
+## I/O Configuration
+
+
+
 ## Usage & main.cpp
 
 The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it has been used as a standard to communicate between the MainController Arduino and its associated outputs.
@@ -101,7 +105,9 @@ While the structure of the control flow is effectively the same, some parts diff
 The `Handler::handle()` control flow should follow a general rule of thumb:
 
 1. Return early from the `handle()` function if an `Emergency Stop` is in effect. If necessary, also send safe outputs (e.g. the vehicle is not directly operator-controlled).
+
 2. Assign the loop iteration's current time via `millis()` to be used in `updateMotors()` later.
+
 3. Read in necessary values for drive/steering. This will vary from handler to handler. For example, `RemoteHandler` reads from the non-blocking signal functions:
 ```c++
 void RemoteHandler::handle() {
@@ -144,71 +150,41 @@ void ManualHandler::handle() {
 ```
 6. Send the mapped output signals to outputs (usually via `Handler::updateMotors(steerPwm, drivePwm, time)`).
 
-## Blocking vs. Non-blocking Signals (Interrupts vs. pulseIn())
 
-There exists two different synchronous types of signal reads, *blocking* and *non-blocking*. 
+## Brake Actuator Setup
 
-### Blocking Signal Reading
-*Blocking* signal reading is an easily setup signal reading method, however acts as a synchronous/polling method. This means that all other parts of the software that would execute sequentially following a *blocking* signal read would not execute until the signal is read. Methods such as `pulseIn()` in Arduino represent a *blocking* signal read, as the software will **continuously loop** on a `pulseIn(pin, timeout)` call until it completes or the timeout is reached. Similarly, it will only read the first value read in, meaning that an extended signal loses some of its data. For this reason, *blocking* signal reads are not preferred in complicated integrated systems as it pauses the entire control flow until the timeout is reached or the signal is read.
+via [Pololu USB Motor Controller User's Guide](https://www.pololu.com/docs/0J38/all)
 
-### Non-blocking Signal Reading
-*Non-blocking* signal reading requires additional setup, but acts as an asynchronous/event-driven method. This ensures that sequential processes that follow a *non-blocking* signal continue to execute despite the read signal's state. This signal reading procedure also captures minute changes in signals, quickly adapting the read value in response.  In some cases, this would cause concurrency issues that may mutate the state of calculated values in methods/functions, returning incorrect calculations. By building in a system that stops signal writes at the point that a signal is read, assigns them to a separate value, then re-enables signal writes, this issue can be avoided. 
+The brake actuator used on the RTSA-2 vehicle is controlled by a [Pololu Jrk 21v3 Motor Controller](https://www.pololu.com/product/1392). The following will detail the setup process used for this type of motor controller. To begin setup, you will need the [jrk configuration software](https://www.pololu.com/docs/0J38/all#3) (requires Windows).
 
-In Arduino, we use `interrupts` to create these *non-blocking* signal reads. By creating two external values that are assigned as `volatile` (changing during function state), the `width` and `start` of a pulse can be measured such as in the following ISR[^2]:
-```c++
-volatile unsigned int pulseStart = 0;
-volatile unsigned int pulseWidth = 0;
-int PIN_NUM = 2;
-void pulseISR() {
-    unsigned long now = micros();
-    if (digitalRead(PIN_NUM) == HIGH) {
-        pulseStart = now;
-    } else {
-        pulseWidth = now - pulseStart;
-    }
-}
-```
+This controller has three primary input options: **serial**, **analog voltage** and **pulse width**. RTSA-2 uses PWM (pulse width) signals to send/receive information between most of its I/O, so this section will cover the setup scenario for this case, however the ideas for calibration/setup are the same regardless of communication method.
 
-Using this callback, we assign an interrupt to the pin within `setup()`:
-```c++
-volatile unsigned int pulseStart = 0;
-volatile unsigned int pulseWidth = 0;
-int PIN_NUM = 2;
+### Jrk Setup Steps
 
-void setup() {
-    pinMode(PIN_NUM, INPUT);
-     // Assigns an interrupt to apply the pulseISR() callback whenever pin 2 changes.
-    attachInterrupt(digitalPinToInterrupt(PIN_NUM), pulseISR, CHANGE);
-}
+1. Dismount the brake actuator/motor that the Jrk motor controller is connected to, in order to prevent breakage of parts while configuring. Ensure that the motor/brake actuator is connected to the Jrk motor controller for proper setup measurements.
 
-void pulseISR();...
-```
+2. Open the Jrk configuration software and connect to the Jrk motor controller's serial port via USB to your computer. The configuration software should automatically update the `Connected to: ` area when the device is connected.
 
-And to read the value, we assign it safely within a function/loop to a separate "temporary" variable using `noInterrupts()` and `interrupts()` to quickly disable writing to the value, read the value, and then re-enable writing to it.:
-```c++
-volatile unsigned int pulseStart = 0;
-volatile unsigned int pulseWidth = 0;
-int PIN_NUM = 2;
+    Note that the configuration software is made up of three primary sections in its default tab (`Input`): **input mode**, **scaling** and **manual target setting**.
 
-void setup(); ...
-void pulseISR();...
+    In the **Manual Target Setting** section:
 
-unsigned long readPulse() {
-    unsigned long safePulseWidth = 0;
+    It is recommended to experiment with the **Manual set target** option to determine the signal strength that will be necessary to fully actuate (but not over-extend) the brake actuator. Note that the value `4095` refers to a fully-extended actuation and `0` refers to no actuation. It is recommended to not fully extend the actuator while connected to the brake. To send this value to the motor controller, select `Run Motor` at the bottom of the configuration tool.
 
-    noInterrupts(); //disable writing for a split second
-    safePulseWidth = pulseWidth; //read the value into the temporary value
-    interrupts(); //re-enable writing to the volatile value
+    Take measurements at which values used in the configuration utility are desirable for usage. In RTSA-2, this was done by setting the brake actuator to a value while connected to the brake and testing the degree to which the back wheel's movement was limited.
 
-    return safePulseWidth;
-}
-```
+3. If using a serial input method, this step may be skipped. In the **scaling** section:
 
-### Application
+    This section allows to *map* input signals to the output (0-4095) target of the motor controller. The `Minimum` zone refers to the lower range `set target` value and input signal value, and vice versa for the `Maximum` zone. The `Neutral` zone refers to a "middle" value for each, such as if the motor controller needs to be in a partial state during a non-active signal period.
 
-While *blocking* signal reads can be ideal for smaller projects reading from 1-2 signals, *non-blocking* reads allow for **consistent, asynchronous behavior** and prevents the system from stalling due to attempting to read inputs. It therefore allows the integrated system to continue operation despite reading from multiple inputs at once, reacting much faster to external stimuli.
+    Using the `Learn...` option the input range can be automatically determined using the input used for signalling. The process will prompt to set the input to the extremes to determine signals and automatically provide a signal range of the input. For example, setting the switch of the RC controller and sending it to the motor controller using its receiver.
 
-Some examples of thisc an be seen in `RemoteHandler`, where *non-blocking* `interrupts` are used to quickly read from RC inputs while continuously sending steering information to the front steering controller and driving information to the back motor controller.
+4. If using a serial connection, this step can be skipped, as a serial connection sends an `absolute target` value to set the motor controller to. Set the `target` value range in `scaling` to the range determined in `Step 2`. If a neutral position is not required, set the `Minimum` and `Neutral` values to the same (usually 0).
+
+5. On the configuration tool, select `Apply Settings to Device` to ensure the motor controller has the new settings when disconnected.
+
+## Back Motor Controller Setup
+
+
 
 [^1]: Human Machine Interface, how a system interacts with human inputs
-[^2]: Interrupt Service Routine, a callback function used to represent the "assignment" of a volatile pulse relative to when a condition is met (e.g. the falling edge is recorded).

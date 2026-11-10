@@ -2,6 +2,7 @@
 #pragma once
 #include <Arduino.h>
 #include <Servo.h>
+#include "HandlerConstants.h"
 
 class HardwareManager {
 private:
@@ -41,4 +42,6 @@ public:
      * @see https://www.pololu.com/docs/0J38/3.b for input setup docs (requires setup and plugging into jrk controller)
      */ 
     void setBrakeActuatorTarget(unsigned long pwm);
+
+    void setLightColor(LightColor color);
 };

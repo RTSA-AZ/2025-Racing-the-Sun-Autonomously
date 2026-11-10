@@ -66,10 +66,16 @@ void AutonomousHandler::handle() {
     if (!readSteeringFromSerial(newSteering)) return;
 
     steering = newSteering;
+    if (newSteering > 9000) {
+        digitalWrite(LED_BUILTIN, HIGH);
+        return sendSafeOutputs();
+    }
+    digitalWrite(LED_BUILTIN, LOW);
+
     unsigned long steerPwm = mapToClamped(steering, -400, 400, SERVO_LOW, SERVO_HIGH);
 
     int pedalVal = findPedalTemp();
-    unsigned long drivePwm = newSteering > 9000 ? SERVO_OFF : mapToClamped(pedalVal, 170, 640, SERVO_LOW, SERVO_HIGH);
+    unsigned long drivePwm = mapToClamped(pedalVal, 170, 640, SERVO_AWAIT, SERVO_HIGH);
     updateMotors(steerPwm, drivePwm, now);
 }
 
