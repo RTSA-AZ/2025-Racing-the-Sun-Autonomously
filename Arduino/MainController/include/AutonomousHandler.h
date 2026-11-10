@@ -8,12 +8,12 @@ class AutonomousHandler : public Handler {
         static constexpr int MAX_CHARACTERS = 16;
         static constexpr char START_MARKER = '<';
         static constexpr char END_MARKER = '>';
+        static constexpr float K_STEER = 1.0f;
 
         bool recvInProg = false;
         uint8_t index = 0;
         bool receiveOverflow = false;
 
-        float Ksteer = 1.0f;
 
         char receivedCharacters[MAX_CHARACTERS];
         int jetsonSteer = ZERO;

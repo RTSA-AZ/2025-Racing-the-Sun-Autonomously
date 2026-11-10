@@ -1,4 +1,3 @@
-
 #include <SoftwareWire.h>
 
 // ===== PINS =====
@@ -7,35 +6,32 @@ const int POT_PIN = A0;
 
 const int DIR_PIN = 8;
 const int STEER_PWM_PIN = 10;
-const int CLUTCH_PIN = 12;
-
-const bool CLUTCH_ENABLED = true;
 
 // ===== STEERING WHEEL ENCODER =====
-SoftwareWire encoder(4, 5); // SDA D4, SCL D5
+SoftwareWire wheelEncoder(4, 5); // SDA D4, SCL D5
 
 const byte MT6701_ADDR = 0x06;
 
-const float WHEEL_CENTER = 257.37;
-const float WHEEL_LIMIT = 13.0;
-const float WHEEL_DEADBAND = 2.0;
-
-// Separate P gain for steering wheel
-float KpWheel = 200.0;
+const float WHEEL_CENTER_DEG = 257.37;
+const float WHEEL_DEADBAND_DEG = 2.0;
+const float WHEEL_LIMIT_DEG = 13.0;
 
 const int WHEEL_DIRECTION = 1;
 
-float wheelAbsolute = 0;
-float wheelAngle = 0;
-float wheelRate = 0;
+// ===== WHEEL P CONTROLLER =====
+float KpWheel = 20000.0;
 
-float manualTarget = 0;
-float steeringTarget = 0;
+float wheelAngle = 0.0;
+float wheelRate = 0.0;
+
+float manualTarget = 0.0;
+float activeTarget = 0.0;
 
 bool encoderOK = false;
-bool previousManualMode = false;
 
 unsigned long lastEncoderRead = 0;
+
+const unsigned long ENCODER_READ_MS = 5;
 
 // ===== RC =====
 volatile unsigned long riseTimeSteer = 0;
@@ -45,30 +41,43 @@ volatile int pulseSteer = 0;
 const int RC_MIN_US = 1100;
 const int RC_MAX_US = 1900;
 
-const int RELAY_OFF_MIN_US = 750;
-const int RELAY_OFF_MAX_US = 850;
+const int MANUAL_MIN_US = 750;
+const int MANUAL_MAX_US = 850;
 
 const unsigned long RC_TIMEOUT_US = 100000UL;
 
 int steerMapped = 0;
 int steerFiltered = 0;
 
-bool manualMode = false;
-bool rcMode = false;
-bool rcSignalOk = false;
+// ===== MODE DETECTION =====
+const int AVG_COUNT = 20;
+
+int pulseBuffer[AVG_COUNT];
+
+int pulseIndex = 0;
+long pulseSum = 0;
+
+bool pulseBufferFilled = false;
+
+bool previousSignalOK = false;
+bool previousManualActive = false;
 
 // ===== POT =====
 int potRaw = 0;
+int potFilteredRaw = 0;
+
 int potMappedBeforeFilter = 0;
 int potMappedAfterFilter = 0;
 
-int POT_HOLD_THRESHOLD = 3;
+// ===== POT FILTER HISTORY =====
+int pot1 = 0;
+int pot2 = 0;
 int lastStablePot = 0;
 
 // ===== PID =====
-float Kp = 15.0;
-float Ki = 0.0;
-float Kd = 0.0;
+float Kp = 10.0;
+float Ki = 0.1;
+float Kd = 0.5;
 
 float integral = 0.0;
 float lastError = 0.0;
@@ -76,26 +85,22 @@ float lastError = 0.0;
 int motorCommand = 0;
 
 // ===== FILTER SETTINGS =====
-const int FILTER_THRESHOLD = 12;
+const int FILTER_THRESHOLD = 10;
+const int POT_HOLD_THRESHOLD = 5;
+
+// ===== MOTOR PWM =====
+int currentPWM = 0;
+int maxPWM = 0;
 
 // ===== TIMERS =====
-unsigned long lastPidTime = 0;
-unsigned long lastPrint = 0;
+unsigned long lastPidTimeUs = 0;
 
-// ===== MOVING AVERAGE =====
-const int AVG_COUNT = 20;
-
-int pulseBuffer[AVG_COUNT];
-int pulseIndex = 0;
-long pulseSum = 0;
-bool pulseBufferFilled = false;
-
-// ===== SERIAL COMMAND BUFFER =====
-String serialLine = "";
+const unsigned long PID_INTERVAL_US = 1000UL;
 
 // ============================================
 // MAP RC
 // ============================================
+
 int mapRC(int pulse) {
 
   pulse = constrain(
@@ -116,14 +121,15 @@ int mapRC(int pulse) {
 // ============================================
 // MAP POT
 // ============================================
+
 int mapPot(int value) {
 
-  value = constrain(value, 197, 895);
+  value = constrain(value, 137, 824);
 
   return map(
     value,
-    197,
-    895,
+    137,
+    824,
     -1000,
     1000
   );
@@ -132,6 +138,7 @@ int mapPot(int value) {
 // ============================================
 // HOLD FILTER
 // ============================================
+
 int holdFilter(
   int newValue,
   int oldValue,
@@ -146,29 +153,35 @@ int holdFilter(
 }
 
 // ============================================
-// POT FILTER
+// POT FILTER: CLOSEST TWO OF THREE
 // ============================================
-int filterPotMapped(int newMappedValue) {
 
-  int filtered = holdFilter(
-    newMappedValue,
-    lastStablePot,
-    POT_HOLD_THRESHOLD
-  );
+int filterPot3(int a, int b, int c) {
 
-  lastStablePot = filtered;
+  if (abs(a - b) <= abs(a - c) &&
+      abs(a - b) <= abs(b - c)) {
 
-  return filtered;
+    return (a + b + 1) / 2;
+  }
+
+  if (abs(a - c) <= abs(b - c)) {
+
+    return (a + c + 1) / 2;
+  }
+
+  return (b + c + 1) / 2;
 }
 
 // ============================================
-// MOVING AVERAGE
+// RC MOVING AVERAGE
 // ============================================
+
 void addPulseToAverage(int newPulse) {
 
   pulseSum -= pulseBuffer[pulseIndex];
 
   pulseBuffer[pulseIndex] = newPulse;
+
   pulseSum += newPulse;
 
   pulseIndex++;
@@ -193,9 +206,22 @@ int getPulseAverage() {
   return pulseSum / pulseIndex;
 }
 
+void resetPulseAverage() {
+
+  pulseIndex = 0;
+  pulseSum = 0;
+  pulseBufferFilled = false;
+
+  for (int i = 0; i < AVG_COUNT; i++) {
+    pulseBuffer[i] = 0;
+  }
+}
+
 // ============================================
 // RC INTERRUPT
+// FIXED: IGNORE INVALID PULSES
 // ============================================
+
 void isrSteer() {
 
   if (digitalRead(RC_STEER_PIN) == HIGH) {
@@ -209,127 +235,127 @@ void isrSteer() {
     unsigned long width =
       nowUs - riseTimeSteer;
 
-    if (width >= RELAY_OFF_MIN_US &&
-        width <= RC_MAX_US) {
+    // ===== MANUAL MODE: 750...850 us =====
+    bool validManual =
+      width >= MANUAL_MIN_US &&
+      width <= MANUAL_MAX_US;
+
+    // ===== RC MODE: 1100...1900 us =====
+    bool validRC =
+      width >= RC_MIN_US &&
+      width <= RC_MAX_US;
+
+    // ===== ACCEPT ONLY VALID MODES =====
+    if (validManual || validRC) {
 
       pulseSteer = (int)width;
+
       lastValidPulseUs = nowUs;
     }
+
+    // All other pulse widths are ignored.
+    // The previous valid value is preserved.
   }
 }
 
 // ============================================
-// READ ENCODER REGISTER
+// READ MT6701 REGISTER
 // ============================================
-bool readRegister(byte reg, byte &value) {
 
-  encoder.beginTransmission(MT6701_ADDR);
-  encoder.write(reg);
+bool readWheelRegister(byte reg, byte &value) {
 
-  if (encoder.endTransmission(false) != 0) {
+  wheelEncoder.beginTransmission(MT6701_ADDR);
+
+  wheelEncoder.write(reg);
+
+  if (wheelEncoder.endTransmission(false) != 0) {
     return false;
   }
 
-  if (encoder.requestFrom(
+  if (wheelEncoder.requestFrom(
         MT6701_ADDR, (byte)1) != 1) {
+
     return false;
   }
 
-  value = encoder.read();
+  value = wheelEncoder.read();
 
   return true;
 }
 
 // ============================================
-// READ MT6701
+// UPDATE WHEEL ENCODER
 // ============================================
-bool readAngle(int &angle) {
+
+bool updateWheelEncoder() {
 
   byte highByte;
   byte lowByte;
 
-  if (!readRegister(0x03, highByte)) {
+  if (!readWheelRegister(0x03, highByte)) {
     return false;
   }
 
-  if (!readRegister(0x04, lowByte)) {
+  if (!readWheelRegister(0x04, lowByte)) {
     return false;
   }
 
-  angle =
+  int raw =
     ((int)highByte << 6) |
     (lowByte >> 2);
 
-  return true;
-}
+  float absoluteDeg =
+    raw * (360.0 / 16384.0);
 
-// ============================================
-// WRAP ANGLE
-// ============================================
-float wrapAngle(float angle) {
+  float difference =
+    absoluteDeg - WHEEL_CENTER_DEG;
 
-  if (angle > 180.0) {
-    angle -= 360.0;
+  // Handle 0/360 crossing
+  if (difference > 180.0) {
+    difference -= 360.0;
   }
 
-  if (angle < -180.0) {
-    angle += 360.0;
+  if (difference < -180.0) {
+    difference += 360.0;
   }
 
-  return angle;
-}
-
-// ============================================
-// UPDATE STEERING WHEEL ENCODER
-// ============================================
-bool updateWheelEncoder() {
-
-  int raw;
-
-  if (!readAngle(raw)) {
-    return false;
-  }
-
-  wheelAbsolute =
-    raw * 360.0 / 16384.0;
-
-  wheelAngle = wrapAngle(
-    wheelAbsolute - WHEEL_CENTER
-  );
-
-  wheelAngle *= WHEEL_DIRECTION;
+  wheelAngle =
+    difference * WHEEL_DIRECTION;
 
   return true;
 }
 
 // ============================================
-// MANUAL STEERING RATE
+// QUADRATIC WHEEL RATE
 // ============================================
+
 float calculateWheelRate(float angle) {
 
-  float absAngle = abs(angle);
+  float magnitude = abs(angle);
 
-  // Deadband +/-2 degrees
-  if (absAngle <= WHEEL_DEADBAND) {
+  // ===== DEADBAND +/-2 DEGREES =====
+  if (magnitude <= WHEEL_DEADBAND_DEG) {
     return 0.0;
   }
 
-  // Limit to 13 degrees
-  absAngle = constrain(
-    absAngle,
-    WHEEL_DEADBAND,
-    WHEEL_LIMIT
+  // ===== LIMIT +/-13 DEGREES =====
+  magnitude = constrain(
+    magnitude,
+    WHEEL_DEADBAND_DEG,
+    WHEEL_LIMIT_DEG
   );
 
-  // Normalize 2...13 degrees to 0...1
+  // ===== NORMALIZE 2...13 TO 0...1 =====
   float normalized =
-    (absAngle - WHEEL_DEADBAND) /
-    (WHEEL_LIMIT - WHEEL_DEADBAND);
+    (magnitude - WHEEL_DEADBAND_DEG) /
+    (WHEEL_LIMIT_DEG - WHEEL_DEADBAND_DEG);
 
-  // P control
-  float rate = KpWheel * normalized;
+  // ===== QUADRATIC CURVE =====
+  float rate =
+    KpWheel * normalized * normalized;
 
-  if (angle < 0) {
+  // ===== DIRECTION =====
+  if (angle < 0.0) {
     rate = -rate;
   }
 
@@ -337,197 +363,43 @@ float calculateWheelRate(float angle) {
 }
 
 // ============================================
-// SERIAL SETTINGS
-// ============================================
-void printSettings() {
-
-  Serial.println("=== CURRENT SETTINGS ===");
-
-  Serial.print("PID=");
-  Serial.print(Kp, 6);
-  Serial.print(",");
-  Serial.print(Ki, 6);
-  Serial.print(",");
-  Serial.println(Kd, 6);
-
-  Serial.print("POTHOLD=");
-  Serial.println(POT_HOLD_THRESHOLD);
-
-  Serial.print("WHEEL KP=");
-  Serial.println(KpWheel);
-
-  Serial.println("========================");
-}
-
-void printHelp() {
-
-  Serial.println("Commands:");
-  Serial.println("PID=15,0,0");
-  Serial.println("POTHOLD=3");
-  Serial.println("SHOW");
-  Serial.println("HELP");
-}
-
-// ============================================
-// PROCESS PID COMMAND
-// ============================================
-void processPidCommand(String values) {
-
-  int firstComma = values.indexOf(',');
-
-  int secondComma =
-    values.indexOf(',', firstComma + 1);
-
-  if (firstComma == -1 || secondComma == -1) {
-
-    Serial.println(
-      "Bad PID format. Use: PID=15,0,0"
-    );
-
-    return;
-  }
-
-  String kpText =
-    values.substring(0, firstComma);
-
-  String kiText =
-    values.substring(
-      firstComma + 1,
-      secondComma
-    );
-
-  String kdText =
-    values.substring(secondComma + 1);
-
-  Kp = kpText.toFloat();
-  Ki = kiText.toFloat();
-  Kd = kdText.toFloat();
-
-  integral = 0.0;
-  lastError = 0.0;
-
-  Serial.print("New PID = ");
-  Serial.print(Kp, 6);
-  Serial.print(", ");
-  Serial.print(Ki, 6);
-  Serial.print(", ");
-  Serial.println(Kd, 6);
-}
-
-// ============================================
-// PROCESS SERIAL COMMAND
-// ============================================
-void processCommand(String cmd) {
-
-  cmd.trim();
-
-  if (cmd.length() == 0) {
-    return;
-  }
-
-  String upperCmd = cmd;
-  upperCmd.toUpperCase();
-
-  if (upperCmd == "SHOW") {
-    printSettings();
-    return;
-  }
-
-  if (upperCmd == "HELP") {
-    printHelp();
-    return;
-  }
-
-  if (upperCmd.startsWith("PID=")) {
-
-    processPidCommand(
-      cmd.substring(4)
-    );
-
-    return;
-  }
-
-  if (upperCmd.startsWith("POTHOLD=")) {
-
-    int value = cmd.substring(8).toInt();
-
-    if (value < 0) {
-      value = 0;
-    }
-
-    POT_HOLD_THRESHOLD = value;
-
-    Serial.print("New POTHOLD = ");
-    Serial.println(POT_HOLD_THRESHOLD);
-
-    return;
-  }
-
-  Serial.print("Unknown command: ");
-  Serial.println(cmd);
-}
-
-// ============================================
-// READ SERIAL COMMANDS
-// ============================================
-void readSerialCommands() {
-
-  while (Serial.available() > 0) {
-
-    char c = Serial.read();
-
-    if (c == '\n' || c == '\r') {
-
-      if (serialLine.length() > 0) {
-
-        processCommand(serialLine);
-        serialLine = "";
-      }
-
-    } else {
-
-      serialLine += c;
-    }
-  }
-}
-
-// ============================================
 // STOP MOTOR
 // ============================================
+
 void stopMotor() {
 
   analogWrite(STEER_PWM_PIN, 0);
 
+  currentPWM = 0;
   motorCommand = 0;
 
   integral = 0.0;
   lastError = 0.0;
 
-  digitalWrite(CLUTCH_PIN, LOW);
+  wheelRate = 0.0;
 }
 
 // ============================================
 // SETUP
 // ============================================
+
 void setup() {
 
-  Serial.begin(115200);
-
+  // ===== PINS =====
   pinMode(RC_STEER_PIN, INPUT);
   pinMode(POT_PIN, INPUT);
 
   pinMode(DIR_PIN, OUTPUT);
   pinMode(STEER_PWM_PIN, OUTPUT);
-  pinMode(CLUTCH_PIN, OUTPUT);
 
   digitalWrite(DIR_PIN, LOW);
-
   analogWrite(STEER_PWM_PIN, 0);
-  digitalWrite(CLUTCH_PIN, LOW);
 
   // ===== ENCODER =====
-  encoder.begin();
-  encoder.setClock(100000);
+  wheelEncoder.begin();
+  wheelEncoder.setClock(100000);
+
+  encoderOK = updateWheelEncoder();
 
   // ===== RC INTERRUPT =====
   attachInterrupt(
@@ -536,103 +408,95 @@ void setup() {
     CHANGE
   );
 
-  // ===== INITIALIZE POT =====
-  int firstPot =
-    mapPot(analogRead(POT_PIN));
+  // ===== INITIALIZE POT FILTERS =====
+  int firstPotRaw = analogRead(POT_PIN);
 
-  lastStablePot = firstPot;
-  potMappedAfterFilter = firstPot;
+  pot1 = firstPotRaw;
+  pot2 = firstPotRaw;
+
+  potRaw = firstPotRaw;
+  potFilteredRaw = firstPotRaw;
+
+  potMappedBeforeFilter =
+    mapPot(firstPotRaw);
+
+  potMappedAfterFilter =
+    mapPot(firstPotRaw);
+
+  lastStablePot = potMappedAfterFilter;
 
   // ===== INITIALIZE RC AVERAGE =====
-  for (int i = 0; i < AVG_COUNT; i++) {
-    pulseBuffer[i] = 0;
-  }
+  resetPulseAverage();
 
-  lastPidTime = millis();
-  lastPrint = millis();
-
-  printHelp();
-  printSettings();
+  // ===== TIMERS =====
+  lastPidTimeUs = micros();
+  lastEncoderRead = millis();
 }
 
 // ============================================
 // MAIN LOOP
 // ============================================
-void loop() {
 
-  readSerialCommands();
+void loop() {
 
   // ==========================================
   // READ RC
   // ==========================================
+
   noInterrupts();
 
   int pulseNow = pulseSteer;
-  unsigned long pulseTime = lastValidPulseUs;
+
+  unsigned long pulseTime =
+    lastValidPulseUs;
 
   interrupts();
 
-  rcSignalOk =
-    pulseTime != 0 &&
-    (unsigned long)(micros() - pulseTime)
-      <= RC_TIMEOUT_US;
+  bool rcSignalOk =
+    (pulseTime != 0 &&
+     (unsigned long)(micros() - pulseTime)
+       <= RC_TIMEOUT_US);
 
   // ==========================================
-  // ORIGINAL MOVING AVERAGE
+  // RC MOVING AVERAGE
+  // 20 LOOP ITERATIONS
   // ==========================================
+
   if (rcSignalOk &&
-      pulseNow >= RELAY_OFF_MIN_US &&
-      pulseNow <= RC_MAX_US) {
+      ((pulseNow >= MANUAL_MIN_US &&
+        pulseNow <= MANUAL_MAX_US) ||
+       (pulseNow >= RC_MIN_US &&
+        pulseNow <= RC_MAX_US))) {
 
     addPulseToAverage(pulseNow);
   }
 
+  if (!rcSignalOk && previousSignalOK) {
+    resetPulseAverage();
+  }
+
+  previousSignalOK = rcSignalOk;
+
   int pulseAvg = getPulseAverage();
 
   // ==========================================
-  // ORIGINAL MODE DETECTION
+  // MODE DETECTION
   // ==========================================
 
-  // Previously called relayOffMode.
-  // Now this is MANUAL MODE.
-
-  manualMode =
+  bool manualMode =
     rcSignalOk &&
-    pulseAvg >= RELAY_OFF_MIN_US &&
-    pulseAvg <= RELAY_OFF_MAX_US;
+    pulseAvg >= MANUAL_MIN_US &&
+    pulseAvg <= MANUAL_MAX_US;
 
-  // Normal RC mode
-  rcMode =
+  bool rcMode =
     rcSignalOk &&
     pulseAvg >= RC_MIN_US &&
     pulseAvg <= RC_MAX_US;
 
   // ==========================================
-  // READ POTENTIOMETER
+  // ORIGINAL RC MAP + HOLD FILTER
   // ==========================================
-  potRaw = analogRead(POT_PIN);
 
-  potMappedBeforeFilter =
-    mapPot(potRaw);
-
-  potMappedAfterFilter =
-    filterPotMapped(potMappedBeforeFilter);
-
-  // ==========================================
-  // READ WHEEL ENCODER
-  // ==========================================
-  unsigned long nowMs = millis();
-
-  if (nowMs - lastEncoderRead >= 20) {
-
-    lastEncoderRead = nowMs;
-
-    encoderOK = updateWheelEncoder();
-  }
-
-  // ==========================================
-  // NORMAL RC TARGET
-  // ==========================================
   if (rcMode &&
       pulseNow >= RC_MIN_US &&
       pulseNow <= RC_MAX_US) {
@@ -647,170 +511,202 @@ void loop() {
   }
 
   // ==========================================
-  // MANUAL MODE ENTRY
+  // ORIGINAL POT RAW
   // ==========================================
-  if (manualMode && !previousManualMode) {
 
-    // Start from actual wheel position
-    // to avoid a sudden Target jump.
+  potRaw = analogRead(POT_PIN);
 
-    manualTarget = potMappedAfterFilter;
+  // ==========================================
+  // ORIGINAL POT FILTER
+  // ==========================================
+
+  potFilteredRaw = filterPot3(
+    pot1,
+    pot2,
+    potRaw
+  );
+
+  pot1 = pot2;
+  pot2 = potRaw;
+
+  // ==========================================
+  // ORIGINAL POT MAPPING
+  // ==========================================
+
+  potMappedBeforeFilter =
+    mapPot(potRaw);
+
+  int potMappedClean =
+    mapPot(potFilteredRaw);
+
+  potMappedAfterFilter = holdFilter(
+    potMappedClean,
+    lastStablePot,
+    POT_HOLD_THRESHOLD
+  );
+
+  lastStablePot = potMappedAfterFilter;
+
+  // ==========================================
+  // READ STEERING ENCODER EVERY 5 MS
+  // ==========================================
+
+  unsigned long nowMs = millis();
+
+  if (nowMs - lastEncoderRead >= ENCODER_READ_MS) {
+
+    lastEncoderRead = nowMs;
+
+    encoderOK = updateWheelEncoder();
   }
 
-  previousManualMode = manualMode;
+  // ==========================================
+  // ENTER MANUAL MODE
+  // ==========================================
+
+  bool manualActive =
+    manualMode && encoderOK;
+
+  if (manualActive && !previousManualActive) {
+
+    manualTarget = potMappedAfterFilter;
+
+    integral = 0.0;
+    lastError = 0.0;
+  }
+
+  previousManualActive = manualActive;
 
   // ==========================================
-  // PID TIME
+  // PID TIME USING MICROSECONDS
   // ==========================================
-  nowMs = millis();
 
-  float dt =
-    (nowMs - lastPidTime) / 1000.0;
+  unsigned long nowUs = micros();
 
-  if (dt > 0.0) {
+  unsigned long deltaUs =
+    nowUs - lastPidTimeUs;
 
-    lastPidTime = nowMs;
+  bool controlOK =
+    rcMode || manualActive;
+
+  // ==========================================
+  // MOTOR SAFETY
+  // ==========================================
+
+  if (!controlOK) {
+
+    stopMotor();
+
+    lastPidTimeUs = nowUs;
+
+  } else if (deltaUs >= PID_INTERVAL_US) {
+
+    // ===== UPDATE TIMER =====
+    lastPidTimeUs = nowUs;
+
+    // ===== MICROSECONDS TO SECONDS =====
+    float dt = deltaUs / 1000000.0f;
 
     // ========================================
-    // SELECT TARGET
+    // TARGET SELECTION
     // ========================================
 
-    if (manualMode && encoderOK) {
+    if (manualActive) {
 
+      // ===== QUADRATIC RATE =====
       wheelRate =
         calculateWheelRate(wheelAngle);
 
+      // ===== INTEGRATE TARGET =====
       manualTarget += wheelRate * dt;
 
+      // ===== TARGET LIMITS =====
       manualTarget = constrain(
         manualTarget,
         -1000.0,
         1000.0
       );
 
-      steeringTarget = manualTarget;
-
-    } else if (rcMode) {
-
-      wheelRate = 0.0;
-
-      steeringTarget = steerFiltered;
+      activeTarget = manualTarget;
 
     } else {
 
       wheelRate = 0.0;
+
+      activeTarget = steerFiltered;
     }
 
     // ========================================
-    // MOTOR SAFETY
+    // ORIGINAL PID
     // ========================================
 
-    bool controlOK =
-      rcMode ||
-      (manualMode && encoderOK);
+    float target = activeTarget;
 
-    if (!controlOK) {
+    float actual = potMappedAfterFilter;
 
-      stopMotor();
+    float error = target - actual;
 
-    } else {
+    // ===== INTEGRAL =====
+    integral += error * dt;
 
-      digitalWrite(
-        CLUTCH_PIN,
-        CLUTCH_ENABLED ? HIGH : LOW
-      );
+    integral = constrain(
+      integral,
+      -1000.0,
+      1000.0
+    );
 
-      // ======================================
-      // ORIGINAL PID
-      // ======================================
+    // ===== DERIVATIVE =====
+    float derivative =
+      (error - lastError) / dt;
 
-      float target = steeringTarget;
-      float actual = potMappedAfterFilter;
+    lastError = error;
 
-      float error = target - actual;
+    // ===== PID OUTPUT =====
+    float pidOutput =
+      Kp * error +
+      Ki * integral +
+      Kd * derivative;
 
-      integral += error * dt;
+    pidOutput = constrain(
+      pidOutput,
+      -1000.0,
+      1000.0
+    );
 
-      integral = constrain(
-        integral,
-        -1000.0,
-        1000.0
-      );
+    motorCommand = (int)pidOutput;
 
-      float derivative =
-        (error - lastError) / dt;
+    // ========================================
+    // ORIGINAL MOTOR DIRECTION
+    // ========================================
 
-      lastError = error;
+    digitalWrite(
+      DIR_PIN,
+      (motorCommand >= 0) ? LOW : HIGH
+    );
 
-      float pidOutput =
-        Kp * error +
-        Ki * integral +
-        Kd * derivative;
+    // ========================================
+    // ORIGINAL MOTOR PWM
+    // ========================================
 
-      pidOutput = constrain(
-        pidOutput,
-        -1000.0,
-        1000.0
-      );
+    currentPWM = map(
+      abs(motorCommand),
+      0,
+      1000,
+      0,
+      255
+    );
 
-      motorCommand = (int)pidOutput;
+    currentPWM = constrain(
+      currentPWM,
+      0,
+      255
+    );
 
-      // ======================================
-      // MOTOR DIRECTION
-      // ======================================
+    analogWrite(STEER_PWM_PIN, currentPWM);
 
-      digitalWrite(
-        DIR_PIN,
-        (motorCommand >= 0) ? HIGH : LOW
-      );
-
-      // ======================================
-      // MOTOR PWM
-      // ======================================
-
-      int pwm = map(
-        abs(motorCommand),
-        0,
-        1000,
-        0,
-        255
-      );
-
-      pwm = constrain(pwm, 0, 255);
-
-      analogWrite(STEER_PWM_PIN, pwm);
+    // ===== TRACK MAXIMUM PWM =====
+    if (currentPWM > maxPWM) {
+      maxPWM = currentPWM;
     }
-  }
-
-  // ==========================================
-  // SERIAL PLOTTER
-  // ==========================================
-  if (millis() - lastPrint >= 20) {
-
-    lastPrint = millis();
-
-    Serial.print("Target:");
-    Serial.print(steeringTarget, 1);
-
-    Serial.print("\tActual:");
-    Serial.print(potMappedAfterFilter);
-
-    Serial.print("\tWheelDeg:");
-    Serial.print(wheelAngle, 2);
-
-    Serial.print("\tRate:");
-    Serial.print(wheelRate, 1);
-
-    Serial.print("\tManual:");
-    Serial.print(manualMode ? 1 : 0);
-
-    Serial.print("\tRC:");
-    Serial.print(rcMode ? 1 : 0);
-
-    Serial.print("\tPulse:");
-    Serial.print(rcSignalOk ? pulseNow : 0);
-
-    Serial.print("\tEncoderOK:");
-    Serial.println(encoderOK ? 1 : 0);
   }
 }

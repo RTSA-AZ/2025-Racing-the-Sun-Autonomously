@@ -2,6 +2,9 @@
 #define ARDUINO_UTILS_H
 #include "Arduino.h"
 
+static constexpr float DEGREES_CIRCLE = 360.0;
+static constexpr float DEGREES_SEMICRICLE = 180.0;
+
 /** Swaps the VALUES (not pointers) of two variables of the same type.
 * @param {any} a - The first value.
 * @param {any} b - The second value.
@@ -23,7 +26,7 @@ void swapVal(T& a, T& b) {
 template<typename T>
 float clamp(T value, float minVal, float maxVal)
 {
-    float v  = static_cast<float>(value);
+    float f_v = static_cast<float>(value);
 
     if (minVal > maxVal) {
         float temp = minVal;
@@ -31,9 +34,9 @@ float clamp(T value, float minVal, float maxVal)
         maxVal = temp;
     }
 
-    if (v < minVal) return minVal;
-    if (v > maxVal) return maxVal;
-    return v;
+    if (f_v < minVal) return minVal;
+    if (f_v > maxVal) return maxVal;
+    return f_v;
 }
 
 /** 
@@ -49,9 +52,9 @@ float clamp(T value, float minVal, float maxVal)
 template <typename T>
 float mapTo(T value, float inMin, float inMax, float outMin, float outMax)
 {
-    float v = static_cast<float>(value);
+    float f_value = static_cast<float>(value);
 
-    return (v - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
+    return (f_value - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
 }
 
 /**
@@ -100,3 +103,17 @@ void pushFixedArray(T value, T array[], size_t size) {
     array[size - 1] = value;
 }
 #endif
+
+template<typename T>
+float wrapAngle(T angle) {
+    float f_angle = static_cast<float>(angle);
+
+    if (f_angle > DEGREES_SEMICRICLE) f_angle -= DEGREES_CIRCLE;
+    if (f_angle < -DEGREES_SEMICRICLE) f_angle += DEGREES_CIRCLE;
+
+    return f_angle;
+}
+
+uint32_t maxUnsignedInt(uint8_t numBits) {
+    return 1UL << numBits;
+}

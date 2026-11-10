@@ -88,7 +88,7 @@ void AutonomousHandler::handle() {
 
     //steering reversed in autonomous mode for some reason, so use -steering
     int steerNorm = mapToClamped(-jetsonSteer, AUTONOMOUS_STEERING_LOW, AUTONOMOUS_STEERING_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
-    int correctedSteering = clamp(Ksteer * steerNorm, NORMALIZED_NEG, NORMALIZED_POS);
+    int correctedSteering = clamp(K_STEER * steerNorm, NORMALIZED_NEG, NORMALIZED_POS);
     unsigned long steerPwm = mapToClamped(correctedSteering, NORMALIZED_NEG, NORMALIZED_POS, SERVO_LOW, SERVO_HIGH);
 
     int pedalVal = findPedalTemp();

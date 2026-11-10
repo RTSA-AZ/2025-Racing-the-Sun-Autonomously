@@ -3,6 +3,7 @@
 #include "Arduino.h"
 #include "SteeringConstants.h"
 #include "HandlerConstants.h"
+#include "SoftwareWire.h"
 
 void SteerController::init() {
     pinMode(POTENTIOMETER_PIN, INPUT);
@@ -14,6 +15,8 @@ void SteerController::init() {
     instance = this;
     attachInterrupt(digitalPinToInterrupt(STEERING_INPUT_RAW_PIN), SteerController::steerISR, CHANGE);
     
+    pwrSteerEncoder.begin();
+    pwrSteerEncoder.setClock(100000);
     lastValidSignalTime = 0;
     reset();
 }
@@ -31,16 +34,11 @@ void SteerController::reset() {
 
     //Potentiometer
     int firstPot = analogRead(POTENTIOMETER_PIN);
+    potStable = firstPot;
     for (int& reading : potRecentReadings) {
         reading = firstPot;
     }
-
-    disableSteeringMotor();
-}
-
-void SteerController::handleNoSignal() {
-    integral = 0.0;
-    lastError = 0.0;
+    powerSteerTarget = mapToClamped(firstPot,POT_RAW_LOW, POT_RAW_HIGH,NORMALIZED_NEG, NORMALIZED_POS);
 
     disableSteeringMotor();
 }
@@ -115,42 +113,114 @@ void SteerController::updateMotorToPIDTarget(float pidTarget) {
     analogWrite(STEERING_PWM_PIN, steerPWM);
 }
 
-void SteerController::onLoop() {
-    unsigned long now = millis();
-    steerRaw = getSteerRaw();
-    bool validSample = checkSignal(steerRaw);
+int SteerController::readRegister(SoftwareWire& wire, uint8_t wireAddr, uint8_t registerAddr) {
+    wire.beginTransmission(wireAddr);
+    wire.write(registerAddr);
+
+    if (wire.endTransmission(false) != SOFTWAREWIRE_NO_ERROR) return -1;
+    if (wire.requestFrom(wireAddr, 1) != 1) return -1; //Attempt to read 1 byte from wire
+
+    //Wire buffer value defaults to -1 if no value is read
+    return wire.read(); 
+}
+
+float SteerController::encoderByteToAngle(uint8_t highByte, uint8_t lowByte) {
+    int raw = static_cast<uint16_t>(highByte) << MAG_ENC_HB_SL | lowByte >> MAG_ENC_LB_SR;
+    float maxEncoderValue = (float)maxUnsignedInt(BITS_14);
+
+    return raw * (DEGREES_CIRCLE / maxEncoderValue);
+}
+
+float SteerController::calcSteerRate(float relativeAngle) {
+    float magnitude  = abs(relativeAngle);
+    //Only want to deal with positive angles, 2 - 13 degrees mapped to 0.0 - 1.0
+    float normalizedMagnitude = mapToClamped(magnitude, WHEEL_DEADBAND_DEG, WHEEL_LIMIT_DEG, 0.0f, 1.0f);
     
-    if (now - lastValidSignalTime > STEER_SIGNAL_TIMEOUT_MS) { 
-        Serial.println(now - lastValidSignalTime);
-        handleNoSignal();
-        return;
-    }
+    float quadraticSteerRate = K_WHEEL_RATE * normalizedMagnitude * normalizedMagnitude;
 
-    if (!validSample) return;
-    //if (now - lastTime < STEER_MOTOR_DELAY) return; use for delay if needed for motor ramping
+    return relativeAngle < 0.0f ? -quadraticSteerRate : quadraticSteerRate;
+}
 
-    float dt = (now - lastTime) / 1000.0;
+
+float SteerController::powerSteer(float currentSteerTarget, float dt) {
+    int highByte = readRegister(pwrSteerEncoder, MAG_ENC_ADDR, MAG_ENC_HIGH_BYTE_ADDR);
+    int lowByte = readRegister(pwrSteerEncoder, MAG_ENC_ADDR, MAG_ENC_LOW_BYTE_ADDR);
+    if (highByte < 0 || lowByte < 0) return currentSteerTarget;
+
+    float absoluteAngle = encoderByteToAngle(
+        static_cast<uint8_t>(highByte), 
+        static_cast<uint8_t>(lowByte)
+    );
+    float relativeAngle = absoluteAngle - WHEEL_CENTER_DEG;
+    float wrappedRelativeAngle = wrapAngle(relativeAngle); 
+
+    float steerRate = calcSteerRate(wrappedRelativeAngle);
+
+    return clamp(
+        currentSteerTarget + steerRate * dt,
+        NORMALIZED_NEG,
+        NORMALIZED_POS
+    );
+}
+
+float SteerController::RCSteerTarget(int steerRaw) {
+    return mapToClamped(
+        steerRaw,
+        SERVO_LOW,
+        SERVO_HIGH,
+        NORMALIZED_NEG,
+        NORMALIZED_POS
+    );
+}
+
+void SteerController::onLoop() {
+    //Timing
+    unsigned long now = millis();
+    unsigned long elapsedMs = now - lastTime;
+    float dt = elapsedMs / 1000.0f;
+    if (controllerType == SteerType::POWER && now - lastTime < ENCODER_READ_MS) return;
     lastTime = now;
 
-    //Find pot position, normalize potentiometer and steering
+    //Steering-Type Dependent Behavior (Remote/Power Steering)
+    int steerRaw = getSteerRaw();
+    bool sampleInRCRange = checkSignal(steerRaw);
+    bool timeoutRCReached = now - lastValidSignalTime > STEER_SIGNAL_TIMEOUT_MS;
+
+    SteerType activeType = 
+        sampleInRCRange && !timeoutRCReached //Default to Power Steering if signal timeout reached
+            ? SteerType::REMOTE 
+            : SteerType::POWER;
+
+    if (controllerType != activeType) {
+        reset();
+        dt = 0.0f;
+        controllerType = activeType;
+    }
+    
+    float steerNormalized;
+    if (activeType == SteerType::REMOTE) {
+        steerNormalized = RCSteerTarget(steerRaw);
+    }
+    else {
+        powerSteerTarget = powerSteer(powerSteerTarget, dt);
+        steerNormalized = powerSteerTarget;
+    }
+
+    //Potentiometer Calculations
     int potRaw = findPotRaw();
-    pushFixedArray(potRaw, potRecentReadings, sizeof(potRecentReadings));
+    pushFixedArray(potRaw, potRecentReadings, sizeof(potRecentReadings)/sizeof(potRecentReadings[0]));
+
     int avgClosestPot = averageClosest(
         potRecentReadings[0], 
         potRecentReadings[1], 
         potRecentReadings[2]
     );
-
     potStable = filterPot(avgClosestPot, potStable);
-    potNormalized = mapToClamped(potStable, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
-    steerNormalized = mapToClamped(steerRaw, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
+    float potNormalized = mapToClamped(potStable, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
     
+    //PID Calculations
     float pidTarget = calculatePID(steerNormalized, potNormalized, dt);
     pidFiltered = filterPid(pidTarget, pidFiltered);
     
     updateMotorToPIDTarget(pidFiltered);
-    //Debugging
-    Serial.print(potNormalized);
-    Serial.print(" ");
-    Serial.print(potNormalized + pidFiltered);
 }
