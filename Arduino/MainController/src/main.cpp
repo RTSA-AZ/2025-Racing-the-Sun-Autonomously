@@ -81,7 +81,7 @@ void setup() {
 
   //Each handler should call the base setup for pins and servos from hardwareManager.init().
   hardwareManager.init();
-  hardwareManager.sendSteer(SERVO_AWAIT);
+  hardwareManager.publishSteer(SERVO_AWAIT);
   hardwareManager.sendDrive(SERVO_AWAIT);
   hardwareManager.setBrakeActuatorTarget(DISENGAGE_BRAKE);
 

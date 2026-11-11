@@ -67,7 +67,7 @@ bool AutonomousHandler::readSteeringFromSerial(int &steeringValue) {
 
 
 void AutonomousHandler::sendSafeOutputs() {
-    hardware.sendSteer(SERVO_OFF);
+    hardware.publishSteer(SERVO_OFF);
     hardware.sendDrive(SERVO_AWAIT);
     hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
 }
@@ -93,10 +93,10 @@ void AutonomousHandler::handle() {
 
     int pedalVal = findPedalTemp();
     unsigned long drivePwm = mapToClamped(pedalVal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
-    hardware.updateLCD(
-        String("Auto: ") + String(jetsonSteer) + String(" - Jetson"),
-        String("CSteer: ") + String(steerPwm) + String("us")
-    );
+    // hardware.updateLCD(
+    //     String("Auto: ") + String(jetsonSteer) + String(" - Jetson"),
+    //     String("CSteer: ") + String(steerPwm) + String("us")
+    // );
     updateMotors(steerPwm, drivePwm, now);
 }
 

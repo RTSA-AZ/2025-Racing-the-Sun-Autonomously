@@ -7,8 +7,12 @@
 
 class HardwareManager {
 private:
-    LiquidCrystal_I2C lcd = LiquidCrystal_I2C(0x27, 16, 2);
-    Servo steerOutServo;
+    static constexpr uint8_t STEER_I2C_ADDR = 0x12;
+    
+    static volatile uint8_t txSteerLow;
+    static volatile uint8_t txSteerHigh;
+    static volatile uint8_t txSteerSequence;
+
     Servo driveOutServo;
     Servo brakeOutServo;
 
@@ -18,6 +22,8 @@ private:
      * @brief Attaches servos to their relevant pins (6, 7, 8).
      */
     void attachServos();
+
+    static void steerI2CSR();
 public:
     bool initialized = false;
     
@@ -36,10 +42,10 @@ public:
     void sendDrive(unsigned long pwm);
 
     /** @brief Sends a PWM signal to the steering motor from the back motor controler via writeMicroseconds (Servo.h).
-     * @param steerPwm The PWM signal to be sent to the steering motor. 
+     * @param microseconds The PWM signal to be sent to the steering motor. 
      * @note This should range from 1100-1900 for normal operation, and anything below 1100 to disengage the motor.
      */
-    void sendSteer(unsigned long pwm);
+    void publishSteer(int microseconds);
 
     /**
      * @brief Sets actuator target from 0 (deactivated) to 300 (fully extended) based on input PWM.

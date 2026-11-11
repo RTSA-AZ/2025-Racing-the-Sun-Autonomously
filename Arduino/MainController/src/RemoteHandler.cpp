@@ -38,7 +38,7 @@ void RemoteHandler::reset() {
 
 /** Sets the steering and driving motors off. */
 void RemoteHandler::sendSafeOutputs() {
-    hardware.sendSteer(SERVO_OFF);
+    hardware.publishSteer(SERVO_OFF);
     hardware.sendDrive(SERVO_AWAIT);
     hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
 }
@@ -140,10 +140,10 @@ void RemoteHandler::handle() {
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
 
-    hardware.updateLCD(
-        String("RSteer: ") + String(steeringFiltered),
-        String("Quad: ") + String(quadraticSteer)
-    );
+    // hardware.updateLCD(
+    //     String("RSteer: ") + String(steeringFiltered),
+    //     String("Quad: ") + String(quadraticSteer)
+    // );
 
     updateMotors(quadraticSteer, drive, now);
 }

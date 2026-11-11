@@ -102,7 +102,6 @@ void pushFixedArray(T value, T array[], size_t size) {
     }
     array[size - 1] = value;
 }
-#endif
 
 template<typename T>
 float wrapAngle(T angle) {
@@ -114,6 +113,8 @@ float wrapAngle(T angle) {
     return f_angle;
 }
 
-uint32_t maxUnsignedInt(uint8_t numBits) {
+inline uint32_t maxUnsignedInt(uint8_t numBits) {
     return 1UL << numBits;
 }
+
+#endif // ARDUINO_UTILS_H

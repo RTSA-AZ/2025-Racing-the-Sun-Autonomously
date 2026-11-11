@@ -33,10 +33,10 @@ void ManualHandler::handle() {
 
     pedal = findPedal();
     drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
-    hardware.updateLCD(
-        String("Drive: ") + String(drive),
-        String("Turn: ") + String(SERVO_OFF)
-    );
+    // hardware.updateLCD(
+    //     String("Drive: ") + String(drive),
+    //     String("Turn: ") + String(SERVO_OFF)
+    // );
     //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
     updateMotors(SERVO_OFF, drive, now);  
 }

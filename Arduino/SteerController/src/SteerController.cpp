@@ -4,24 +4,22 @@
 #include "SteeringConstants.h"
 #include "HandlerConstants.h"
 #include "SoftwareWire.h"
+#include "Wire.h"
 
 void SteerController::init() {
-    pinMode(POTENTIOMETER_PIN, INPUT);
-    pinMode(STEERING_INPUT_RAW_PIN, INPUT);
-
     pinMode(STEERING_PWM_PIN, OUTPUT);
     pinMode(STEERING_DIR_PIN, OUTPUT);
-
-    instance = this;
-    attachInterrupt(digitalPinToInterrupt(STEERING_INPUT_RAW_PIN), SteerController::steerISR, CHANGE);
     
-    pwrSteerEncoder.begin();
-    pwrSteerEncoder.setClock(100000);
+    Wire.begin();
+    Wire.setClock(100000);
+    Wire.setWireTimeout(25000, true);
+    softwareWire.begin();
+    softwareWire.setClock(100000);
+    softwareWire.setTimeout(25000);
+
     lastValidSignalTime = 0;
     reset();
 }
-
-SteerController* SteerController::instance = nullptr;
 
 void SteerController::reset() {
     //Signals
@@ -30,21 +28,16 @@ void SteerController::reset() {
     //PID
     integral = 0.0;
     lastError = 0.0;
-    pidFiltered = 0;
+    pidFiltered = 0.0;
 
-    //Potentiometer
-    int firstPot = analogRead(POTENTIOMETER_PIN);
-    potStable = firstPot;
-    for (int& reading : potRecentReadings) {
-        reading = firstPot;
+    //Front Wheel Position Target
+    int firstFrontWheelPosRaw = frontWheelPosition();
+    if (firstFrontWheelPosRaw < WHEEL_POS_RAW_LOW || firstFrontWheelPosRaw > WHEEL_POS_RAW_HIGH) {
+        firstFrontWheelPosRaw = (WHEEL_POS_RAW_LOW + WHEEL_POS_RAW_HIGH) / 2;
     }
-    powerSteerTarget = mapToClamped(firstPot,POT_RAW_LOW, POT_RAW_HIGH,NORMALIZED_NEG, NORMALIZED_POS);
+    powerSteerTarget = -mapToClamped(firstFrontWheelPosRaw, WHEEL_POS_RAW_LOW, WHEEL_POS_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
 
     disableSteeringMotor();
-}
-
-int SteerController::findPotRaw() {
-    return analogRead(POTENTIOMETER_PIN);
 }
 
 bool SteerController::checkSignal(int steerRaw) {
@@ -53,39 +46,6 @@ bool SteerController::checkSignal(int steerRaw) {
 
 void SteerController::disableSteeringMotor() {
     analogWrite(STEERING_PWM_PIN, LOW);
-}
-//Interrupt Service Routine for Steering
-void SteerController::steerISR() {
-    if (instance == nullptr) return;
-
-    if (digitalRead(STEERING_INPUT_RAW_PIN) == HIGH) {
-        instance->riseTimeSteer = micros();
-    } else {
-        unsigned long width = micros() - instance->riseTimeSteer;
-
-        if (width >= SERVO_LOW - 10 && width <= SERVO_HIGH) {
-            instance->steerPulseWidth = width;
-            instance->lastValidSignalTime = millis();
-        }
-    }
-}
-
-int SteerController::getSteerRaw() {
-    noInterrupts();
-    int pulseWidth = steerPulseWidth;
-    interrupts();
-
-    return pulseWidth;
-}
-
-float SteerController::filterPid(float newPid, float oldPid) {
-    return PID_FILTER_BETA * oldPid + PID_FILTER_ALPHA * newPid;
-}
-
-int SteerController::filterPot(int newPot, int oldPot) {
-    if (abs(newPot - oldPot) <= POT_HOLD_THRESHOLD) return oldPot;
-    
-    return newPot;
 }
 
 float SteerController::calculatePID(float target, float actual, float dt) {
@@ -102,7 +62,11 @@ float SteerController::calculatePID(float target, float actual, float dt) {
 }
 
 void SteerController::updateMotorToPIDTarget(float pidTarget) {
-    if (abs(pidTarget) < PID_DEADBAND) {
+    float magnitude = abs(pidTarget);
+    bool motorActive = magnitude >= MOTOR_ENGAGE_THRES;
+    if (magnitude <= MOTOR_DISENGAGE_THRES) motorActive = false;
+
+    if(!motorActive) {
         disableSteeringMotor();
         return;
     }
@@ -113,19 +77,40 @@ void SteerController::updateMotorToPIDTarget(float pidTarget) {
     analogWrite(STEERING_PWM_PIN, steerPWM);
 }
 
-int SteerController::readRegister(SoftwareWire& wire, uint8_t wireAddr, uint8_t registerAddr) {
-    wire.beginTransmission(wireAddr);
-    wire.write(registerAddr);
 
-    if (wire.endTransmission(false) != SOFTWAREWIRE_NO_ERROR) return -1;
-    if (wire.requestFrom(wireAddr, 1) != 1) return -1; //Attempt to read 1 byte from wire
+template<size_t N, typename Bus>
+I2CPacket<N> SteerController::readI2CBus(Bus& bus, uint8_t addr, int regAddr) {
+    static_assert(N > 0 && N <= 255, "I2CPacket size must be within 1-255 bytes");
+    I2CPacket<N> packet{};
 
-    //Wire buffer value defaults to -1 if no value is read
-    return wire.read(); 
+    if (regAddr < -1 || regAddr > 255) return packet;
+
+    if (regAddr != -1) {
+        bus.beginTransmission(addr);
+        bus.write(static_cast<uint8_t>(regAddr));
+        if (bus.endTransmission(false) != 0) return packet;
+    }
+
+    if (bus.requestFrom(addr, static_cast<uint8_t>(N)) != N) return packet;
+
+    for (size_t i = 0; i < N; ++i) {
+        int value = bus.read();
+        if (value < 0) return packet;
+
+        packet.data[i] = static_cast<uint8_t>(value);
+    }
+
+    packet.valid = true;
+    return packet;
 }
 
-float SteerController::encoderByteToAngle(uint8_t highByte, uint8_t lowByte) {
-    int raw = static_cast<uint16_t>(highByte) << MAG_ENC_HB_SL | lowByte >> MAG_ENC_LB_SR;
+
+int SteerController::rawMT6701Value(uint8_t highByte, uint8_t lowByte) {
+    return static_cast<uint16_t>(highByte) << MAG_ENC_HB_SL | lowByte >> MAG_ENC_LB_SR;
+}
+
+float SteerController::MT6701ByteToAngle(uint8_t highByte, uint8_t lowByte) {
+    int raw = rawMT6701Value(highByte, lowByte);
     float maxEncoderValue = (float)maxUnsignedInt(BITS_14);
 
     return raw * (DEGREES_CIRCLE / maxEncoderValue);
@@ -134,24 +119,41 @@ float SteerController::encoderByteToAngle(uint8_t highByte, uint8_t lowByte) {
 float SteerController::calcSteerRate(float relativeAngle) {
     float magnitude  = abs(relativeAngle);
     //Only want to deal with positive angles, 2 - 13 degrees mapped to 0.0 - 1.0
-    float normalizedMagnitude = mapToClamped(magnitude, WHEEL_DEADBAND_DEG, WHEEL_LIMIT_DEG, 0.0f, 1.0f);
+    float normalizedMagnitude = mapToClamped(magnitude, WHEEL_DEADBAND_DEG_LOW, WHEEL_DEADBAND_DEG_HIGH, 0.0f, 1.0f);
     
-    float quadraticSteerRate = K_WHEEL_RATE * normalizedMagnitude * normalizedMagnitude;
+    float response = K_WHEEL_RATE_CENTER * normalizedMagnitude + K_WHEEL_RATE_EDGE * normalizedMagnitude * normalizedMagnitude * normalizedMagnitude;
+    float rate = K_WHEEL_RATE * response;
 
-    return relativeAngle < 0.0f ? -quadraticSteerRate : quadraticSteerRate;
+    return relativeAngle < 0.0f
+        ? -rate
+        : rate;
 }
 
+int SteerController::frontWheelPosition() {
+    MT6701Packet packet = readI2CBus<2>(Wire, MAG_ENC_ADDR, MAG_ENC_HB_ADDR);
+    if (!packet.valid) return -1;
+
+    return rawMT6701Value(packet.data[0], packet.data[1]);
+}
+
+I2CSteerPacket SteerController::getSteerPacket() {
+    I2CSteerPacket packet = readI2CBus<3>(softwareWire, STEER_I2C_ADDR, -1);
+    return packet;
+}
+
+int SteerController::getSteerRaw(uint8_t lowByte, uint8_t highByte) {
+    return static_cast<uint16_t>(lowByte) | static_cast<uint16_t>(highByte) << 8;
+}
 
 float SteerController::powerSteer(float currentSteerTarget, float dt) {
-    int highByte = readRegister(pwrSteerEncoder, MAG_ENC_ADDR, MAG_ENC_HIGH_BYTE_ADDR);
-    int lowByte = readRegister(pwrSteerEncoder, MAG_ENC_ADDR, MAG_ENC_LOW_BYTE_ADDR);
-    if (highByte < 0 || lowByte < 0) return currentSteerTarget;
+    MT6701Packet packet = readI2CBus<2>(softwareWire, MAG_ENC_ADDR, MAG_ENC_HB_ADDR);
+    if (!packet.valid) return currentSteerTarget;
 
-    float absoluteAngle = encoderByteToAngle(
-        static_cast<uint8_t>(highByte), 
-        static_cast<uint8_t>(lowByte)
+    float absoluteAngle = MT6701ByteToAngle(
+        static_cast<uint8_t>(packet.data[0]), 
+        static_cast<uint8_t>(packet.data[1])
     );
-    float relativeAngle = absoluteAngle - WHEEL_CENTER_DEG;
+    float relativeAngle = absoluteAngle - PWR_STEER_CENTER_DEG;
     float wrappedRelativeAngle = wrapAngle(relativeAngle); 
 
     float steerRate = calcSteerRate(wrappedRelativeAngle);
@@ -178,12 +180,18 @@ void SteerController::onLoop() {
     unsigned long now = millis();
     unsigned long elapsedMs = now - lastTime;
     float dt = elapsedMs / 1000.0f;
+    
     if (controllerType == SteerType::POWER && now - lastTime < ENCODER_READ_MS) return;
     lastTime = now;
 
     //Steering-Type Dependent Behavior (Remote/Power Steering)
-    int steerRaw = getSteerRaw();
+    I2CSteerPacket steerPacket = getSteerPacket();
+    int steerRaw = -1;
+    if (steerPacket.valid) steerRaw = getSteerRaw(steerPacket.data[0], steerPacket.data[1]);
+
     bool sampleInRCRange = checkSignal(steerRaw);
+    if (sampleInRCRange) lastValidSignalTime = now;
+
     bool timeoutRCReached = now - lastValidSignalTime > STEER_SIGNAL_TIMEOUT_MS;
 
     SteerType activeType = 
@@ -206,21 +214,36 @@ void SteerController::onLoop() {
         steerNormalized = powerSteerTarget;
     }
 
-    //Potentiometer Calculations
-    int potRaw = findPotRaw();
-    pushFixedArray(potRaw, potRecentReadings, sizeof(potRecentReadings)/sizeof(potRecentReadings[0]));
+    //Front Wheel Position Target Calculations
+    int frontWheelPosRaw = frontWheelPosition();
+    float frontWheelPosNormalized = mapToClamped(frontWheelPosRaw, WHEEL_POS_RAW_LOW, WHEEL_POS_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
 
-    int avgClosestPot = averageClosest(
-        potRecentReadings[0], 
-        potRecentReadings[1], 
-        potRecentReadings[2]
-    );
-    potStable = filterPot(avgClosestPot, potStable);
-    float potNormalized = mapToClamped(potStable, POT_RAW_LOW, POT_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
-    
     //PID Calculations
-    float pidTarget = calculatePID(steerNormalized, potNormalized, dt);
-    pidFiltered = filterPid(pidTarget, pidFiltered);
+    float pidTarget = calculatePID(-steerNormalized, frontWheelPosNormalized, dt);
+    pidFiltered = pidFiltered * PID_FILTER_BETA + pidTarget * PID_FILTER_ALPHA;
     
     updateMotorToPIDTarget(pidFiltered);
+    static unsigned long lastTelemetryPrint = 0;
+    if (now - lastTelemetryPrint < 100UL) return;
+    lastTelemetryPrint = now;
+
+    Serial.print(F("\tTarget: "));
+    Serial.print(-steerNormalized, 2);
+
+    Serial.print(F("\tActual: "));
+    Serial.print(frontWheelPosNormalized, 2);
+
+    Serial.print(F("\tError: "));
+    Serial.print(pidTarget - frontWheelPosNormalized, 2);
+
+    Serial.print(F("\tdtMs: "));
+    Serial.print(dt * 1000.0f, 2);
+
+    Serial.print(F("\tError: "));
+    Serial.print(steerNormalized - frontWheelPosNormalized, 2);
+
+    Serial.print(F("\tIntegral: "));
+    Serial.print(integral, 2);
+
+
 }

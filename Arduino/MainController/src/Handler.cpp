@@ -11,7 +11,7 @@ void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsig
   if (time - lastMotorUpdate < RAMP_DELAY) return;
 
   lastMotorUpdate = time;
-  hardware.sendSteer(steerPwm);
+  hardware.publishSteer(steerPwm);
   hardware.sendDrive(drivePwm);
 }
 

@@ -1,68 +1,39 @@
-#include <stdint.h>
+#pragma once
+#include "stdint.h"
+#include "SoftwareWire.h"
 #include "Arduino.h"
 #include "SteeringConstants.h"
 #include "HandlerConstants.h"
+#include "Wire.h"
 
 enum class SteerType {
     POWER,
     REMOTE
 };
 
+template<size_t N>
+struct I2CPacket {
+    bool valid = false;
+    uint8_t data[N] = {};
+};
+
+typedef I2CPacket<2> MT6701Packet;
+typedef I2CPacket<3> I2CSteerPacket;
+
 class SteerController {
 private:   
     unsigned long lastTime = 0;
 
-    SoftwareWire pwrSteerEncoder = SoftwareWire(SDA, SCL); //A4, A5. may need to be changed to D4/D5
+    SoftwareWire softwareWire = SoftwareWire(4, 5);  
     SteerType controllerType = SteerType::POWER;
 
     float powerSteerTarget = 0.0f;
-
-    int potRecentReadings[3] = {0, 0, 0};
-    int potStable = 0;
 
     float lastError = 0.0;
     float integral = 0.0;
     float pidFiltered = 0.0;
 
-    volatile unsigned long riseTimeSteer = 0;
-    volatile int steerPulseWidth = 0;
-
     unsigned long lastValidSignalTime = 0;
-
-    static SteerController* instance;
-    
-    /**
-     * @brief Interrupt Service Routine for reading HIGH steering signal received from STEERING_INPUT_RAW_PIN into steerPulseWidth.
-     */
-    static void steerISR();
-
-    /**
-     * @brief Returns the raw analog potentiometer reading from the potentiometer pin.
-     * @returns The raw analog potentiometer reading (0-1024).
-     */
-    int findPotRaw();
-
-    /**
-     * @brief Returns the value of the volatile steerPulseWidth int after calling noInterrupts()
-     * @returns The raw value of the volatile steerPulseWidth PWM value (1100-1900 as normal range)
-     */
-    int getSteerRaw();
-
-    /** 
-     * @brief Filters potentiometer using weighted (Alpha/Beta) old and new values.
-     * @param newPot The new raw potentiometer value being read.
-     * @param filteredPot The old filtered potentiometer value considered stable.
-     * @returns The last stable potentiometer value, or the filtered value if it was above the readin threshold.
-     */
-    int filterPot(int newPot, int oldPot);
-
-    /** 
-     * @brief Filters PID using weighted (Alpha/Beta) old and new values.
-     * @param newPid The new calculated value of PID.
-     * @param oldPid The previous accepted value of PID.
-     * @returns The filtered PID value.
-     */
-    float filterPid(float newPid, float oldPid);
 
     /**
      * @brief Returns the normalized target for power steering via finding the wheel rate * dt and adding it to the current steer target.
@@ -72,11 +43,19 @@ private:
      */
     float powerSteer(float currentSteerTarget, float dt);
 
+    int frontWheelPosition();
+
+    I2CSteerPacket getSteerPacket();
+    int getSteerRaw(uint8_t highByte, uint8_t lowByte);
+
     /**
      * @brief Returns the normalized target for RC steering by mapping the raw steering value to -1000 - 1000
      * @returns The normalized, clamped target value for RC steering (1100 - 1900 to -1000 - 1000)
      */ 
     float RCSteerTarget(int steerRaw);
+
+    template<size_t N, typename Bus>
+    I2CPacket<N> readI2CBus(Bus& bus, uint8_t addr, int regAddr);
 
     /**
      * @brief Determines if the steering controller has signal from the RC controller by checking an acceptable range.
@@ -85,14 +64,7 @@ private:
      */
     bool checkSignal(int steerRaw); 
 
-    /**
-     * @brief Returns the value stored within a register's buffer of a given SoftwareWire object.
-     * @param wire The SoftwareWire object reference to read from
-     * @param wireAddr The address of the wire to read registers of
-     * @param registerAddr The address of the register to read the buffer's value from
-     * @returns The integer value that is stored within the register's buffer, or -1 if it could not be read/no value was present.
-     */
-    int readRegister(SoftwareWire& wire, uint8_t wireAddr, uint8_t registerAddr);
+    int rawMT6701Value(uint8_t highByte, uint8_t lowByte);
 
     /**
      * @brief Returns a 360 degree angle representation of an angle from the high and low bytes read from a MT6701 magnetic encoder.
@@ -101,7 +73,7 @@ private:
      * @returns The 360-degree representation of the bytes' angle.
      * @note Multiplies the shifted 14-bit representation by 360.0 (degrees) / 16384.0 (2^14, or int representation of max # bits)
      */
-    float encoderByteToAngle(uint8_t highByteAddr, uint8_t lowByteAddr);
+    float MT6701ByteToAngle(uint8_t highByteAddr, uint8_t lowByteAddr);
 
     /**
      * @brief Returns the normalized rate at which the steering wheel should turn based a relative angle measured from a magnetic encoder.
