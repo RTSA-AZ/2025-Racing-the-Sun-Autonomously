@@ -1,57 +1,47 @@
 #include "UIDrivers.h"
 #include <lvgl.h>
-#include <TFT_eSPI.h>
+#include "lvgl_v8_port.h"
+#include "ESP_Panel_Library.h"
 
-static TFT_eSPI tft;
+using esp_panel::board::Board;
 
-static constexpr int UI_SCREEN_WIDTH = 800;
-static constexpr int UI_SCREEN_HEIGHT = 400;
-
-static lv_disp_draw_buf_t draw_buf;
-static lv_color_t draw_buf_1[UI_SCREEN_WIDTH * 40];
-static lv_disp_drv_t disp_drv;
-static uint32_t lastTick = 0;
-
-void initLVGLDisplay() {
-    tft.begin();
-    tft.setRotation(1);
-    tft.fillScreen(TFT_BLACK);
-
-    lv_disp_draw_buf_init(&draw_buf, draw_buf_1, nullptr, UI_SCREEN_WIDTH * 40);
-
-    lv_disp_drv_init(&disp_drv);
-    disp_drv.hor_res = UI_SCREEN_WIDTH;
-    disp_drv.ver_res = UI_SCREEN_HEIGHT;
-    disp_drv.flush_cb = my_disp_flush;
-    disp_drv.draw_buf = &draw_buf;
-    lv_disp_drv_register(&disp_drv);
+esp_err_t UIDrivers::init_ldo_config(
+  esp_ldo_channel_handle_t& handle,
+  esp_ldo_channel_config_t& config
+){
+  return esp_ldo_acquire_channel(&config, &handle);
 }
 
-void initLVGLTouch() {
-    static lv_indev_drv_t indev_drv;
-    lv_indev_drv_init(&indev_drv);
-    indev_drv.type = LV_INDEV_TYPE_POINTER;
-    indev_drv.read_cb = my_touchpad_read;
-    lv_indev_drv_register(&indev_drv);
+void UIDrivers::init() {
+  esp_err_t status = ESP_OK;
+  //Power
+  Serial.println("Initializing Power Config (LDO3) to 2.5V...");
+  status = init_ldo_config(power_handle_ldo3, power_cfg_ldo3);
+  if (status != ESP_OK) Serial.printf("LDO3 Power Error: %s\n", esp_err_to_name(status));
+  
+  //Touch/I2C
+  Serial.println("Initializing I2C Config (LDO4) to 3.3V...");
+  status = init_ldo_config(touch_handle_ldo4, touch_config_ldo4);
+  if (status != ESP_OK) Serial.printf("LDO 4 Power Error: %s\n", esp_err_to_name(status));
+
+  Board *board = new Board();
+  Serial.println("Initializing Panel (EK79007 + GT911)...");
+  board->init();
+
+  #if LVGL_PORT_AVOID_TEARING_MODE
+  board->getLCD()->configFrameBufferNumber(LVGL_PORT_DISP_BUFFER_NUM);
+  #endif
+
+  board->begin();
+  Serial.println("Display and touch systems online.");
+
+  //LVGL
+  Serial.println("Initializing LVGL");
+  lvgl_port_init(board->getLCD(), board->getTouch());
+
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, LED_OFF);
+
+  //create UI here
+
 }
-
-void initUIDrivers() {
-    lv_init();
-    initLVGLDisplay();
-    initLVGLTouch();
-    lastTick = millis();
-}
-
-void serviceLVGL() {
-    uint32_t now = millis();
-    uint32_t dt = now - lastTick;
-
-    if (dt > 0) {
-        lv_tick_inc(dt);
-        lastTick = now;
-    }
-    lv_timer_handler();
-}
-
-int getUIScreenWidth() { return UI_SCREEN_WIDTH };
-int getUIScreenHeight() { return UI_SCREEN_HEIGHT };

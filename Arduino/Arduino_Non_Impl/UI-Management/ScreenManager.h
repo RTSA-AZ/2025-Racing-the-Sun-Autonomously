@@ -1,5 +1,7 @@
 #pragma once
-#include "lvgl.h"
+#include <lvgl.h>
+#include <lvgl_v8_port.h>
+
 #include "LVGLObject.h"
 
 enum class AppScreen {

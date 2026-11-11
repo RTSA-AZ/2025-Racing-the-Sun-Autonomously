@@ -1,6 +1,6 @@
 #include "ScreenManager.h"
-#include "LVGL-Wrappers/LVGLButton.h"
-#include "LVGL-Wrappers/LVGLObject.h"
+#include "LVGLButton.h"
+#include "LVGLObject.h"
 
 ScreenManager::ScreenManager()
     : currentScreen(AppScreen::MODE_SELECT),
@@ -22,7 +22,7 @@ void ScreenManager::setup(int width, int height) { //After setup() is called, an
 void ScreenManager::setScreen(AppScreen newScreen) {
     this->currentScreen = newScreen;
 
-    switch(newScreen) { //TODO: Setup enums so that setScreen works as intended
+    switch(newScreen) { 
         case AppScreen::MODE_SELECT:  
           lv_scr_load(this->modeSelectScreen.getObject()); //Therefore, our screens will need to be stored within ScreenManager as well to make things easy on ourselves.
           break;
@@ -139,7 +139,7 @@ LVGLScreen ScreenManager::setupManualScreen() {
     LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this);
 
     //Spacer
-    LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone);
+    LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone.getObject());
     spacer.setDefaultBackgroundOpacity(LV_OPA_TRANSP);
 
     //Mode Label
@@ -157,22 +157,22 @@ LVGLScreen ScreenManager::setupManualScreen() {
 
     //Accel, speed, gps labels. may need impl for snprintf for formatting these labels correctly
     // Accel
-    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
     accelPanel.setColor(0xCCCCCC);
     accelPanel.setBorderWidth(2);
-    this->manualRefs.accelLabel = LVGLLabel(nullptr, 0, 0, "Accel:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, accelPanel.getObject());
+    this->manualRefs.accelLabel = LVGLLabel(nullptr, 0, 0, "Accel:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, accelPanel);
     
     //Speed
-    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
     speedPanel.setColor(0xCCCCCC);
     speedPanel.setBorderWidth(2);
-    this->manualRefs.speedLabel = LVGLLabel(nullptr, 0, 0, "Speed:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, speedPanel.getObject());
+    this->manualRefs.speedLabel = LVGLLabel(nullptr, 0, 0, "Speed:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, speedPanel);
 
     //GPS
-    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
     gpsPanel.setColor(0xCCCCCC);
     gpsPanel.setBorderWidth(2);
-    this->manualRefs.gpsLabel = LVGLLabel(nullptr, 0, 0, "GPS:\nLat: %.2f\nLon: %.2f", 1, LV_TEXT_ALIGN_CENTER, gpsPanel.getObject());
+    this->manualRefs.gpsLabel = LVGLLabel(nullptr, 0, 0, "GPS:\nLat: %.2f\nLon: %.2f", 1, LV_TEXT_ALIGN_CENTER, gpsPanel);
 
     //Record button
     LVGLButton recordBtn = LVGLButton(nullptr, 180, 100, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
@@ -217,22 +217,22 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
 
     //Accel, speed, gps labels. may need impl for snprintf for formatting these labels correctly
     // Accel
-    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
     accelPanel.setColor(0xCCCCCC);
     accelPanel.setBorderWidth(2);
-    this->remoteRefs.accelLabel = LVGLLabel(nullptr, 0, 0, "Accel:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, accelPanel.getObject());
+    this->remoteRefs.accelLabel = LVGLLabel(nullptr, 0, 0, "Accel:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, accelPanel);
     
     //Speed
-    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
     speedPanel.setColor(0xCCCCCC);
     speedPanel.setBorderWidth(2);
-    this->remoteRefs.speedLabel = LVGLLabel(nullptr, 0, 0, "Speed:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, speedPanel.getObject());
+    this->remoteRefs.speedLabel = LVGLLabel(nullptr, 0, 0, "Speed:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, speedPanel);
 
     //GPS
-    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone.getObject());
+    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
     gpsPanel.setColor(0xCCCCCC);
     gpsPanel.setBorderWidth(2);
-    this->remoteRefs.gpsLabel = LVGLLabel(nullptr, 0, 0, "GPS:\nLat: %.2f\nLon: %.2f", 1, LV_TEXT_ALIGN_CENTER, gpsPanel.getObject());
+    this->remoteRefs.gpsLabel = LVGLLabel(nullptr, 0, 0, "GPS:\nLat: %.2f\nLon: %.2f", 1, LV_TEXT_ALIGN_CENTER, gpsPanel);
 
     //Record button
     LVGLButton recordBtn = LVGLButton(nullptr, 180, 100, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
@@ -282,13 +282,13 @@ LVGLScreen ScreenManager::setupAutonomousScreen() {
 //Autonomous cal screen (TODO) for when we are more aware of what kind of calibrations we're actually doing
 //TODO: Update Telemetry for Outgoing commands from buttons, etc (tracked via selectedMode)
 void ScreenManager::updateTelemetry(float accel, float speed, float lat, float lon) {
-    ScreenRefs refs = nullptr;
+    ScreenRefs* refs = nullptr;
 
     switch(currentScreen) {
-        AppScreen::MANUAL:
+        case AppScreen::MANUAL:
             refs = &manualRefs;
             break;
-        AppScreen::REMOTE:
+        case AppScreen::REMOTE:
             refs = &remoteRefs;
             break;
         default:
@@ -304,6 +304,6 @@ void ScreenManager::updateTelemetry(float accel, float speed, float lat, float l
     snprintf(gpsBuf, sizeof(gpsBuf), "GPS:\nLat: %.2f\nLon: %.2f", lat, lon);
 
     refs->accelLabel.setText(accelBuf);
-    refs->speedBuf.setText(speedBuf);
-    refs->gpsBuf.setText(gpsBuf);
+    refs->speedLabel.setText(speedBuf);
+    refs->gpsLabel.setText(gpsBuf);
 }
