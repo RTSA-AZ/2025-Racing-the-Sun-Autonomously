@@ -1,6 +1,4 @@
 #include "Handler.h"
-#include "ControllerUtils.h"
-#include "Arduino.h"
 #include "HandlerConstants.h"
 
 void Handler::init(long now) {
@@ -27,7 +25,13 @@ void Handler::activateEStop() {
   if (emergencyStopped) return;
 
   emergencyStopped = true;
-  hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
+}
+
+void Handler::onEmergencyStop(unsigned long now) {
+    hardware.publishSteer(SERVO_OFF);
+    hardware.sendDrive(SERVO_AWAIT);
+    hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
+    hardware.blinkLightColors(ESTOP_BLINK_COLORS, now);
 }
 
 

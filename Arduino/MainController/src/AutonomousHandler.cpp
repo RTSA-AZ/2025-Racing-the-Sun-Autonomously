@@ -9,6 +9,7 @@ void AutonomousHandler::init(long now) {
 
 void AutonomousHandler::onChange() {
     reset();
+    hardware.setLightColor(LightColor::GREEN);
 }
 
 void AutonomousHandler::reset() {
@@ -65,26 +66,18 @@ bool AutonomousHandler::readSteeringFromSerial(int &steeringValue) {
     return false;
 }
 
-
-void AutonomousHandler::sendSafeOutputs() {
-    hardware.publishSteer(SERVO_OFF);
-    hardware.sendDrive(SERVO_AWAIT);
-    hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
-}
-
 int AutonomousHandler::findPedalTemp() {
     return analogRead(PEDAL_PIN);
 }
 
 void AutonomousHandler::handle() {
-    if (emergencyStopped) return sendSafeOutputs();
-
     unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
 
     int newSteering;
     if (readSteeringFromSerial(newSteering)) jetsonSteer = newSteering;
     //Compared to other handlers, the steering value is -400..400 with 0 being the center, the raw value read from the Jetson
-    if (jetsonSteer > AUTONOMOUS_STEERING_OFF) return sendSafeOutputs();
+    if (jetsonSteer > AUTONOMOUS_STEERING_OFF) return onEmergencyStop(now);
 
     //steering reversed in autonomous mode for some reason, so use -steering
     int steerNorm = mapToClamped(-jetsonSteer, AUTONOMOUS_STEERING_LOW, AUTONOMOUS_STEERING_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
@@ -92,7 +85,11 @@ void AutonomousHandler::handle() {
     unsigned long steerPwm = mapToClamped(correctedSteering, NORMALIZED_NEG, NORMALIZED_POS, SERVO_LOW, SERVO_HIGH);
 
     int pedalVal = findPedalTemp();
-    unsigned long drivePwm = mapToClamped(pedalVal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+    int throttleVal = hardware.getThrottle();
+    unsigned long drivePwm = pedalVal <= PEDAL_LOW_RANGE + 50
+        ? throttleVal
+        : mapToClamped(pedalVal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+
     // hardware.updateLCD(
     //     String("Auto: ") + String(jetsonSteer) + String(" - Jetson"),
     //     String("CSteer: ") + String(steerPwm) + String("us")

@@ -49,9 +49,12 @@ static constexpr int NORMALIZED_POS = 1000;
 static constexpr int RAMP_DELAY = 20;
 
 static constexpr int LCD_UPDATE_MS = 200;
+static constexpr int LIGHT_UPDATE_MS = 200;
 
 enum LightColor {
     GREEN,
     YELLOW,
     OFF
 };
+
+static constexpr LightColor ESTOP_BLINK_COLORS[2] = {LightColor::GREEN, LightColor::YELLOW};

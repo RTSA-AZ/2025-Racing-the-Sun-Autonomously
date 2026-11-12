@@ -18,6 +18,7 @@ protected:
      */
     virtual void updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time);
 
+    virtual void onEmergencyStop(unsigned long now);
 public:
     bool emergencyStopped = false;
     unsigned long drive = SERVO_AWAIT;
@@ -58,7 +59,7 @@ public:
     virtual void init(long now);
 
     /**
-     * @brief Activates emergency stop by setting [emergencyStopped] to true and engaging the brake actuator.
+     * @brief Activates emergency stop by setting [emergencyStopped] to true.
      * @note This should be called when an emergency stop is detected in the back motor .ino, e.g. when the handler is not receiving valid signals.
      */
     virtual void activateEStop();

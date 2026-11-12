@@ -30,7 +30,7 @@ class AutonomousHandler : public Handler {
          * @note Currently temporarily used to replace manually determining speed/using a constant speed for safety purposes.
          */
         int findPedalTemp();
-        void sendSafeOutputs();
+
     public:
         explicit AutonomousHandler(HardwareManager& hardwareRef) : Handler(hardwareRef) {}
 
