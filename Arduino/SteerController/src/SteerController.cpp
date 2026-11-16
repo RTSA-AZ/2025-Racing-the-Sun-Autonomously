@@ -71,7 +71,7 @@ void SteerController::updateMotorToPIDTarget(float pidTarget) {
         return;
     }
 
-    int steerPWM = mapToClamped(abs((int) pidTarget), PID_RAW_LOW, PID_RAW_HIGH, PWM_9_BIT_LOW, PWM_9_BIT_HIGH);
+    int steerPWM = mapToClamped(abs((int) pidTarget), PID_RAW_LOW, PID_RAW_HIGH, PWM_8_BIT_LOW, PWM_8_BIT_HIGH);
 
     digitalWrite(STEERING_DIR_PIN, (pidTarget >= 0) ? HIGH : LOW);
     analogWrite(STEERING_PWM_PIN, steerPWM);

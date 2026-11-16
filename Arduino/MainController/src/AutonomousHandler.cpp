@@ -90,10 +90,10 @@ void AutonomousHandler::handle() {
         ? throttleVal
         : mapToClamped(pedalVal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
 
-    // hardware.updateLCD(
-    //     String("Auto: ") + String(jetsonSteer) + String(" - Jetson"),
-    //     String("CSteer: ") + String(steerPwm) + String("us")
-    // );
+    hardware.setLCDText(
+        (String("Auto: ") + String(jetsonSteer) + String(" - Jetson")).c_str(),
+        (String("CSteer: ") + String(steerPwm) + String("us")).c_str()
+    );
     updateMotors(steerPwm, drivePwm, now);
 }
 

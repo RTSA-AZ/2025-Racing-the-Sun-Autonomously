@@ -117,4 +117,14 @@ inline uint32_t maxUnsignedInt(uint8_t numBits) {
     return 1UL << numBits;
 }
 
+/**
+ * @brief Extracts a nibble (half byte) from a value starting from a low position shifted by an offset
+ * @param value The byte value to extract the nibble from
+ * @param offset The number of bits to shift the byte right to extract the nibble (0-4).
+ * @returns A nibble value based on the value and offset.
+ */
+inline uint8_t extractNibble(uint8_t value, uint8_t offset) {
+    return (value >> offset) & 0x0F;
+}
+
 #endif // ARDUINO_UTILS_H

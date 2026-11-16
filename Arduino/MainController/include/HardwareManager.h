@@ -3,19 +3,21 @@
 #include <Arduino.h>
 #include <Servo.h>
 #include "HandlerConstants.h"
+#include <LcdDisplay.h>
 #include "SoftwareWire.h"
 
 class HardwareManager {
 private:
     static constexpr uint8_t STEER_I2C_ADDR = 0x12;
-    static constexpr uint8_t LCD_I2C_ADDR = 0x27;
 
     static volatile uint8_t txSteerLow;
     static volatile uint8_t txSteerHigh;
     static volatile uint8_t txSteerSequence;
 
+
     Servo driveOutServo;
     Servo brakeOutServo;
+    LcdDisplay lcd = LcdDisplay(A1, A2);
 
     int lastLCDUpdateMS = 0;
     int lastLightUpdateMS = 0;
@@ -45,6 +47,7 @@ private:
      * @brief Attaches servos to their relevant pins (6, 7, 8).
      */
     void attachServos();
+    void lcdWriteText(const char* text);
 
     static void steerI2CSR();
 public:
@@ -97,10 +100,7 @@ public:
     template<size_t N>
     void blinkLightColors(const LightColor (&colors)[N], unsigned long now, unsigned long intervalMS = LIGHT_UPDATE_MS);
 
-    /**
-     * @brief Updates the LCD screen (16 chars x 2 lines) with the input lines' information.
-     * @param line1 The string to write to the first line of the LCD screen.
-     * @param line2 The string to write to the second line of the LCD screen.
-     */
-    // void updateLCD(const String& line1, const String& line2);
+    void updateLCD();
+    void setLCDLine(uint8_t row, const char* text);
+    void setLCDText(const char* line1, const char* line);
 };

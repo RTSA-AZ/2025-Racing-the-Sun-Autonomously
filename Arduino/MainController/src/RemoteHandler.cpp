@@ -90,11 +90,11 @@ void RemoteHandler::handle() {
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
 
-    // hardware.updateLCD(
-    //     String("RSteer: ") + String(steeringFiltered),
-    //     String("Quad: ") + String(quadraticSteer)
-    // );
-
+    hardware.setLCDText(
+        (String("RSteer: ") + String(steeringFiltered)).c_str(),
+        (String("Quad: ") + String(quadraticSteer)).c_str()
+    );
+    
     updateMotors(quadraticSteer, drive, now);
 }
 

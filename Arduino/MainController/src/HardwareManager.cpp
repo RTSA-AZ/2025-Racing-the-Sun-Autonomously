@@ -1,7 +1,7 @@
 #include <Servo.h>
 #include "HandlerConstants.h"
 #include "HardwareManager.h"
-#include "LiquidCrystal_I2C.h"
+#include "ControllerUtils.h"
 #include <Wire.h>
 
 HardwareManager* HardwareManager::instance = nullptr;
@@ -25,8 +25,7 @@ void HardwareManager::init() {
     pinMode(HORN_PIN, OUTPUT);
 
     //LCD
-    //lcd.init();
-    //lcd.backlight();
+    lcd.begin();
 
     //Servos
     attachServos();
@@ -36,9 +35,8 @@ void HardwareManager::init() {
     attachInterrupt(digitalPinToInterrupt(THROTTLE_CMD_PIN), HardwareManager::throttleISR, CHANGE);
     attachInterrupt(digitalPinToInterrupt(STEERING_CMD_PIN), HardwareManager::steerISR, CHANGE);
 
+    //keep at end (checked when sending commands to servos, wires, etc.)
     initialized = true;
-
-    //updateLCD("SYSTEM READY", "WAITING FOR RC");
 }
 
 void HardwareManager::steerI2CSR() {
@@ -92,7 +90,7 @@ void HardwareManager::setLightColor(LightColor color) {
 }
 
 template<size_t N>
-void HardwareManager::blinkLightColors(const LightColor (&colors)[N], unsigned long now, unsigned long intervalMS = LIGHT_UPDATE_MS) {
+void HardwareManager::blinkLightColors(const LightColor (&colors)[N], unsigned long now, unsigned long intervalMS) {
     static_assert(N > 0, "At least one color is required");
     if (!initialized || intervalMS == 0) return;
 
@@ -100,19 +98,20 @@ void HardwareManager::blinkLightColors(const LightColor (&colors)[N], unsigned l
     setLightColor(colors[index]);
 }
 
-// //2 rows, modify if needed based on how many rows are in LCD display
-// void HardwareManager::updateLCD(const String& line1, const String& line2, unsigned long now) {
-//     if (!initialized) return;
-//     if (now - lastLCDUpdateMS < LCD_UPDATE_MS) return;
+//wrapper for lcd.update()
+void HardwareManager::updateLCD() {
+   lcd.update();
+}
 
-//     lastLCDUpdateMS = now;
+//wrapper for lcd.setLine()
+void HardwareManager::setLCDLine(uint8_t row, const char* text) {
+    lcd.setLine(row, text);
+}
 
-//     lcd.setCursor(0, 0);
-//     lcd.print(line1);
-
-//     lcd.setCursor(0, 1);
-//     lcd.print(line2);
-// }
+void HardwareManager::setLCDText(const char* line1, const char* line2) {
+    lcd.setLine(0, line1);
+    lcd.setLine(1, line2);
+}
 
 void HardwareManager::steerISR() {
   if (instance == nullptr) return;

@@ -36,8 +36,8 @@ static constexpr int POT_HOLD_THRESHOLD = 5;
 static constexpr float POT_ALPHA = 0.3f; 
 
 //Steering Motor Range
-static constexpr int PWM_9_BIT_LOW = 0;
-static constexpr int PWM_9_BIT_HIGH = 255;
+static constexpr int PWM_8_BIT_LOW = 0;
+static constexpr int PWM_8_BIT_HIGH = 255;
 
 //PID FIltering
 static constexpr int MOTOR_DISENGAGE_THRES = 100;

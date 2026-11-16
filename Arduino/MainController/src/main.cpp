@@ -99,9 +99,10 @@ void loop() {
   } else if (estopPulse >= ESTOP_ACTIVE_US) {
     activateAllEStops();
   }
+  //while LCD is used. remove when using display (e.g. 10.1" Elecrow).
+  hardwareManager.updateLCD();
 
   // handlers should control estop requests in their respective files
-
   const ControlMode requestedMode = readRequestedMode();
   if (requestedMode != activeMode) {
     setActiveMode(requestedMode);
