@@ -9,15 +9,16 @@ void AutonomousHandler::init(long now) {
 
 void AutonomousHandler::onChange() {
     reset();
-    hardware.setLightColor(LightColor::GREEN);
 }
 
 void AutonomousHandler::reset() {
+    //Serial Command Buffer
     index = 0;
     memset(receivedCharacters, 0, sizeof(receivedCharacters)); 
     jetsonSteer = ZERO;
     recvInProg = false;
     receiveOverflow = false;
+
     Serial.println("Autonomous Handler Outputs Updated.");
 }
 
@@ -73,6 +74,9 @@ int AutonomousHandler::findPedalTemp() {
 void AutonomousHandler::handle() {
     unsigned long now = millis();
     if (emergencyStopped) return onEmergencyStop(now);
+
+    //Light Color
+    hardware.setLightColor(LightColor::GREEN);
 
     int newSteering;
     if (readSteeringFromSerial(newSteering)) jetsonSteer = newSteering;

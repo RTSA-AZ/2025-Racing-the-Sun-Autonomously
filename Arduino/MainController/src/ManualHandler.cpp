@@ -4,8 +4,11 @@
 #include "HandlerConstants.h"
 
 void ManualHandler::reset() {
+    //Signals
     pedal = findPedal();
     drive = SERVO_AWAIT;
+
+    //Motor
     lastMotorUpdate = millis();
 }
 
@@ -21,7 +24,6 @@ void ManualHandler::onChange() {
     reset();
     updateMotors(SERVO_OFF, drive, millis());
     hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
-    hardware.setLightColor(LightColor::OFF);
 
     Serial.println("Manual Handler Outputs Updated.");
 }
@@ -30,6 +32,8 @@ void ManualHandler::onChange() {
 void ManualHandler::handle() {
     unsigned long now = millis();
     if (emergencyStopped) return onEmergencyStop(now);
+    //Light Color
+    hardware.setLightColor(LightColor::OFF);
 
     pedal = findPedal();
     drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);

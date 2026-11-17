@@ -1,6 +1,8 @@
 #include <LcdDisplay.h>
 #include <ControllerUtils.h>
 
+constexpr InitAction LcdDisplay::initActions[];
+
 void LcdDisplay::begin() {
     lcd.begin();
     lcd.setClock(100000);

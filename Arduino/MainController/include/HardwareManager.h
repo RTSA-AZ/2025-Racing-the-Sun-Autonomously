@@ -47,7 +47,6 @@ private:
      * @brief Attaches servos to their relevant pins (6, 7, 8).
      */
     void attachServos();
-    void lcdWriteText(const char* text);
 
     static void steerI2CSR();
 public:
@@ -98,7 +97,13 @@ public:
     void setLightColor(LightColor color);
 
     template<size_t N>
-    void blinkLightColors(const LightColor (&colors)[N], unsigned long now, unsigned long intervalMS = LIGHT_UPDATE_MS);
+    void blinkLightColors(const LightColor (&colors)[N], unsigned long now, unsigned long intervalMS = LIGHT_UPDATE_MS) {
+        static_assert(N > 0, "At least one color is required");
+        if (!initialized || intervalMS == 0) return;
+
+        size_t index = (now / intervalMS) % N;
+        setLightColor(colors[index]);
+    }
 
     void updateLCD();
     void setLCDLine(uint8_t row, const char* text);

@@ -49,7 +49,7 @@ static constexpr int NORMALIZED_POS = 1000;
 static constexpr int RAMP_DELAY = 20;
 
 static constexpr int LCD_UPDATE_MS = 200;
-static constexpr int LIGHT_UPDATE_MS = 200;
+static constexpr int LIGHT_UPDATE_MS = 1000;
 
 enum LightColor {
     GREEN,

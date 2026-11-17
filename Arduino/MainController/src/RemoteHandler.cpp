@@ -58,7 +58,6 @@ void RemoteHandler::onChange() {
     reset();
     if (!emergencyStopped) hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
     updateMotors(steeringFiltered, SERVO_AWAIT, now);
-    hardware.setLightColor(LightColor::YELLOW);
 
     Serial.println("Remote Handler Outputs Updated.");
 }
@@ -66,6 +65,9 @@ void RemoteHandler::onChange() {
 void RemoteHandler::handle() {
     unsigned long now = millis();
     if (emergencyStopped) return onEmergencyStop(now);
+
+    //Light Color
+    hardware.setLightColor(LightColor::YELLOW);
     
     int steering = hardware.getSteering(); 
     int throttle = hardware.getThrottle();

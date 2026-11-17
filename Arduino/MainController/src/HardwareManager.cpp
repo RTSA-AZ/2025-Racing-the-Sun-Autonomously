@@ -89,15 +89,6 @@ void HardwareManager::setLightColor(LightColor color) {
     }
 }
 
-template<size_t N>
-void HardwareManager::blinkLightColors(const LightColor (&colors)[N], unsigned long now, unsigned long intervalMS) {
-    static_assert(N > 0, "At least one color is required");
-    if (!initialized || intervalMS == 0) return;
-
-    size_t index = (now / intervalMS) % N;
-    setLightColor(colors[index]);
-}
-
 //wrapper for lcd.update()
 void HardwareManager::updateLCD() {
    lcd.update();
