@@ -44,7 +44,6 @@ int RemoteHandler::filterSteering(int newSteering, int oldSteering) {
 
 int RemoteHandler::convertToQuadratic(int steerValue) {
     steerValue = mapToClamped(steerValue, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
-    // centered^2/ (range/2)
     int magnitude = (long)steerValue * (long)steerValue / 1000L;
     int normalizedQuadratic = steerValue < 0 ? -magnitude : magnitude;
 

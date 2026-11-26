@@ -31,11 +31,9 @@ void SteerController::reset() {
     pidFiltered = 0.0;
 
     //Front Wheel Position Target
-    int firstFrontWheelPosRaw = frontWheelPosition();
-    if (firstFrontWheelPosRaw < WHEEL_POS_RAW_LOW || firstFrontWheelPosRaw > WHEEL_POS_RAW_HIGH) {
-        firstFrontWheelPosRaw = (WHEEL_POS_RAW_LOW + WHEEL_POS_RAW_HIGH) / 2;
-    }
-    powerSteerTarget = -mapToClamped(firstFrontWheelPosRaw, WHEEL_POS_RAW_LOW, WHEEL_POS_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
+    int frontWheelPosRaw = frontWheelPosition();
+    if (!inRange(frontWheelPosRaw, WHEEL_POS_RAW_LOW, WHEEL_POS_RAW_HIGH)) frontWheelPosRaw = WHEEL_POS_MID;
+    powerSteerTarget = -mapToClamped(frontWheelPosRaw, WHEEL_POS_RAW_LOW, WHEEL_POS_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
 
     disableSteeringMotor();
 }
@@ -66,7 +64,7 @@ void SteerController::updateMotorToPIDTarget(float pidTarget) {
     bool motorActive = magnitude >= MOTOR_ENGAGE_THRES;
     if (magnitude <= MOTOR_DISENGAGE_THRES) motorActive = false;
 
-    if(!motorActive) {
+    if (!motorActive) {
         disableSteeringMotor();
         return;
     }
@@ -77,6 +75,12 @@ void SteerController::updateMotorToPIDTarget(float pidTarget) {
     analogWrite(STEERING_PWM_PIN, steerPWM);
 }
 
+bool SteerController::pastSteerLimit(int frontWheelPosRaw, float pidValue) {
+    return (
+        (frontWheelPosRaw >= WHEEL_POS_RAW_HIGH && pidValue > 0.0f) ||
+        (frontWheelPosRaw <= WHEEL_POS_RAW_LOW && pidvalue < 0.0f)
+    )
+}
 
 template<size_t N, typename Bus>
 I2CPacket<N> SteerController::readI2CBus(Bus& bus, uint8_t addr, int regAddr) {
@@ -131,7 +135,7 @@ float SteerController::calcSteerRate(float relativeAngle) {
 
 int SteerController::frontWheelPosition() {
     MT6701Packet packet = readI2CBus<2>(Wire, MAG_ENC_ADDR, MAG_ENC_HB_ADDR);
-    if (!packet.valid) return -1;
+    if (!packet.valid) return ZERO;
 
     return rawMT6701Value(packet.data[0], packet.data[1]);
 }
@@ -216,34 +220,19 @@ void SteerController::onLoop() {
 
     //Front Wheel Position Target Calculations
     int frontWheelPosRaw = frontWheelPosition();
+    if (frontWheelPosRaw == ZERO) return disableSteeringMotor();
+
     float frontWheelPosNormalized = mapToClamped(frontWheelPosRaw, WHEEL_POS_RAW_LOW, WHEEL_POS_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
 
     //PID Calculations
     float pidTarget = calculatePID(-steerNormalized, frontWheelPosNormalized, dt);
     pidFiltered = pidFiltered * PID_FILTER_BETA + pidTarget * PID_FILTER_ALPHA;
     
+    if (pastSteerLimit(frontWheelPosRaw, pidFiltered)) {
+        pidFiltered = 0.0f;
+        disableSteeringMotor();
+        return;
+    }
+
     updateMotorToPIDTarget(pidFiltered);
-    static unsigned long lastTelemetryPrint = 0;
-    if (now - lastTelemetryPrint < 100UL) return;
-    lastTelemetryPrint = now;
-
-    Serial.print(F("\tTarget: "));
-    Serial.print(-steerNormalized, 2);
-
-    Serial.print(F("\tActual: "));
-    Serial.print(frontWheelPosNormalized, 2);
-
-    Serial.print(F("\tError: "));
-    Serial.print(pidTarget - frontWheelPosNormalized, 2);
-
-    Serial.print(F("\tdtMs: "));
-    Serial.print(dt * 1000.0f, 2);
-
-    Serial.print(F("\tError: "));
-    Serial.print(steerNormalized - frontWheelPosNormalized, 2);
-
-    Serial.print(F("\tIntegral: "));
-    Serial.print(integral, 2);
-
-
 }

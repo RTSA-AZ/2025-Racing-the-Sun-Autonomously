@@ -105,7 +105,17 @@ public:
         setLightColor(colors[index]);
     }
 
+    /**
+     * @brief Service routine for updating the LCD's displayed values using the LCD internal desired lines buffer.
+     * @note Should be called everytime in loop(). Currently temporarily until a proper display is implemented. 
+     */
     void updateLCD();
+
+    /**
+     * @brief Wrapper function for lcd.setLine(), used to change the desired LCD text.
+     * @param row The row of the LCD to change the text of.
+     * @param text The string to change the text to
+     */
     void setLCDLine(uint8_t row, const char* text);
     void setLCDText(const char* line1, const char* line);
 };

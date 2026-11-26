@@ -127,4 +127,13 @@ inline uint8_t extractNibble(uint8_t value, uint8_t offset) {
     return (value >> offset) & 0x0F;
 }
 
+template<typename T, typename U, typename V>
+bool inRange(T value, U lower, V upper) {
+    float f_high = static_cast<float>(upper);
+    float f_low = static_cast<float>(lower);
+    float f_value = static_cast<float>(value);
+
+    return f_value >= f_low && f_value <= f_high;
+}
+
 #endif // ARDUINO_UTILS_H

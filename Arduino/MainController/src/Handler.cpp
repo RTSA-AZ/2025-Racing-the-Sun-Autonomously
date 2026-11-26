@@ -6,7 +6,7 @@ void Handler::init(long now) {
 }
 
 void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time) {
-  if (time - lastMotorUpdate < RAMP_DELAY) return;
+  // if (time - lastMotorUpdate < RAMP_DELAY) return;
 
   lastMotorUpdate = time;
   hardware.publishSteer(steerPwm);
