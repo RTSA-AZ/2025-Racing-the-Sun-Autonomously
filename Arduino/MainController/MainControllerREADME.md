@@ -7,11 +7,11 @@
 
 ## Usage & main.cpp
 
-The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it has been used as a standard to communicate between the MainController Arduino and its associated outputs.
+The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it was previously used as a standard range to communicate between the MainController Arduino and its associated outputs. However, intercommunication has begun conversion to I2C due to its reliability in sending up-to-date signals. Therefore, the signal ranges may still reflect PWM (1100-1900) ranges despite using I2C in most cases. 
 
 Defined in main.cpp are the main hardware reference used by all sub mode handlers, declarations for each individual handler and a pointer/enum used to track the currently active mode. The `requested mode` is currently read from a switch on the Futaba PCMG3 RC controller. Similarly, the `Emergency Stop` signal is read from a switch on the same controller.
 
-If a handler is modified (removed, added, etc.) it should be modified in all functions that use them, including `clearAllEstops()`, `activateAllEstops()` and `handlerForMode(ControlMode mode)`. It is also required to modify the `ControlMode` enum, as well as modifying the signal range to read for a given ControlMode in `readRequestedMode()`. As it stands, the current RC controller (Futaba PCMG3) has 3 signal ranges for the input it is using for delegating mode. If more are added, this will likely need to be changed or a separate HMI[^1] will need to be used.
+If a handler is modified (removed, added, etc.) it should be modified in all functions that use them, including `clearAllEstops()`, `activateAllEstops()` and `handlerForMode(ControlMode mode)`. It is also required to modify the `ControlMode` enum, as well as modifying the signal range to read for a given ControlMode in `readRequestedMode()`. As it stands, the current RC controller (Futaba PCMG3) has 3 signal ranges for the input it is using for delegating mode. If more are added, this will likely need to be changed or a separate HMI[^1] will need to be used. These are connected to Pin 5 (`MODE_SELECT_PIN`) on the Main Controller Arduino.
 
 ## Handlers & Control Flow
 
@@ -39,7 +39,7 @@ For example, all Handlers are expected to call `handle()`, a function that is no
 
 ```c++
 void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time) {
-  if (time - lastMotorUpdate < RAMP_DELAY) return;
+  //if (time - lastMotorUpdate < RAMP_DELAY) return;
 
   lastMotorUpdate = time;
   hardware.sendSteer(steerPwm);
@@ -47,7 +47,7 @@ void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsig
 }
 ```
 
-Directly updating the rear motor, and sending information to the front motor based on decisions made in `handle()`.
+Directly updating the rear motor, and sending information to the front motor based on decisions made in `handle()`. As of current, the ramping delay is not used, as most of our signals have been converted to I2C from PWM, allowing for direct updates.
 
 However, as described previously, `handle()` differs from Handler to Handler. e.g.:
 
