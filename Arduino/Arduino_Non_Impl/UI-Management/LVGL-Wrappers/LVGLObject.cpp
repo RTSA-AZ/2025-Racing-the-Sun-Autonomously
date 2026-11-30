@@ -1,3 +1,5 @@
+#include <lvgl.h>
+
 #include "LVGLObject.h"
 
 //LVGL Object
@@ -35,11 +37,11 @@ void LVGLObject::setColor(unsigned int colorHex) {
     lv_obj_set_style_bg_color(this->obj, lv_color_hex(colorHex), 0); //Last param by default is LV_PART_MAIN | LV_STATE_DEFAULT, aka when not pressed/toggled/hovered
 }
 
-void LVGLObject::setDefaultBackgroundOpacity(lv_bg_opa_t bgOpacity) {
+void LVGLObject::setDefaultBackgroundOpacity(lv_opa_t bgOpacity) {
     lv_obj_set_style_bg_opa(this->obj, bgOpacity, 0); //Last param by default is LV_PART_MAIN | LV_STATE_DEFAULT, aka when not pressed/toggled/hovered
 }
 
-void LVGLObject::setBorderWidth(lv_border_width_t borderWidth) {
+void LVGLObject::setBorderWidth(lv_coord_t borderWidth) {
     lv_obj_set_style_border_width(this->obj, borderWidth, 0); //Last param represents state, e.g. LV_STATE_FOCUSED, this represents default state
 }
 
@@ -55,7 +57,7 @@ void LVGLObject::setFlexFlow(lv_flex_flow_t flexFlow) {
     lv_obj_set_flex_flow(this->obj, flexFlow);
 }
 
-void LVGLObject::setFlexGrow(lv_flex_grow_t flexGrow) {
+void LVGLObject::setFlexGrow(uint8_t flexGrow) {
     lv_obj_set_style_flex_grow(this->obj, flexGrow, LV_PART_MAIN);
 }
 
@@ -68,8 +70,8 @@ void LVGLObject::setFlexAlignDetailed(lv_flex_align_t mainAxisFlexAlign, lv_flex
 }
 
 void LVGLObject::setStyles(
-    lv_bg_opa_t bgOpacity,
-    lv_border_width_t borderWidth, 
+    lv_opa_t bgOpacity,
+    lv_coord_t borderWidth, 
     lv_align_t align, int xOffset, int yOffset,
     lv_flex_flow_t flexFlow, 
     lv_flex_align_t flexAlign) {
@@ -80,7 +82,7 @@ void LVGLObject::setStyles(
     setFlexAlign(flexAlign);
 }
 
-void LVGLObject::setStylesDetailed(lv_bg_opa_t bgOpacity, lv_border_width_t borderWidth, lv_align_t align, int xOffset, int yOffset, lv_flex_flow_t flexFlow, lv_flex_align_t flexAlignDetailed[3]){
+void LVGLObject::setStylesDetailed(lv_opa_t bgOpacity, lv_coord_t borderWidth, lv_align_t align, int xOffset, int yOffset, lv_flex_flow_t flexFlow, const lv_flex_align_t flexAlignDetailed[3]){
     setDefaultBackgroundOpacity(bgOpacity);
     setBorderWidth(borderWidth);
     setAlign(align, xOffset, yOffset);
@@ -93,7 +95,7 @@ LVGLLabel::LVGLLabel() : LVGLObject(false) {
     this->label = nullptr;
 }
 
-LVGLLabel::LVGLLabel(lv_obj_t *obj, int width, int height, const char* text, lv_flex_grow_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj == nullptr ? lv_label_create(zone) : obj, width, height, zone) {
+LVGLLabel::LVGLLabel(lv_obj_t *obj, int width, int height, const char* text, uint8_t flexGrow, lv_text_align_t textAlign, lv_obj_t *zone) : LVGLObject(obj == nullptr ? lv_label_create(zone) : obj, width, height, zone) {
     this->label = (lv_obj_t*) this->obj;
     this->setLabel(text, false);
     this->setFlexGrow(flexGrow);

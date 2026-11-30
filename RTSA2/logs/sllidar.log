@@ -1,0 +1,10 @@
+[INFO] [launch]: All log files can be found below /home/rtsa/.ros/log/2026-10-18-15-52-33-638309-rtsa-3435
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [sllidar_node-1]: process started with pid [3504]
+[sllidar_node-1] [INFO] [1792363956.203276160] [sllidar_node]: SLLidar running on ROS2 package SLLidar.ROS2 SDK Version:1.0.1, SLLIDAR SDK Version:2.1.0
+[sllidar_node-1] [INFO] [1792363956.730883328] [sllidar_node]: SLLidar S/N: 92F0E195C1E79ED6B5E29EF116274A73
+[sllidar_node-1] [INFO] [1792363956.731041856] [sllidar_node]: Firmware Ver: 1.02
+[sllidar_node-1] [INFO] [1792363956.731064160] [sllidar_node]: Hardware Rev: 18
+[sllidar_node-1] [INFO] [1792363956.733664352] [sllidar_node]: SLLidar health status : 0
+[sllidar_node-1] [INFO] [1792363956.733739712] [sllidar_node]: SLLidar health status : OK.
+[sllidar_node-1] [INFO] [1792363957.086510272] [sllidar_node]: current scan mode: Standard, sample rate: 5 Khz, max_distance: 16.0 m, scan frequency:10.0 Hz, 

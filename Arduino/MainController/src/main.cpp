@@ -81,7 +81,7 @@ void setup() {
 
   //Each handler should call the base setup for pins and servos from hardwareManager.init().
   hardwareManager.init();
-  hardwareManager.sendSteer(SERVO_AWAIT);
+  hardwareManager.publishSteer(SERVO_AWAIT);
   hardwareManager.sendDrive(SERVO_AWAIT);
   hardwareManager.setBrakeActuatorTarget(DISENGAGE_BRAKE);
 
@@ -101,10 +101,10 @@ void loop() {
   } else if (estopPulse >= ESTOP_ACTIVE_US) {
     activateAllEStops();
   }
+  //while LCD is used. remove when using display (e.g. 10.1" Elecrow).
+  hardwareManager.updateLCD();
 
-  //if (activeHandler != nullptr && activeHandler->emergencyStopped) return;
   // handlers should control estop requests in their respective files
-
   const ControlMode requestedMode = readRequestedMode();
   if (requestedMode != activeMode) {
     setActiveMode(requestedMode);
