@@ -1,1 +1,1 @@
-/home/rtsa/ros2_ws/src/sllidar_ros2/launch/sllidar_a3_launch.py
+/home/rtsa2/ros2_ws/src/sllidar_ros2/launch/sllidar_a3_launch.py

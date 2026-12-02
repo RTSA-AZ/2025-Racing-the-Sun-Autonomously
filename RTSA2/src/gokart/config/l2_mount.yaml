@@ -1,0 +1,8 @@
+# Unitree L2 mount calibration - written by l2_calibrate.py
+# ground_normal = world UP in lidar coordinates
+# (placeholder: dome tilted 40 deg forward, 50 cm high - run the calibration!)
+l2_obstacle_node:
+  ros__parameters:
+    ground_normal: [-0.6428, 0.0000, 0.7660]
+    lidar_height_m: 0.500
+    yaw_trim_deg: 0.0
