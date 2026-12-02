@@ -2,6 +2,23 @@
 #include "LVGLButton.h"
 #include "LVGLObject.h"
 
+namespace {
+struct ScreenLayout {
+    static constexpr int EDGE_HEIGHT_PERCENT = 8;
+    static constexpr int MODE_ZONE_HEIGHT_PERCENT = 20;
+    static constexpr int MODE_BUTTON_WIDTH_PERCENT = 30;
+    static constexpr int MODE_BUTTON_HEIGHT_PERCENT = 8;
+    static constexpr int CONFIRM_HEIGHT_PERCENT = 6;
+    static constexpr int BACK_WIDTH_PERCENT = 20;
+    static constexpr int BACK_HEIGHT_PERCENT = 5;
+    static constexpr int SPACER_WIDTH_PERCENT = 3;
+    static constexpr int TELEMETRY_WIDTH_PERCENT = 22;
+    static constexpr int TELEMETRY_HEIGHT_PERCENT = 10;
+};
+}
+
+constexpr lv_flex_align_t ScreenManager::bottomAligns[3];
+
 ScreenManager::ScreenManager()
     : currentScreen(AppScreen::MODE_SELECT),
       selectedMode(AppScreen::MODE_SELECT),
@@ -40,9 +57,12 @@ AppScreen ScreenManager::getScreen() {
 
 LVGLScreen ScreenManager::setupModeSelectScreen() {
     modeSelectScreen = LVGLScreen(screenWidth, screenHeight);
+    const int edgeHeight = modeSelectScreen.heightPercent(ScreenLayout::EDGE_HEIGHT_PERCENT);
+    const int buttonWidth = modeSelectScreen.widthPercent(ScreenLayout::MODE_BUTTON_WIDTH_PERCENT);
+    const int buttonHeight = modeSelectScreen.heightPercent(ScreenLayout::MODE_BUTTON_HEIGHT_PERCENT);
 
     // ===== Top zone =====
-    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, modeSelectScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, edgeHeight, modeSelectScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -52,7 +72,7 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     // ==== Middle zone (holds buttons) ====
-    LVGLZone middleZone = LVGLZone(nullptr, screenWidth, 200, modeSelectScreen);
+    LVGLZone middleZone = LVGLZone(nullptr, screenWidth, modeSelectScreen.heightPercent(ScreenLayout::MODE_ZONE_HEIGHT_PERCENT), modeSelectScreen);
     middleZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -62,16 +82,16 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     //Manual button
-    LVGLButton manualBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Manual", onManualClicked, this); //changeModeEvent (default was mode_button_event) callback needs impl
+    LVGLButton manualBtn = LVGLButton(nullptr, buttonWidth, buttonHeight, 0xCCCCCC, middleZone, "Manual", onManualClicked, this); //changeModeEvent (default was mode_button_event) callback needs impl
 
     //Remote button
-    LVGLButton remoteBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Remote", onRemoteClicked, this);
+    LVGLButton remoteBtn = LVGLButton(nullptr, buttonWidth, buttonHeight, 0xCCCCCC, middleZone, "Remote", onRemoteClicked, this);
 
     //Autonomous button
-    LVGLButton autonomousBtn = LVGLButton(nullptr, 200, 80, 0xCCCCCC, middleZone, "Autonomous", onAutonomousClicked, this);
+    LVGLButton autonomousBtn = LVGLButton(nullptr, buttonWidth, buttonHeight, 0xCCCCCC, middleZone, "Autonomous", onAutonomousClicked, this);
 
     // ==== Bottom zone (holds confirm button) =====
-    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, 80, modeSelectScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, edgeHeight, modeSelectScreen);
     bottomZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -81,7 +101,7 @@ LVGLScreen ScreenManager::setupModeSelectScreen() {
     );
 
     //Confirm button
-    LVGLButton confirmBtn = LVGLButton(nullptr, 200, 60, 0xCCCCCC, bottomZone, "Confirm", onConfirmClicked, this); //confirmModeEvent (default was confirm_mode_event) callback needs impl
+    LVGLButton confirmBtn = LVGLButton(nullptr, buttonWidth, modeSelectScreen.heightPercent(ScreenLayout::CONFIRM_HEIGHT_PERCENT), 0xCCCCCC, bottomZone, "Confirm", onConfirmClicked, this); //confirmModeEvent (default was confirm_mode_event) callback needs impl
     lv_obj_align(confirmBtn.getObject(), LV_ALIGN_CENTER, 0, 0);
 
     return modeSelectScreen;
@@ -124,9 +144,12 @@ void ScreenManager::onBackToModeSelectClicked(lv_event_t* e) {
 
 LVGLScreen ScreenManager::setupManualScreen() {
     LVGLScreen manualScreen = LVGLScreen(screenWidth, screenHeight);
+    const int edgeHeight = manualScreen.heightPercent(ScreenLayout::EDGE_HEIGHT_PERCENT);
+    const int telemetryWidth = manualScreen.widthPercent(ScreenLayout::TELEMETRY_WIDTH_PERCENT);
+    const int telemetryHeight = manualScreen.heightPercent(ScreenLayout::TELEMETRY_HEIGHT_PERCENT);
 
     // --- Top zone ---
-    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, manualScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, edgeHeight, manualScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -136,17 +159,22 @@ LVGLScreen ScreenManager::setupManualScreen() {
     );
 
     //Back button
-    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this);
+    LVGLButton backBtn(
+        nullptr,
+        manualScreen.widthPercent(ScreenLayout::BACK_WIDTH_PERCENT),
+        manualScreen.heightPercent(ScreenLayout::BACK_HEIGHT_PERCENT),
+        0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this
+    );
 
     //Spacer
-    LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone.getObject());
+    LVGLZone spacer = LVGLZone(nullptr, manualScreen.widthPercent(ScreenLayout::SPACER_WIDTH_PERCENT), edgeHeight, topZone.getObject());
     spacer.setDefaultBackgroundOpacity(LV_OPA_TRANSP);
 
     //Mode Label
     this->manualRefs.modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nManual", 1, LV_TEXT_ALIGN_RIGHT, topZone);
 
     // --- Bottom zone ---
-    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - 80, manualScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - edgeHeight, manualScreen);
     bottomZone.setStylesDetailed(
         LV_OPA_TRANSP, 
         0, 
@@ -157,25 +185,25 @@ LVGLScreen ScreenManager::setupManualScreen() {
 
     //Accel, speed, gps labels. may need impl for snprintf for formatting these labels correctly
     // Accel
-    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
+    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), telemetryWidth, telemetryHeight, bottomZone);
     accelPanel.setColor(0xCCCCCC);
     accelPanel.setBorderWidth(2);
     this->manualRefs.accelLabel = LVGLLabel(nullptr, 0, 0, "Accel:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, accelPanel);
     
     //Speed
-    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
+    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), telemetryWidth, telemetryHeight, bottomZone);
     speedPanel.setColor(0xCCCCCC);
     speedPanel.setBorderWidth(2);
     this->manualRefs.speedLabel = LVGLLabel(nullptr, 0, 0, "Speed:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, speedPanel);
 
     //GPS
-    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
+    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), telemetryWidth, telemetryHeight, bottomZone);
     gpsPanel.setColor(0xCCCCCC);
     gpsPanel.setBorderWidth(2);
     this->manualRefs.gpsLabel = LVGLLabel(nullptr, 0, 0, "GPS:\nLat: %.2f\nLon: %.2f", 1, LV_TEXT_ALIGN_CENTER, gpsPanel);
 
     //Record button
-    LVGLButton recordBtn = LVGLButton(nullptr, 180, 100, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
+    LVGLButton recordBtn = LVGLButton(nullptr, telemetryWidth, telemetryHeight, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
         //This lambda is just a placeholder, we'll need to implement the actual record button event callback later
     });
 
@@ -184,9 +212,12 @@ LVGLScreen ScreenManager::setupManualScreen() {
 
 LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manualScreen. I wonder if I can just change the label so we don't have extra overhead for no reason
     LVGLScreen remoteScreen = LVGLScreen(screenWidth, screenHeight);
+    const int edgeHeight = remoteScreen.heightPercent(ScreenLayout::EDGE_HEIGHT_PERCENT);
+    const int telemetryWidth = remoteScreen.widthPercent(ScreenLayout::TELEMETRY_WIDTH_PERCENT);
+    const int telemetryHeight = remoteScreen.heightPercent(ScreenLayout::TELEMETRY_HEIGHT_PERCENT);
 
     // --- Top zone ---
-    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, remoteScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, edgeHeight, remoteScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -196,17 +227,22 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
     );
 
     //Back button
-    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this);
+    LVGLButton backBtn(
+        nullptr,
+        remoteScreen.widthPercent(ScreenLayout::BACK_WIDTH_PERCENT),
+        remoteScreen.heightPercent(ScreenLayout::BACK_HEIGHT_PERCENT),
+        0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this
+    );
 
     //Spacer
-    LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone);
+    LVGLZone spacer = LVGLZone(nullptr, remoteScreen.widthPercent(ScreenLayout::SPACER_WIDTH_PERCENT), edgeHeight, topZone);
     spacer.setDefaultBackgroundOpacity(LV_OPA_TRANSP);
 
     //Mode Label
     this->remoteRefs.modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nRemote", 1, LV_TEXT_ALIGN_RIGHT, topZone);
 
     // --- Bottom zone ---
-    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - 80, remoteScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - edgeHeight, remoteScreen);
     bottomZone.setStylesDetailed(
         LV_OPA_TRANSP, 
         0, 
@@ -217,25 +253,25 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
 
     //Accel, speed, gps labels. may need impl for snprintf for formatting these labels correctly
     // Accel
-    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
+    LVGLObject accelPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), telemetryWidth, telemetryHeight, bottomZone);
     accelPanel.setColor(0xCCCCCC);
     accelPanel.setBorderWidth(2);
     this->remoteRefs.accelLabel = LVGLLabel(nullptr, 0, 0, "Accel:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, accelPanel);
     
     //Speed
-    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
+    LVGLObject speedPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), telemetryWidth, telemetryHeight, bottomZone);
     speedPanel.setColor(0xCCCCCC);
     speedPanel.setBorderWidth(2);
     this->remoteRefs.speedLabel = LVGLLabel(nullptr, 0, 0, "Speed:\n%.2f", 1, LV_TEXT_ALIGN_CENTER, speedPanel);
 
     //GPS
-    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), 180, 100, bottomZone);
+    LVGLObject gpsPanel = LVGLObject(lv_obj_create(bottomZone.getObject()), telemetryWidth, telemetryHeight, bottomZone);
     gpsPanel.setColor(0xCCCCCC);
     gpsPanel.setBorderWidth(2);
     this->remoteRefs.gpsLabel = LVGLLabel(nullptr, 0, 0, "GPS:\nLat: %.2f\nLon: %.2f", 1, LV_TEXT_ALIGN_CENTER, gpsPanel);
 
     //Record button
-    LVGLButton recordBtn = LVGLButton(nullptr, 180, 100, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
+    LVGLButton recordBtn = LVGLButton(nullptr, telemetryWidth, telemetryHeight, 0xFF0000, bottomZone, "Record", [](lv_event_t* e){
         //This lambda is just a placeholder, we'll need to implement the actual record button event callback later
     });
 
@@ -244,9 +280,10 @@ LVGLScreen ScreenManager::setupRemoteScreen() { //basically just a copy of manua
 
 LVGLScreen ScreenManager::setupAutonomousScreen() {
     LVGLScreen autonomousScreen = LVGLScreen(screenWidth, screenHeight);
+    const int edgeHeight = autonomousScreen.heightPercent(ScreenLayout::EDGE_HEIGHT_PERCENT);
 
     // --- Top zone ---
-    LVGLZone topZone = LVGLZone(nullptr, screenWidth, 80, autonomousScreen);
+    LVGLZone topZone = LVGLZone(nullptr, screenWidth, edgeHeight, autonomousScreen);
     topZone.setStyles(
         LV_OPA_TRANSP, 
         0, 
@@ -256,17 +293,22 @@ LVGLScreen ScreenManager::setupAutonomousScreen() {
     );
 
     //Back button
-    LVGLButton backBtn = LVGLButton(nullptr, 120, 50, 0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this);
+    LVGLButton backBtn(
+        nullptr,
+        autonomousScreen.widthPercent(ScreenLayout::BACK_WIDTH_PERCENT),
+        autonomousScreen.heightPercent(ScreenLayout::BACK_HEIGHT_PERCENT),
+        0xCCCCCC, topZone, "Back", onBackToModeSelectClicked, this
+    );
 
     //Spacer
-    LVGLZone spacer = LVGLZone(nullptr, 20, 80, topZone);
+    LVGLZone spacer = LVGLZone(nullptr, autonomousScreen.widthPercent(ScreenLayout::SPACER_WIDTH_PERCENT), edgeHeight, topZone);
     spacer.setDefaultBackgroundOpacity(LV_OPA_TRANSP);
 
     //Mode Label
     LVGLLabel modeLabel = LVGLLabel(nullptr, 0, 0, "Current Mode:\nAutonomous Setup", 1, LV_TEXT_ALIGN_RIGHT, topZone); 
 
     // --- Bottom zone ---
-    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - 80, autonomousScreen);
+    LVGLZone bottomZone = LVGLZone(nullptr, screenWidth, screenHeight - edgeHeight, autonomousScreen);
     bottomZone.setStylesDetailed(
         LV_OPA_TRANSP, 
         0, 

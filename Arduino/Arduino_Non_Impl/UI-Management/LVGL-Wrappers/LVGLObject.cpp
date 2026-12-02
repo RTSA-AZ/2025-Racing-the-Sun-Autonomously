@@ -1,9 +1,12 @@
 #include <lvgl.h>
 
 #include "LVGLObject.h"
+#include "UIUtils.h"
 
 //LVGL Object
 //Constructors
+constexpr lv_coord_t LVGLObject::KEEP_THEME_SPACING;
+
 LVGLObject::LVGLObject(lv_obj_t* obj, int width, int height, lv_obj_t* parent) : obj(obj == nullptr ? lv_obj_create(parent) : obj), parent(parent) { 
     this->setSize(width, height);
 }
@@ -16,10 +19,27 @@ LVGLObject::LVGLObject(int width, int height) : obj(nullptr), parent(nullptr) {
     this->obj = lv_obj_create(NULL);
     this->setSize(width, height);
 }
+
+LVGLObject::LVGLObject(
+    lv_obj_t* obj, int width, int height, lv_obj_t* parent,
+    const DetailedStyle& style
+) : LVGLObject(obj, width, height, parent) {
+    setStylesDetailed(style);
+}
     
 //Functions
 void LVGLObject::setSize(int width, int height) {
+    layoutWidth = width;
+    layoutHeight = height;
     lv_obj_set_size(obj, width, height);
+}
+
+int LVGLObject::widthPercent(int percent) const {
+    return percentOf(layoutWidth, percent);
+}
+
+int LVGLObject::heightPercent(int percent) const {
+    return percentOf(layoutHeight, percent);
 }
 
 lv_obj_t* LVGLObject::getObject() {
@@ -31,6 +51,18 @@ void LVGLObject::setLabel(const char* label, bool centerLabel) {
     
     lv_label_set_text(this->label, label);
     if(centerLabel) lv_obj_center(this->label);
+}
+
+void LVGLObject::setPadding(lv_coord_t padding) {
+    lv_obj_set_style_pad_all(obj, padding, 0);
+}
+
+void LVGLObject::setRowGap(lv_coord_t gap) {
+    lv_obj_set_style_pad_row(obj, gap, 0);
+}
+
+void LVGLObject::setColumnGap(lv_coord_t gap) {
+    lv_obj_set_style_pad_column(obj, gap, 0);
 }
 
 void LVGLObject::setColor(unsigned int colorHex) {
@@ -82,12 +114,34 @@ void LVGLObject::setStyles(
     setFlexAlign(flexAlign);
 }
 
-void LVGLObject::setStylesDetailed(lv_opa_t bgOpacity, lv_coord_t borderWidth, lv_align_t align, int xOffset, int yOffset, lv_flex_flow_t flexFlow, const lv_flex_align_t flexAlignDetailed[3]){
+void LVGLObject::setStylesDetailed(const DetailedStyle& style) {
+    setStylesDetailed(
+        style.bgOpacity,
+        style.borderWidth,
+        style.align, style.xOffset, style.yOffset,
+        style.flexFlow,
+        style.flexAlign,
+        style.padding,
+        style.rowGap
+    );
+}
+
+void LVGLObject::setStylesDetailed(
+    lv_opa_t bgOpacity,
+    lv_coord_t borderWidth,
+    lv_align_t align, int xOffset, int yOffset,
+    lv_flex_flow_t flexFlow,
+    const lv_flex_align_t flexAlignDetailed[3],
+    lv_coord_t padding,
+    lv_coord_t rowGap
+) {
     setDefaultBackgroundOpacity(bgOpacity);
     setBorderWidth(borderWidth);
     setAlign(align, xOffset, yOffset);
     setFlexFlow(flexFlow);
     setFlexAlignDetailed(flexAlignDetailed[0], flexAlignDetailed[1], flexAlignDetailed[2]);
+    if (padding != KEEP_THEME_SPACING) setPadding(padding);
+    if (rowGap != KEEP_THEME_SPACING) setRowGap(rowGap);
 }
 
 //LVGLLabel
@@ -106,5 +160,17 @@ void LVGLLabel::setText(const char* text) {
     if (this->obj == nullptr) return;
     
     lv_label_set_text(this->obj, text);
+}
+
+void LVGLLabel::setFont(const lv_font_t* font) {
+    if (this->obj == nullptr || font == nullptr) return;
+
+    lv_obj_set_style_text_font(this->obj, font, LV_PART_MAIN);
+}
+
+void LVGLLabel::setTextColor(unsigned int colorHex) {
+    if (this->obj == nullptr) return;
+
+    lv_obj_set_style_text_color(this->obj, lv_color_hex(colorHex), LV_PART_MAIN);
 }
 

@@ -2,14 +2,19 @@
 
 ## Functionality
 
-The SteerController PlatformIO project refers to the frontal Arduino UNO R3 which controls the steering subsystem utilized by the RTSA2 system. This subsystem requires two inputs for functionality, an input PWM signal denoting the steering position to change to and an analog pin that reads a potentiometer reading position of the wheel.
+The SteerController PlatformIO project refers to the frontal Arduino UNO R3 which controls the steering subsystem utilized by the RTSA2 system. This subsystem requires two inputs for functionality, an input PWM signal denoting the steering position to change to and a sensor for reading the position of the front wheels, often a potentiometer or magnetic encoder.
 
-### Potentiometer Calibration/Wheel Reading
+### Magnetic Encoders/I2C
 
-Prior to setting up PID and autonomous control of the wheel on the RTSA2 system, the potentiometer's position should be read at the extremes (all the way left/right) and middle wheel positions to properly calibrate the constants that will be used. This is to ensure that the steering motor does not over-steer in a given direction (which could potentially break the assembly) as well as to properly associate the "resting"/no steer command wheel position.
+If using any I2C inputs to read 
+
+### Wheel Reading and Calibration
+
+Prior to setting up PID and autonomous control of the wheel on the RTSA2 system, the front wheel sensor's position should be read at the extremes (all the way left/right) and middle wheel positions to properly calibrate the constants that will be used. This is to ensure that the steering motor does not over-steer in a given direction (which could potentially break the assembly) as well as to properly associate the "resting"/no steer command wheel position.
 
 In order to read these values, load a simple program onto the front Arduino, staying connected in order to read the parsed value on the Serial monitor:
 
+**Potentiometer/Analog Reading**:
 ```c++
     const int POTENTIOMETER_PIN = A0; //Or where your potentiometer is connected to
 
@@ -87,9 +92,9 @@ This algorithm is used in SteeringController to correct the desired steering whe
 
 3. Reduce KP slightly (such that the oscillation is about half as prevalent to its previous value). Increase KI slowly from 0 (e.g. 0.1 at a time) until the system reaches the neutral point smoothly without destabilization.
 
-4. Increase derivative slowly to reduce overshooting/smoothing out rapid changes (e.g. moving from one direction extreme to neutral/the other direction).
+4. Increase derivative slowly to reduce overshooting/smoothing out rapid changes (e.g. moving from one direction extreme to neutral/the opposite direction).
 
-[PID Tuning/Info](https://www.realpars.com/blog/pid-tuning)
+**[PID Tuning/Info Reference](https://www.realpars.com/blog/pid-tuning)**
 
 ### Loop Control Flow
 

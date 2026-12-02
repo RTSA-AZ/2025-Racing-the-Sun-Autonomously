@@ -1,4 +1,4 @@
-
+i
 # Back Motor/"Main" Controller
 
 ## I/O Configuration
@@ -7,29 +7,29 @@
 
 ## Usage & main.cpp
 
-The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it was previously used as a standard range to communicate between the MainController Arduino and its associated outputs. However, intercommunication has begun conversion to I2C due to its reliability in sending up-to-date signals. Therefore, the signal ranges may still reflect PWM (1100-1900) ranges despite using I2C in most cases. 
+The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it was previously used as a standard range to communicate between the MainController Arduino and its associated outputs. However, intercommunication between the components of RTSA2 have begun conversion to I2C due to its reliability in sending up-to-date signals. Therefore, the signal ranges may still reflect PWM (1100-1900) ranges despite using I2C in some cases. 
 
-Defined in main.cpp are the main hardware reference used by all sub mode handlers, declarations for each individual handler and a pointer/enum used to track the currently active mode. The `requested mode` is currently read from a switch on the Futaba PCMG3 RC controller. Similarly, the `Emergency Stop` signal is read from a switch on the same controller.
-
-If a handler is modified (removed, added, etc.) it should be modified in all functions that use them, including `clearAllEstops()`, `activateAllEstops()` and `handlerForMode(ControlMode mode)`. It is also required to modify the `ControlMode` enum, as well as modifying the signal range to read for a given ControlMode in `readRequestedMode()`. As it stands, the current RC controller (Futaba PCMG3) has 3 signal ranges for the input it is using for delegating mode. If more are added, this will likely need to be changed or a separate HMI[^1] will need to be used. These are connected to Pin 5 (`MODE_SELECT_PIN`) on the Main Controller Arduino.
+Defined in main.cpp are the main hardware reference used by all sub mode handlers, declarations for each individual handler and a pointer/enum used to track the currently active mode. The `requested mode` is currently read from a receiver connected wirelessly to the Futaba PCMG3 RC controller. Similarly, the `Emergency Stop` signal is read from a receiver listening to the same controller. This receiver sends signals within a PWM range (1100-1900, referred to as `SERVO_LOW`-`SERVO_HIGH` in [HandlerConstants](../shared_libs/include/HandlerConstants.h)) which is received by the MainController Arduino.  
 
 ## Handlers & Control Flow
 
 Different from some Arduino projects, RTSA2 uses classes that inherit from a general base class/interface following an *"is-a"* relationship. These are denoted as **Handlers**. These Handlers denote the control flow of different "modes" that the vehicle is intended to operate in, and assigns the behavior of methods that are called from `main.cpp` (practically the central `.ino`) of the specific Arduino it represents.
 
-Using an *is-a* relationship allows to decouple individual behavior while maintaing shared functionality that is expected from each Handler. In this way, they can be referenced directly within `main.cpp` as a pointer to a `Handler` object, calling the shared behavior that each handler is expected to implement.
+Using an *is-a* relationship allows to decouple individual behavior while maintaing shared functionality that is expected from each Handler. In this way, they can be referenced directly within `main.cpp` as a pointer to a [Handler](./src/main.cpp#L23) object, calling the shared behavior that each handler is expected to implement.
+
+If a handler is modified (removed, added, etc.) it should be modified in all functions that use them, including [clearAllEStops()](./src/main.cpp#L62), [activateAllEStops()](./src/main.cpp#L69) and [handlerForMode(ControlMode mode)](../MainController/src/main.cpp#L47). It is also required to modify the [ControlMode enum](./src/main.cpp#L8), the signal range to read for a given ControlMode in [readRequestedMode()](./src/main.cpp#L30) and the [handlers array in setup()](../MainController/src/main.cpp#L89). As it stands, the current RC controller (Futaba PCMG3) has 3 signal ranges for the input it is using for delegating mode. If more are added, this will likely need to be changed or a separate HMI[^1] will need to be used. These are connected to Pin 5 (`MODE_SELECT_PIN`) on the Main Controller Arduino.
 
 ### Hardware Reference
 
-Each Handler that is declared in `main.cpp` are explicitly constructed using the same `HardwareManager` reference. This is an intentional decision that enables all pin and servo outputs to reference the same objects, and prevents multiple servos from being attached to the same output pin, which may potentially cause some behaviors to not function based on which servo was called "first" if they were not shared. 
+Each Handler that is declared in `main.cpp` are explicitly constructed using the same [HardwareManager](./include/HardwareManager.h) reference. This is an intentional decision that enables all pin, servo and wire outputs to reference the same objects and prevents multiple servos from being attached to the same output pin. Without this, servos "owned" by different classes attached to the same pins would cause servo behaviors to not function based on which servo was called "first."
 
-Because of this, any time that shared outputs are written to via the back motor Arduino, they should directly interface with the passed-in `hardwareManager` object in their constructor.
+Because of this, any time that shared outputs are written to via the back motor Arduino, they should directly interface with the passed-in [hardwareManager reference object](./src/main.cpp#L22) in their constructor.
 
 #### Adding Inputs/Outputs:
 
-It's important to note that, except for interrupts, any and all **shared** inputs/outputs (e.g. driving, braking, etc.) are described within `HardwareManager.cpp`'s `init()` function. Therefore, when adding I/O that will interface with the back motor Arduino on all of its Handlers, add them within the `init()` function. Similarly, **shared Servos** should be attached within the `attachServos()` function. These functions are called from within `setup()` of `main.cpp`. It is common practice to declare the pins used for an I/O **used specifically on the back motor Arduino** within `../shared_libs/include/HandlerConstants.h` for readability purposes. 
+It's important to note that, except for interrupts, any and all **shared** inputs/outputs (e.g. driving, braking, etc.) are described within `HardwareManager.cpp`'s `init()` function. Therefore, when adding I/O that will interface with the back motor Arduino on all of its Handlers, add them within the `init()` function. Similarly, **shared Servos** should be attached within the `attachServos()` function. These functions are called from within `setup()` of `main.cpp`. It is common practice to declare the pins used for an I/O **used specifically on the back motor Arduino** within [HandlerConstants](../shared_libs/include/HandlerConstants.h) for readability purposes. 
 
-Ensure that `initialized` is only set to true after all I/O has been properly configured to prevent invalid `loop()` cycles in `main.cpp`.
+**Note**: Ensure that `initialized` is only set to true after all I/O has been properly configured to prevent invalid `loop()` cycles in `main.cpp`.
 
 ### Shared Handler Behavior
 
@@ -51,30 +51,34 @@ Directly updating the rear motor, and sending information to the front motor bas
 
 However, as described previously, `handle()` differs from Handler to Handler. e.g.:
 
+**[ManualHandler](./src/ManualHandler.cpp#L32)**
 ```c++
-//ManualHandler
 void ManualHandler::handle() {
-    if (emergencyStopped) return;
-
     unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
+    hardware.setLightColor(LightColor::OFF);
 
     pedal = findPedal();
-    int pedalNormalized = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, ZERO, NORMALIZED_POS);
-    drive = mapToClamped(pedalNormalized, ZERO, NORMALIZED_POS, SERVO_AWAIT, SERVO_HIGH);
-
-    //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
+    drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+   
+    hardware.setLCDText(
+        (String("Drive: ") + String(drive)).c_str(),
+        (String("Turn: ") + String(SERVO_OFF)).c_str()
+    );
     updateMotors(SERVO_OFF, drive, now);  
 }
 ```
+
+**[RemoteHandler](./src/RemoteHandler.cpp#L64)**
 ```c++
-//RemoteHandler
 void RemoteHandler::handle() {
-    if (emergencyStopped) return sendSafeOutputs();
-
     unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
 
-    steering = getSteering(); 
-    throttle = getThrottle();
+    hardware.setLightColor(LightColor::YELLOW);
+    
+    int steering = hardware.getSteering(); 
+    int throttle = hardware.getThrottle();
 
     signal = checkSignal(throttle, steering);
     if (!signal) {
@@ -85,36 +89,75 @@ void RemoteHandler::handle() {
         return;
     }
     lastSignal = now;
- 
+
     //Steering Topic
     //@see SteerController
     steeringFiltered = filterSteering(steering, steeringFiltered);
-
+    int quadraticSteer = convertToQuadratic(steeringFiltered);
+    
     //Driving Topic
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
 
-    updateMotors(steeringFiltered, drive, now);
+    hardware.setLCDText(
+        (String("RSteer: ") + String(steeringFiltered)).c_str(),
+        (String("Quad: ") + String(quadraticSteer)).c_str()
+    );
+    
+    updateMotors(quadraticSteer, drive, now);
 }
 ```
 
-While the structure of the control flow is effectively the same, some parts differ, such as `RemoteHandler` "sending safe outputs" if the vehicle is emergency stopped, or `ManualHandler` sending a **SERVO_OFF** signal in `updateMotors()`, due to not wanting to activate the steering motor while in this mode.
+**[AutonomousHandler](./src/AutonomousHandler.cpp#L)**
+```c++
+void AutonomousHandler::handle() {
+    unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
+
+    //Light Color
+    hardware.setLightColor(LightColor::GREEN);
+
+    int newSteering;
+    if (readSteeringFromSerial(newSteering)) jetsonSteer = newSteering;
+    //Compared to other handlers, the steering value is -400..400 with 0 being the center, the raw value read from the Jetson
+    if (jetsonSteer > AUTONOMOUS_STEERING_OFF) return onEmergencyStop(now);
+
+    //steering reversed in autonomous mode for some reason, so use -steering
+    int steerNorm = mapToClamped(-jetsonSteer, AUTONOMOUS_STEERING_LOW, AUTONOMOUS_STEERING_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
+    int correctedSteering = clamp(K_STEER * steerNorm, NORMALIZED_NEG, NORMALIZED_POS);
+    unsigned long steerPwm = mapToClamped(correctedSteering, NORMALIZED_NEG, NORMALIZED_POS, SERVO_LOW, SERVO_HIGH);
+
+    int pedalVal = findPedalTemp();
+    int throttleVal = hardware.getThrottle();
+    unsigned long drivePwm = pedalVal <= PEDAL_LOW_RANGE + 50
+        ? throttleVal
+        : mapToClamped(pedalVal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+
+    hardware.setLCDText(
+        (String("Auto: ") + String(jetsonSteer) + String(" - Jetson")).c_str(),
+        (String("CSteer: ") + String(steerPwm) + String("us")).c_str()
+    );
+    updateMotors(steerPwm, drivePwm, now);
+}
+```
+
+While the structure of the control flow is effectively the same, some parts differ, such as `RemoteHandler` "sending safe outputs" if the vehicle is emergency stopped, or `ManualHandler` sending a **SERVO_OFF** signal in `updateMotors()`, due to not wanting to activate the steering motor while in this mode, etc.
 
 ### handle() General Control Flow
 
 The `Handler::handle()` control flow should follow a general rule of thumb:
 
-1. Return early from the `handle()` function if an `Emergency Stop` is in effect. If necessary, also send safe outputs (e.g. the vehicle is not directly operator-controlled).
+1. Assign the loop iteration's current time via `millis()` to be used in later functions/checks.
 
-2. Assign the loop iteration's current time via `millis()` to be used in `updateMotors()` later.
+2. Return early from the `handle()` function if an `Emergency Stop` is in effect. If necessary, also send safe outputs (e.g. the vehicle is not directly operator-controlled). This is often called via the base Handler class' [onEmergencyStop(now) function](./src/Handler.cpp#L30)
 
 3. Read in necessary values for drive/steering. This will vary from handler to handler. For example, `RemoteHandler` reads from the non-blocking signal functions:
 ```c++
 void RemoteHandler::handle() {
     ...
 
-    steering = getSteering(); 
-    throttle = getThrottle();
+    steering = hardware.getSteering(); 
+    throttle = hardware.getThrottle();
     ...
 }
 ```
@@ -123,9 +166,10 @@ void RemoteHandler::handle() {
 void RemoteHandler::handle() {
     ...
     unsigned long now = millis();
-
-    steering = getSteering(); 
-    throttle = getThrottle();
+    ...
+    
+    steering = hardware.getSteering(); 
+    throttle = hardware.getThrottle();
 
     signal = checkSignal(throttle, steering);
     if (!signal) {

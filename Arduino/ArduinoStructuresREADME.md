@@ -69,3 +69,7 @@ While *blocking* signal reads can be ideal for smaller projects reading from 1-2
 Some examples of thisc an be seen in `RemoteHandler`, where *non-blocking* `interrupts` are used to quickly read from RC inputs while continuously sending steering information to the front steering controller and driving information to the back motor controller.
 
 [^1]: Interrupt Service Routine, a callback function used to represent the "assignment" of a volatile pulse relative to when a condition is met (e.g. the falling edge is recorded).
+
+## I2C Reading and Writing
+
+## Generics
