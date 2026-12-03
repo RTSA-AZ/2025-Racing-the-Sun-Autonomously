@@ -19,7 +19,7 @@ MkDocs has a built-in local command-line interface method for testing modificati
 in terminal/CLI (accessed via `Ctrl + \` in VSCode). Ensure that your path in the terminal matches `{home_dir}\2025-Racing-the-Sun-Autonomously\docs\mkdocs`, which can be navigated to using `cd {directory name}`. Run the following CLI command:
 
 ```
-mkdocs serve
+python -m mkdocs serve -f .\mkdocs\mkdocs.yml
 ```
 
 To view the site, navigate to [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a web browser. From this point onwards, modifications made to markdown files in `2025-Racing-the-Sun-Autonomously/docs/mkdocs/docs` will be automatically updated on the site as they are saved.

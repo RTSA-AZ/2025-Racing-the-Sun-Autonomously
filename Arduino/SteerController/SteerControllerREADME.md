@@ -1,14 +1,12 @@
-# Front Motor/"Steering" Controller
-
-## Functionality
+# Steer Controller
 
 The SteerController PlatformIO project refers to the frontal Arduino UNO R3 which controls the steering subsystem utilized by the RTSA2 system. This subsystem requires two inputs for functionality, an input PWM signal denoting the steering position to change to and a sensor for reading the position of the front wheels, often a potentiometer or magnetic encoder.
 
-### Magnetic Encoders/I2C
+## Magnetic Encoders/I2C
 
 If using any I2C inputs to read 
 
-### Wheel Reading and Calibration
+## Wheel Reading and Calibration
 
 Prior to setting up PID and autonomous control of the wheel on the RTSA2 system, the front wheel sensor's position should be read at the extremes (all the way left/right) and middle wheel positions to properly calibrate the constants that will be used. This is to ensure that the steering motor does not over-steer in a given direction (which could potentially break the assembly) as well as to properly associate the "resting"/no steer command wheel position.
 
@@ -40,7 +38,7 @@ This can be uploaded using the Arduino IDE or modifying main.cpp temporarily for
 
 4. Move the steering wheel (with the potentiometer set) to its left/right extremes. Record the values read on the Serial Monitor to be used as constants in `SteeringConstants.h`.
 
-### Value Filtering
+## Value Filtering
 
 Some potentiometers can have unstable due to age, make, environmental, mounting or other factors that can cause jittery steering motor movements in response. For these cases, it's recommended to use a filtering method to reduce the noise caused by these instabilities.
 
@@ -67,7 +65,7 @@ With the constants `PID_FILTER_BETA` and `PID_FILTER_ALPHA`, this weights the ne
 
 This process may not be necessary if changes in the potentiometer/PID calculations do not cause major changes, however may be useful in preventing unnecessary usage of the steering motor if the change is small.
 
-### PID & Tuning
+## PID & Tuning
 
 PID, or a "Proportional-Integral-Derivative" controller, is a controller that adapts to changes in a value over a period of time as a feedback mechanism to re-orient to a desired value. PID follows the following formula:
 
@@ -86,15 +84,17 @@ This algorithm is used in SteeringController to correct the desired steering whe
 
 **NOTE:** To properly test constant values, it is recommended to give an input to whatever controller is being used (e.g. RC) and release the input back to neutral, and monitor the behavior around the neutral zone. For RTSA2, this is done by testing in Remote mode.
 
-1. Set all constants to 0 (KP, KI, KD). 
+1. Set all constants to 0 (`KP`, `KI`, `KD`). 
 
-2. Slowly increase KP until an input causes a steady, continuous oscillating loop. This can be visualized on the Serial Plotter in Arduino IDE or reading values using the aforementioned setup program. High KP is okay to start at/use. It is recommended to start at a high KP and reduce it slowly or vice versa (starting at low KP and increasing it slowly).
+2. Slowly increase `KP` until an input causes a **steady, continuous oscillating loop**. This can be visualized on the Serial Plotter in Arduino IDE or reading values using the aforementioned setup program. High `KP` is okay to start at/use. 
 
-3. Reduce KP slightly (such that the oscillation is about half as prevalent to its previous value). Increase KI slowly from 0 (e.g. 0.1 at a time) until the system reaches the neutral point smoothly without destabilization.
+    *It is recommended to start at a high `KP` and reduce it slowly or vice versa (starting at low KP and increasing it slowly).*
+
+3. Reduce `KP` slightly (such that the **oscillation is about half as prevalent** to its previous value). Increase `KI` slowly from 0 (e.g. 0.1 at a time) until the system **reaches the neutral point smoothly without destabilization**.
 
 4. Increase derivative slowly to reduce overshooting/smoothing out rapid changes (e.g. moving from one direction extreme to neutral/the opposite direction).
 
-**[PID Tuning/Info Reference](https://www.realpars.com/blog/pid-tuning)**
+[PID Tuning/Info Reference](https://www.realpars.com/blog/pid-tuning)
 
 ### Loop Control Flow
 
@@ -118,7 +118,7 @@ RTSA2's SteerController follows a similar Control Flow to its MainController, ho
 
 Similar to `MainController`, base cases are handled at the beginning, but turning off/on the steering motor is purely based on the PWM input read from the Main Controller and the potentiometer reading. Therefore, `SteeringController` is a closed system. 
 
-**Disabling the steering Arduino** is  as simple as sending an invalid signal to `SteeringController` (e.g. `SERVO_LOW`) as [seen in ManualHandler](../MainController/src/ManualHandler.cpp) `updateMotors()` call.
+**Disabling the steering Arduino** is as simple as sending an invalid signal to `SteeringController` (e.g. `SERVO_LOW`) as [seen in ManualHandler](../MainController/src/ManualHandler.cpp) `updateMotors()` call.
  
 
  ### Manual Driving/Power Steering -- TODO

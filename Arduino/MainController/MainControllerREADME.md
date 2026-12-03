@@ -1,4 +1,3 @@
-i
 # Back Motor/"Main" Controller
 
 ## I/O Configuration

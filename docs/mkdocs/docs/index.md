@@ -6,25 +6,21 @@ Note that some information may be independent to the system described under RTSA
 
 ## Project Layout
 
+    
     2025-Racing-the-Sun-Autonomously/
-        Arduino/ # Structures Related to Arduino Operation
-            RTSA_integrated_REV_F/
-                Controller/ # Back Motor Structures
-                    ...
-                    ArduinoUtils/ # Utils used by most Arduino Files
-                        ...
-                Steering-Control/ # Front (Steering) Motor Structures
-                    ...
-                UI-Management/ # UI Structures for Monitor
-                    ...
-                    
-    docs/
-        ...
-        diagrams/
-            ...
-        mkdocs/
-    RTSA/ # ROS-Related Structures (Jetson, Raspberry Pi)
-        ...
+    ├── Arduino/                     # Embedded Firmware
+    │   ├── MainController/          # Drive, Braking, and Operating modes
+    │   ├── SteerController/         # Front-wheel Feedback/Steering Motor Control
+    │   ├── shared_libs/include/     # Shared Controller Constants/Utilities
+    │   └── Arduino_Non_Impl/        # Earlier Sketches and UI Reference Code
+    ├── RTSA2/                      # ROS 2 Autonomy Software
+    │   ├── src/yolop_ros2/         # Camera, LiDAR obstacle, and YOLOP nodes
+    │   └── start_kart_headless.sh  # Headless ROS 2 Startup Script
+    ├── docs/
+    │   └── mkdocs/                 # Site Configuration and Documentation Pages
+    └── artifact_archive/
+        └── RTSA-1-2025/            # Previous Team's ROS Workspace/Setup Notes
+   
 
 ## Contact
 
