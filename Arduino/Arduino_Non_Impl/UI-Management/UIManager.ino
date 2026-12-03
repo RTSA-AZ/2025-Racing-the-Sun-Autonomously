@@ -1,8 +1,8 @@
+#include "lvgl_v8_port.h"
 #include <lvgl.h>
 
 #include "UIDrivers.h"
 #include "InfoScreenManager.h"
-
 
 const int SCREEN_WIDTH = 1024;
 const int SCREEN_HEIGHT = 600;
@@ -14,15 +14,22 @@ InfoScreenManager infoScreen = InfoScreenManager(SCREEN_HEIGHT, SCREEN_WIDTH);
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
+  Serial.println("setup: entered");
   driver.init();
+  Serial.println("setup: display driver init returned");
 
   if (lvgl_port_lock(-1)) {
-    infoScreen.setup();
+    infoScreen.setup(); //automatically sets the mode to MODE_SELECT
     lvgl_port_unlock();
+    Serial.println("setup: info screen loaded");
+  } else {
+    Serial.println("setup: LVGL lock failed");
   }
 }
 
 void loop() {
   //telemetry updates/information, where necessary
-  delay(10);
+  delay(1000);
+  const InfoScreenMode modes[3] = {InfoScreenMode::MANUAL, InfoScreenMode::REMOTE, InfoScreenMode::AUTONOMOUS};
+  infoScreen.updateLabels(modes[random(2)], false, random(1900), random(1000), random(1900), random(1000));
 }
