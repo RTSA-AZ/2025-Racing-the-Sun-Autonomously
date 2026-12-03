@@ -1,8 +1,4 @@
-# Back Motor/"Main" Controller
-
-## I/O Configuration
-
-
+# Main Controller
 
 ## Usage & main.cpp
 
@@ -194,9 +190,9 @@ void ManualHandler::handle() {
 6. Send the mapped output signals to outputs (usually via `Handler::updateMotors(steerPwm, drivePwm, time)`).
 
 
-## Brake Actuator Setup
+## Brake Actuator
 
-via [Pololu USB Motor Controller User's Guide](https://www.pololu.com/docs/0J38/all)
+###### via [Pololu USB Motor Controller User's Guide](https://www.pololu.com/docs/0J38/all)
 
 The brake actuator used on the RTSA-2 vehicle is controlled by a [Pololu Jrk 21v3 Motor Controller](https://www.pololu.com/product/1392). The following will detail the setup process used for this type of motor controller. To begin setup, you will need the [jrk configuration software](https://www.pololu.com/docs/0J38/all#3) (requires Windows).
 
@@ -225,8 +221,6 @@ This controller has three primary input options: **serial**, **analog voltage** 
 4. If using a serial connection, this step can be skipped, as a serial connection sends an `absolute target` value to set the motor controller to. Set the `target` value range in `scaling` to the range determined in `Step 2`. If a neutral position is not required, set the `Minimum` and `Neutral` values to the same (usually 0).
 
 5. On the configuration tool, select `Apply Settings to Device` to ensure the motor controller has the new settings when disconnected.
-
-## Back Motor Controller Setup
 
 
 
