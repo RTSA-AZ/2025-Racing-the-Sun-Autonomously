@@ -46,7 +46,7 @@ void SteerController::disableSteeringMotor() {
     analogWrite(STEERING_PWM_PIN, LOW);
 }
 
-float SteerController::calculatePID(float target, float actual, float dt) {
+float SteerController::calculatePID(float target, float actual, float dt, float Kp, float Ki, float Kd) {
     float error = target - actual;
     if (abs(error) < ERROR_THRES) error = 0;
 
@@ -56,7 +56,7 @@ float SteerController::calculatePID(float target, float actual, float dt) {
     derivative *= min(1.0f, abs(error) / 100.0f); //smooth derivative when near target (less jitter)
     lastError = error;
 
-    return clamp(KP * error + KI * integral + KD * derivative, NORMALIZED_NEG, NORMALIZED_POS);
+    return clamp(Kp * error + Ki * integral + Kd * derivative, NORMALIZED_NEG, NORMALIZED_POS);
 }
 
 void SteerController::updateMotorToPIDTarget(float pidTarget) {
@@ -78,7 +78,7 @@ void SteerController::updateMotorToPIDTarget(float pidTarget) {
 bool SteerController::pastSteerLimit(int frontWheelPosRaw, float pidValue) {
     return (
         (frontWheelPosRaw >= WHEEL_POS_RAW_HIGH && pidValue > 0.0f) ||
-        (frontWheelPosRaw <= WHEEL_POS_RAW_LOW && pidvalue < 0.0f)
+        (frontWheelPosRaw <= WHEEL_POS_RAW_LOW && pidValue < 0.0f)
     )
 }
 
@@ -225,7 +225,7 @@ void SteerController::onLoop() {
     float frontWheelPosNormalized = mapToClamped(frontWheelPosRaw, WHEEL_POS_RAW_LOW, WHEEL_POS_RAW_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
 
     //PID Calculations
-    float pidTarget = calculatePID(-steerNormalized, frontWheelPosNormalized, dt);
+    float pidTarget = calculatePID(-steerNormalized, frontWheelPosNormalized, dt, KP, KI, KD);
     pidFiltered = pidFiltered * PID_FILTER_BETA + pidTarget * PID_FILTER_ALPHA;
     
     if (pastSteerLimit(frontWheelPosRaw, pidFiltered)) {

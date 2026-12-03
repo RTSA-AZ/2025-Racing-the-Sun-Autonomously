@@ -90,7 +90,9 @@ private:
      * @param actual The current normalized value of the potentiometer.
      * @param dt The last time that PID was calculated (used in derivative calculation).
      */
-    float calculatePID(float target, float actual, float dt);
+    float calculatePID(float target, float actual, float dt, float Kp, float Ki, float Kd);
+
+    bool pastSteerLimit(int frontWheelPosRaw, float pidValue);
 
     /** 
      * @brief Updates the motor based on the next PID target, unless it falls within the deadband region.

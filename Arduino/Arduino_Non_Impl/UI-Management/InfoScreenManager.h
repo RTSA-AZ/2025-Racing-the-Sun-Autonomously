@@ -21,8 +21,6 @@ class InfoScreenManager {
         int screenWidth;
 
         InfoScreenLabels labels;
-        LVGLObject modeBackground{false};
-        LVGLObject estopBackground{false};
     public:
         LVGLScreen infoScreen;
 

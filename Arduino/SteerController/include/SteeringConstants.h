@@ -27,8 +27,8 @@ static constexpr float K_WHEEL_RATE_EDGE = 1.0f - K_WHEEL_RATE_CENTER;
 static constexpr unsigned long STEER_SIGNAL_TIMEOUT_MS = 200;
 
 //Steering Position Potentiometer Range
-static constexpr int WHEEL_POS_RAW_LOW = 1851; //full to right
-static constexpr int WHEEL_POS_RAW_HIGH = 14875; //full to left
+static constexpr int WHEEL_POS_RAW_LOW = 1900; //full to right
+static constexpr int WHEEL_POS_RAW_HIGH = 14850; //full to left
 static constexpr int WHEEL_POS_MID = (WHEEL_POS_RAW_LOW + WHEEL_POS_RAW_HIGH) / 2;
 static constexpr float PWR_STEER_CENTER_DEG = 257.37;
 

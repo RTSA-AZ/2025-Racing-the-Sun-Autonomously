@@ -34,6 +34,7 @@ public:
     virtual lv_obj_t* getObject();
     int widthPercent(int percent) const;
     int heightPercent(int percent) const;
+    void center();
     
     //Style Functions
     virtual void setSize(int width, int height);
@@ -44,8 +45,10 @@ public:
     virtual void setColor(unsigned int colorHex);
     virtual void setDefaultBackgroundOpacity(lv_opa_t bgOpacity);
     virtual void setBorderWidth(lv_coord_t borderWidth);
+    void setBorderColor(unsigned int colorHex);
     virtual void setAlign(lv_align_t align, int xOffset, int yOffset);
     virtual void setTextAlign(lv_text_align_t textAlign);
+    void setRecolor(bool enabled);
     virtual void setFlexFlow(lv_flex_flow_t flexFlow);
     virtual void setFlexGrow(uint8_t flexGrow);
     virtual void setFlexAlign(lv_flex_align_t flexAlign);
@@ -89,6 +92,8 @@ public:
     LVGLLabel(lv_obj_t *obj, int width, int height, const char* text, uint8_t flexGrow, lv_text_align_t textAlign, LVGLObject objWrapper) : LVGLLabel(obj, width, height, text, flexGrow, textAlign, objWrapper.getObject()) {}
 
     void setText(const char* text);
+    // Borrow the current LVGL parent for styling.
+    LVGLObject background() const;
     void setFont(const lv_font_t* font);
     void setTextColor(unsigned int colorHex);
 };

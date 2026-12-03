@@ -46,35 +46,57 @@ lv_obj_t* LVGLObject::getObject() {
     return obj;
 }
 
+void LVGLObject::center() {
+    if (this->obj == nullptr) return;
+
+    lv_obj_center(this->obj);
+}
+
 void LVGLObject::setLabel(const char* label, bool centerLabel) {
     if (this->label == nullptr) this->label = lv_label_create(this->obj);
     
     lv_label_set_text(this->label, label);
-    if(centerLabel) lv_obj_center(this->label);
+    if (centerLabel) lv_obj_center(this->label);
 }
 
 void LVGLObject::setPadding(lv_coord_t padding) {
+    if (this->obj == nullptr) return;
+    
     lv_obj_set_style_pad_all(obj, padding, 0);
 }
 
 void LVGLObject::setRowGap(lv_coord_t gap) {
+    if (this->obj == nullptr) return;
+    
     lv_obj_set_style_pad_row(obj, gap, 0);
 }
 
 void LVGLObject::setColumnGap(lv_coord_t gap) {
+    if (this->obj == nullptr) return;
+
     lv_obj_set_style_pad_column(obj, gap, 0);
 }
 
 void LVGLObject::setColor(unsigned int colorHex) {
+    if (this->obj == nullptr) return;
+
     lv_obj_set_style_bg_color(this->obj, lv_color_hex(colorHex), 0); //Last param by default is LV_PART_MAIN | LV_STATE_DEFAULT, aka when not pressed/toggled/hovered
 }
 
 void LVGLObject::setDefaultBackgroundOpacity(lv_opa_t bgOpacity) {
+    if (this->obj == nullptr) return;
+
     lv_obj_set_style_bg_opa(this->obj, bgOpacity, 0); //Last param by default is LV_PART_MAIN | LV_STATE_DEFAULT, aka when not pressed/toggled/hovered
 }
 
 void LVGLObject::setBorderWidth(lv_coord_t borderWidth) {
     lv_obj_set_style_border_width(this->obj, borderWidth, 0); //Last param represents state, e.g. LV_STATE_FOCUSED, this represents default state
+}
+
+void LVGLObject::setBorderColor(unsigned int colorHex) {
+    if (this->obj == nullptr) return;
+
+    lv_obj_set_style_border_color(this->obj, lv_color_hex(colorHex), LV_PART_MAIN);
 }
 
 void LVGLObject::setAlign(lv_align_t align, int xOffset, int yOffset) {
@@ -83,6 +105,13 @@ void LVGLObject::setAlign(lv_align_t align, int xOffset, int yOffset) {
 
 void LVGLObject::setTextAlign(lv_text_align_t textAlign) {
     lv_obj_set_style_text_align(this->obj, textAlign, 0);
+}
+
+void LVGLObject::setRecolor(bool enabled) {
+    lv_obj_t* textObject = this->label != nullptr ? this->label : this->obj;
+    if (textObject == nullptr || !lv_obj_check_type(textObject, &lv_label_class)) return;
+
+    lv_label_set_recolor(textObject, enabled);
 }
 
 void LVGLObject::setFlexFlow(lv_flex_flow_t flexFlow) {
@@ -154,6 +183,14 @@ LVGLLabel::LVGLLabel(lv_obj_t *obj, int width, int height, const char* text, uin
     this->setLabel(text, false);
     this->setFlexGrow(flexGrow);
     this->setTextAlign(textAlign);
+}
+
+LVGLObject LVGLLabel::background() const {
+    LVGLObject backgroundObject(false);
+    if (this->obj != nullptr) {
+        backgroundObject.obj = lv_obj_get_parent(this->obj);
+    }
+    return backgroundObject;
 }
 
 void LVGLLabel::setText(const char* text) {
