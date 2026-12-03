@@ -21,6 +21,9 @@ Note that some information may be independent to the system described under RTSA
     └── artifact_archive/
         └── RTSA-1-2025/            # Previous Team's ROS Workspace/Setup Notes
    
+## Getting Started
+
+If this is your first time using the RTSA-2 stack, please refer to [Repository Setup](./Repository%20Setup.md) for information on cloning and working within the repository.
 
 ## Contact
 
