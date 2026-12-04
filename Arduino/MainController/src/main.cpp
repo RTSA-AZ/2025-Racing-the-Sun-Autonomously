@@ -87,7 +87,6 @@ void setup() {
 void loop() {
   const unsigned long estopPulse = readRemoteEStopPulse();
   const int manualEStopPulse = hardwareManager.readManualEStopPin();
-
   if (estopPulse >= ESTOP_ACTIVE_US || manualEStopPulse >= MANUAL_ESTOP_ACTIVE_US) {
     activateAllEStops();
   } else if (estopPulse < ESTOP_ACTIVE_US && manualEStopPulse == 0) {
