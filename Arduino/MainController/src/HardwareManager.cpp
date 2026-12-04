@@ -15,7 +15,6 @@ void HardwareManager::init() {
     Wire.begin(STEER_I2C_ADDR);
     Wire.onRequest(steerI2CSR);
     initDisplayBus();
-    lastLCDUpdateMS = millis();
     lastLightUpdateMS = millis();
 
     //Remote
@@ -105,20 +104,6 @@ void HardwareManager::setLightColor(LightColor color) {
             break;
     }
     lightColor = color;
-}
-
-void HardwareManager::updateLCD() {
-    // The CrowPanel owns the legacy LCD's A1/A2 pins in this configuration.
-}
-
-//wrapper for lcd.setLine()
-void HardwareManager::setLCDLine(uint8_t row, const char* text) {
-    lcd.setLine(row, text);
-}
-
-void HardwareManager::setLCDText(const char* line1, const char* line2) {
-    lcd.setLine(0, line1);
-    lcd.setLine(1, line2);
 }
 
 void HardwareManager::steerISR() {

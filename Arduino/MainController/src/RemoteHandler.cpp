@@ -8,10 +8,6 @@
 
 void RemoteHandler::init(long now) {
     lastMotorUpdate = now;
-    
-    //Maybe change to map/struct list and attach interrupts that way
-    // attachInterrupt(digitalPinToInterrupt(THROTTLE_CMD_PIN), RemoteHandler::throttleISR, CHANGE);
-    // attachInterrupt(digitalPinToInterrupt(STEERING_CMD_PIN), RemoteHandler::steerISR, CHANGE);
 }
 
 void RemoteHandler::reset() {
@@ -32,8 +28,8 @@ void RemoteHandler::reset() {
 
 //SD/EStop: Determining Signal Strength
 bool RemoteHandler::checkSignal(int throttle, int steering) { 
-    return throttle > SERVO_LOW && throttle < SERVO_HIGH  
-                && steering > SERVO_LOW && steering < SERVO_HIGH;
+    return throttle > SERVO_LOW - SERVO_BOUND_THRES && throttle < SERVO_HIGH + SERVO_BOUND_THRES  
+                && steering > SERVO_LOW - SERVO_BOUND_THRES && steering < SERVO_HIGH + SERVO_BOUND_THRES;
 }
 
 int RemoteHandler::filterSteering(int newSteering, int oldSteering) {
@@ -51,14 +47,10 @@ int RemoteHandler::convertToQuadratic(int steerValue) {
 }
 
 void RemoteHandler::onChange() {
-    Serial.println("Changed to Remote Handler");
-
     unsigned long now = millis();
     reset();
     if (!emergencyStopped) hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
     updateMotors(steeringFiltered, SERVO_AWAIT, now);
-
-    Serial.println("Remote Handler Outputs Updated.");
 }
 
 void RemoteHandler::handle() {
@@ -90,11 +82,6 @@ void RemoteHandler::handle() {
     //Driving Topic
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
-
-    hardware.setLCDText(
-        (String("RSteer: ") + String(steeringFiltered)).c_str(),
-        (String("Quad: ") + String(quadraticSteer)).c_str()
-    );
     
     updateMotors(quadraticSteer, drive, now);
 }

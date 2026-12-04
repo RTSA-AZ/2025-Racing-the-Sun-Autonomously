@@ -28,6 +28,7 @@ static constexpr int AUTONOMOUS_STEERING_LOW = -400;
 static constexpr int AUTONOMOUS_STEERING_HIGH = 400;
 static constexpr int AUTONOMOUS_STEERING_OFF = 9000; //Raw steering value sent from Jetson to indicate that an object is detected and the vehicle should stop.
 static constexpr int SERVO_OFF = 800;
+static constexpr int SERVO_BOUND_THRES = 100;
 static constexpr int SERVO_LOW = 1100;
 static constexpr int SERVO_AWAIT = 1500;
 static constexpr int SERVO_HIGH = 1900;
