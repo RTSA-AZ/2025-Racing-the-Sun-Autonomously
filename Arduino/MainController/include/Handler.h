@@ -63,4 +63,6 @@ public:
      * @note This should be called when an emergency stop is detected in the back motor .ino, e.g. when the handler is not receiving valid signals.
      */
     virtual void activateEStop();
+
+    virtual bool isEmergencyStopped();
 };

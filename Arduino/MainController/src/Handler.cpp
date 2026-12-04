@@ -34,4 +34,8 @@ void Handler::onEmergencyStop(unsigned long now) {
     hardware.blinkLightColors(ESTOP_BLINK_COLORS, now);
 }
 
+bool Handler::isEmergencyStopped() {
+    return emergencyStopped;
+}
+
 

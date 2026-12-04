@@ -9,18 +9,20 @@
 class HardwareManager {
 private:
     static constexpr uint8_t STEER_I2C_ADDR = 0x12;
+    static constexpr uint8_t DISPLAY_I2C_ADDR = 0x28;
 
     static volatile uint8_t txSteerLow;
     static volatile uint8_t txSteerHigh;
     static volatile uint8_t txSteerSequence;
 
-
     Servo driveOutServo;
     Servo brakeOutServo;
     LcdDisplay lcd = LcdDisplay(A1, A2);
+    LightColor lightColor = LightColor::OFF;
+    SoftwareWire displayWire = SoftwareWire(A1, A2, false);
 
-    int lastLCDUpdateMS = 0;
-    int lastLightUpdateMS = 0;
+    unsigned long lastLCDUpdateMS = 0;
+    unsigned long lastLightUpdateMS = 0;
 
     static HardwareManager* instance;
     // RC "throttle" control value
@@ -30,6 +32,12 @@ private:
     // RC "steering" control value 
     volatile unsigned long riseTimeSteering = 0;
     volatile int steerPulse = SERVO_OFF;
+
+    volatile unsigned long riseTimeManualEStop = 0;
+    volatile int manualEStopPulse = 0;
+    volatile unsigned long manualEStopCompletedUs = 0;
+
+    static void manualEStopISR();
 
     /**
      * @brief Interrupt Service Routine callback for reading the steering PWM signal from the RC controller.
@@ -48,9 +56,13 @@ private:
      */
     void attachServos();
 
+    void initDisplayBus();
+
     static void steerI2CSR();
 public:
     bool initialized = false;
+    int displayedDrive = SERVO_AWAIT;
+    int displayedSteer = SERVO_AWAIT;
     
     /**
      * @brief Initialization function for when setup() is called.
@@ -72,7 +84,7 @@ public:
      */
     void publishSteer(int microseconds);
 
-        /** 
+    /** 
      * @brief Gets the current steering value.
      * @returns The current steering value.
      */
@@ -118,4 +130,16 @@ public:
      */
     void setLCDLine(uint8_t row, const char* text);
     void setLCDText(const char* line1, const char* line);
+
+    void sendDisplayText(
+        ControlMode mode, 
+        bool estopStatus,
+        float driveRaw, 
+        float driveNorm, 
+        float steerRaw, 
+        float steerNorm
+    );
+
+    int readManualEStopPin();
+
 };

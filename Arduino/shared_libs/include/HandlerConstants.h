@@ -15,12 +15,13 @@ static constexpr uint8_t GREEN_LIGHT_PIN = 11;
 static constexpr uint8_t HORN_PIN = 53;
 
 //Output Pins for senduing PWM signal to Steering, Driving Motors and Brake Actuator
-static constexpr uint8_t STEER_OUT_PIN = 6;
+static constexpr uint8_t MANUAL_ESTOP_PIN = 6;
 static constexpr uint8_t DRIVE_OUT_PIN = 7;
 static constexpr uint8_t BRAKE_OUT_PIN = 9;
 //PWM Values used when reading/writing to Servos
 //Primary form of communication between most I/O on the
 //back motor controller
+static constexpr unsigned long RC_PULSE_TIMEOUT_US = 25000;
 static constexpr int PEDAL_LOW_RANGE = 170;
 static constexpr int PEDAL_HIGH_RANGE = 640;
 static constexpr int AUTONOMOUS_STEERING_LOW = -400;
@@ -55,6 +56,12 @@ enum LightColor {
     GREEN,
     YELLOW,
     OFF
+};
+
+enum ControlMode {
+  MODE_MANUAL,
+  MODE_REMOTE,
+  MODE_AUTONOMOUS
 };
 
 static constexpr LightColor ESTOP_BLINK_COLORS[2] = {LightColor::GREEN, LightColor::YELLOW};
