@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="auto">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="../img/favicon.ico">
+        <title>Arduino - Racing the Sun Autonomously</title>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/fontawesome.min.css" rel="stylesheet">
+        <link href="../css/brands.min.css" rel="stylesheet">
+        <link href="../css/solid.min.css" rel="stylesheet">
+        <link href="../css/v4-font-face.min.css" rel="stylesheet">
+        <link href="../css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" disabled>
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" disabled>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="..">Racing the Sun Autonomously</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href=".." class="nav-link">RTSA</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="./" class="nav-link active" aria-current="page">Arduino</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Arduino%20Structures/" class="nav-link">Structures</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Main%20Controller/" class="nav-link">Main Controller</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Repository%20Setup/" class="nav-link">Repository Setup</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Steering%20Controller/" class="nav-link">Steer Controller</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#mkdocs_search_modal">
+                                <i class="fa fa-search"></i> Search
+                            </a>
+                        </li>
+                            <li class="nav-item">
+                                <a rel="prev" href=".." class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" href="../Arduino%20Structures/" class="nav-link">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                              <button id="theme-menu" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme" class="nav-link dropdown-toggle">
+                                <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                <span class="d-lg-none ms-2">Toggle theme</span>
+                              </button>
+                              <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                    <i class="fa-solid fa-sun fa-fw"></i>
+                                    <span class="ms-2">Light</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="false">
+                                    <i class="fa-solid fa-moon fa-fw"></i>
+                                    <span class="ms-2">Dark</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="true">
+                                    <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                    <span class="ms-2">Auto</span>
+                                    <i class="fa-solid fa-check ms-auto"></i>
+                                  </button>
+                                </li>
+                              </ul>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <script src="../js/darkmode.js"></script>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#arduino" class="nav-link">Arduino</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#platformio" class="nav-link">PlatformIO</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#arduino-ide-traditional-project-structure" class="nav-link">Arduino IDE / Traditional Project Structure</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#header-imports-troubleshooting" class="nav-link">Header Imports Troubleshooting</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="arduino">Arduino</h1>
+<p>RTSA2 uses two Arduino Uno projects. Use PlatformIO to build and upload the repository firmware. The Arduino IDE can also be used for standalone diagnostics, such as checking the front-wheel encoder during calibration.</p>
+<p><a href="../Main%20Controller/">Main Controller</a>
+- <strong>Main Controller</strong> handles driver and autonomy inputs, controls drive and braking, and provides steering commands to the front controller over I²C. </p>
+<p><a href="SteerControllerREADME.md">Steering Controller</a>
+- <strong>Steering Controller</strong> reads the front-wheel MT6701 encoder and uses PID to drive the steering motor toward a target. An in-range Main Controller command supplies that target in Remote mode. In Power mode, the driver's steering-wheel encoder controls how the target changes. </p>
+<p>A missing or out-of-range command, including <code>SERVO_OFF</code>, selects Power mode. The steering motor can still respond in Power mode. Keep the steering motor drive disabled during encoder calibration.</p>
+<h2 id="platformio">PlatformIO</h2>
+<p>Each controller has its own <code>platformio.ini</code> and is built and uploaded independently. Both projects target the Arduino Uno, declare their dependencies in <code>lib_deps</code>, and use the <code>-I../shared_libs/include</code> build flag to find shared constants and utilities.</p>
+<pre><code class="language-text">Arduino/
+├── MainController/
+│   ├── include/
+│   ├── src/
+│   └── platformio.ini
+├── SteerController/
+│   ├── include/
+│   ├── src/
+│   └── platformio.ini
+└── shared_libs/
+    └── include/
+</code></pre>
+<h3 id="build-and-upload">Build and Upload</h3>
+<p>From the repository root, run the following commands in a terminal with PlatformIO Core available.</p>
+<pre><code class="language-sh">pio run -d Arduino/MainController
+pio run -d Arduino/SteerController
+</code></pre>
+<p>Connect the intended Uno and run <code>pio device list</code> to identify its serial port. The example below uploads the steering firmware to <code>COM5</code>. Use the port reported for your board and change the project folder to <code>Arduino/MainController</code> when uploading the rear controller.</p>
+<p><a href="https://docs.platformio.org/en/stable/core/userguide/cmd_run.html">PlatformIO Run Reference</a></p>
+<pre><code class="language-sh">pio device list
+pio run -d Arduino/SteerController -t upload --upload-port COM5
+</code></pre>
+<h3 id="first-bench-check">First Bench Check</h3>
+<p>With motor drive disabled, open the serial monitor at 115200 baud. Reset the front Uno and look for the steering controller's startup messages. Then follow the steering guide to verify the encoder readings and record the front-wheel endpoints and center. </p>
+<p><a href="https://docs.platformio.org/en/latest/core/userguide/device/cmd_monitor.html">PlatformIO Serial Monitor</a> | <a href="SteerControllerREADME.md#wheel-reading-and-calibration">Wheel Reading and Calibration</a></p>
+<pre><code class="language-sh">pio device monitor --port COM5 --baud 115200
+</code></pre>
+<h3 id="vs-code-and-generated-folders">VS Code and Generated Folders</h3>
+<p>PlatformIO generates build files under <code>.pio/</code>. If IntelliSense reports missing headers after a successful build, open the controller folder as a PlatformIO project and run <strong>PlatformIO: Rebuild IntelliSense Index</strong>. Each controller's editor configuration should use the build flags in its own <code>platformio.ini</code>.</p>
+<h2 id="arduino-ide-traditional-project-structure">Arduino IDE / Traditional Project Structure</h2>
+<p>For a standalone diagnostic, create a sketch folder with a matching <code>.ino</code> file, such as <code>EncoderCalibration/EncoderCalibration.ino</code>. Select <strong>Arduino Uno</strong> and its serial port, verify and upload the sketch, then set the Serial Monitor to the baud rate in the sketch. The controller projects use PlatformIO's source and header layout. Building the full firmware in Arduino IDE would require a sketch layout and dependency setup for that IDE.</p>
+<p><a href="https://docs.arduino.cc/arduino-cli/sketch-specification/">Arduino Sketch Specification</a></p>
+<h2 id="header-imports-troubleshooting">Header Imports Troubleshooting</h2>
+<ul>
+<li><strong>The editor underlines <code>Arduino.h</code>, but the build succeeds.</strong> Rebuild the controller's PlatformIO IntelliSense index.</li>
+<li><strong>PlatformIO cannot find <code>ControllerUtils.h</code> or <code>HandlerConstants.h</code>.</strong> Check that the build targets the correct controller and that its <code>platformio.ini</code> includes <code>-I../shared_libs/include</code>.</li>
+<li><strong>An Arduino IDE diagnostic cannot find <code>Arduino.h</code> or <code>Wire.h</code>.</strong> Check that <strong>Arduino AVR Boards</strong> is installed and <strong>Arduino Uno</strong> is selected.</li>
+<li>
+<p><strong>Headers are setup in PlatformIO but do not resolve in IDE.</strong> Set the folder for each PIO project that holds the <code>platform.ini</code> as a separate workspace, </p>
+<p>(<em>VSCode</em>) Ensure that c_cpp_properties.json has the workspace folders properly configured.</p>
+</li>
+</ul>
+<p>On Windows, you can check where the Arduino IDE's board packages installed <code>Arduino.h</code> from PowerShell:</p>
+<pre><code class="language-powershell">Get-ChildItem &quot;$env:LOCALAPPDATA\Arduino15&quot; -Filter Arduino.h -Recurse
+</code></pre></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="../js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = "..",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="../js/base.js"></script>
+        <script src="../search/main.js"></script>
+
+        <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="dialog" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="searchModalLabel">Search</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>From here you can search these documents. Enter your search terms below.</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" placeholder="Search..." id="mkdocs-search-query" title="Type search term here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No results found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div><div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>

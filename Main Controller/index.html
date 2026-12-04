@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="auto">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="../img/favicon.ico">
+        <title>Main Controller - Racing the Sun Autonomously</title>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/fontawesome.min.css" rel="stylesheet">
+        <link href="../css/brands.min.css" rel="stylesheet">
+        <link href="../css/solid.min.css" rel="stylesheet">
+        <link href="../css/v4-font-face.min.css" rel="stylesheet">
+        <link href="../css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" disabled>
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" disabled>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="..">Racing the Sun Autonomously</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href=".." class="nav-link">RTSA</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Arduino%20Setup/" class="nav-link">Arduino</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Arduino%20Structures/" class="nav-link">Structures</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="./" class="nav-link active" aria-current="page">Main Controller</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Repository%20Setup/" class="nav-link">Repository Setup</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Steering%20Controller/" class="nav-link">Steer Controller</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#mkdocs_search_modal">
+                                <i class="fa fa-search"></i> Search
+                            </a>
+                        </li>
+                            <li class="nav-item">
+                                <a rel="prev" href="../Arduino%20Structures/" class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" href="../Repository%20Setup/" class="nav-link">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                              <button id="theme-menu" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme" class="nav-link dropdown-toggle">
+                                <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                <span class="d-lg-none ms-2">Toggle theme</span>
+                              </button>
+                              <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                    <i class="fa-solid fa-sun fa-fw"></i>
+                                    <span class="ms-2">Light</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="false">
+                                    <i class="fa-solid fa-moon fa-fw"></i>
+                                    <span class="ms-2">Dark</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="true">
+                                    <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                    <span class="ms-2">Auto</span>
+                                    <i class="fa-solid fa-check ms-auto"></i>
+                                  </button>
+                                </li>
+                              </ul>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <script src="../js/darkmode.js"></script>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#main-controller" class="nav-link">Main Controller</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#usage-maincpp" class="nav-link">Usage &amp; main.cpp</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#handlers-control-flow" class="nav-link">Handlers &amp; Control Flow</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#brake-actuator" class="nav-link">Brake Actuator</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="main-controller">Main Controller</h1>
+<h2 id="usage-maincpp">Usage &amp; main.cpp</h2>
+<p>The MainController PlatformIO project describes the back Arduino UNO R3 used for receiving most external inputs used by the RTSA2 vehicle. Due to signal outputs often using PWM, it was previously used as a standard range to communicate between the MainController Arduino and its associated outputs. However, intercommunication between the components of RTSA2 have begun conversion to I2C due to its reliability in sending up-to-date signals. Therefore, the signal ranges may still reflect PWM (1100-1900) ranges despite using I2C in some cases. </p>
+<p>Defined in main.cpp are the main hardware reference used by all sub mode handlers, declarations for each individual handler and a pointer/enum used to track the currently active mode. The <code>requested mode</code> is currently read from a receiver connected wirelessly to the Futaba PCMG3 RC controller. Similarly, the <code>Emergency Stop</code> signal is read from a receiver listening to the same controller. This receiver sends signals within a PWM range (1100-1900, referred to as <code>SERVO_LOW</code>-<code>SERVO_HIGH</code> in <a href="../shared_libs/include/HandlerConstants.h">HandlerConstants</a>) which is received by the MainController Arduino.  </p>
+<h2 id="handlers-control-flow">Handlers &amp; Control Flow</h2>
+<p>Different from some Arduino projects, RTSA2 uses classes that inherit from a general base class/interface following an <em>"is-a"</em> relationship. These are denoted as <strong>Handlers</strong>. These Handlers denote the control flow of different "modes" that the vehicle is intended to operate in, and assigns the behavior of methods that are called from <code>main.cpp</code> (practically the central <code>.ino</code>) of the specific Arduino it represents.</p>
+<p>Using an <em>is-a</em> relationship allows to decouple individual behavior while maintaing shared functionality that is expected from each Handler. In this way, they can be referenced directly within <code>main.cpp</code> as a pointer to a <a href="./src/main.cpp#L23">Handler</a> object, calling the shared behavior that each handler is expected to implement.</p>
+<p>If a handler is modified (removed, added, etc.) it should be modified in all functions that use them, including <a href="./src/main.cpp#L62">clearAllEStops()</a>, <a href="./src/main.cpp#L69">activateAllEStops()</a> and <a href="../MainController/src/main.cpp#L47">handlerForMode(ControlMode mode)</a>. It is also required to modify the <a href="./src/main.cpp#L8">ControlMode enum</a>, the signal range to read for a given ControlMode in <a href="./src/main.cpp#L30">readRequestedMode()</a> and the <a href="../MainController/src/main.cpp#L89">handlers array in setup()</a>. As it stands, the current RC controller (Futaba PCMG3) has 3 signal ranges for the input it is using for delegating mode. If more are added, this will likely need to be changed or a separate HMI[^1] will need to be used. These are connected to Pin 5 (<code>MODE_SELECT_PIN</code>) on the Main Controller Arduino.</p>
+<h3 id="hardware-reference">Hardware Reference</h3>
+<p>Each Handler that is declared in <code>main.cpp</code> are explicitly constructed using the same <a href="./include/HardwareManager.h">HardwareManager</a> reference. This is an intentional decision that enables all pin, servo and wire outputs to reference the same objects and prevents multiple servos from being attached to the same output pin. Without this, servos "owned" by different classes attached to the same pins would cause servo behaviors to not function based on which servo was called "first."</p>
+<p>Because of this, any time that shared outputs are written to via the back motor Arduino, they should directly interface with the passed-in <a href="./src/main.cpp#L22">hardwareManager reference object</a> in their constructor.</p>
+<h4 id="adding-inputsoutputs">Adding Inputs/Outputs:</h4>
+<p>It's important to note that, except for interrupts, any and all <strong>shared</strong> inputs/outputs (e.g. driving, braking, etc.) are described within <code>HardwareManager.cpp</code>'s <code>init()</code> function. Therefore, when adding I/O that will interface with the back motor Arduino on all of its Handlers, add them within the <code>init()</code> function. Similarly, <strong>shared Servos</strong> should be attached within the <code>attachServos()</code> function. These functions are called from within <code>setup()</code> of <code>main.cpp</code>. It is common practice to declare the pins used for an I/O <strong>used specifically on the back motor Arduino</strong> within <a href="../shared_libs/include/HandlerConstants.h">HandlerConstants</a> for readability purposes. </p>
+<p><strong>Note</strong>: Ensure that <code>initialized</code> is only set to true after all I/O has been properly configured to prevent invalid <code>loop()</code> cycles in <code>main.cpp</code>.</p>
+<h3 id="shared-handler-behavior">Shared Handler Behavior</h3>
+<p>Some Handler behavior is outlined directly in <code>Handler.h</code> and <code>Handler.cpp</code>, however some functions are intentionally not directly defined to allow for custom implementation based on the mode that they reference. </p>
+<p>For example, all Handlers are expected to call <code>handle()</code>, a function that is not directly declared, but used as a listener for <code>main.cpp</code>'s <code>loop()</code> cycle. This effectively serves as callback that will be called every loop that a given mode's Handler is active, allowing it to read inputs, update internal state and update outputs based on system state. The shared behavior of updating outputs is often called via:</p>
+<pre><code class="language-c++">void Handler::updateMotors(unsigned long steerPwm, unsigned long drivePwm, unsigned long time) {
+  //if (time - lastMotorUpdate &lt; RAMP_DELAY) return;
+
+  lastMotorUpdate = time;
+  hardware.sendSteer(steerPwm);
+  hardware.sendDrive(drivePwm);
+}
+</code></pre>
+<p>Directly updating the rear motor, and sending information to the front motor based on decisions made in <code>handle()</code>. As of current, the ramping delay is not used, as most of our signals have been converted to I2C from PWM, allowing for direct updates.</p>
+<p>However, as described previously, <code>handle()</code> differs from Handler to Handler. e.g.:</p>
+<p><strong><a href="./src/ManualHandler.cpp#L32">ManualHandler</a></strong></p>
+<pre><code class="language-c++">void ManualHandler::handle() {
+    unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
+    hardware.setLightColor(LightColor::OFF);
+
+    pedal = findPedal();
+    drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+
+    hardware.setLCDText(
+        (String(&quot;Drive: &quot;) + String(drive)).c_str(),
+        (String(&quot;Turn: &quot;) + String(SERVO_OFF)).c_str()
+    );
+    updateMotors(SERVO_OFF, drive, now);  
+}
+</code></pre>
+<p><strong><a href="./src/RemoteHandler.cpp#L64">RemoteHandler</a></strong></p>
+<pre><code class="language-c++">void RemoteHandler::handle() {
+    unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
+
+    hardware.setLightColor(LightColor::YELLOW);
+
+    int steering = hardware.getSteering(); 
+    int throttle = hardware.getThrottle();
+
+    signal = checkSignal(throttle, steering);
+    if (!signal) {
+        if ((lastSignal != 0 &amp;&amp; now - lastSignal &gt; TIMEOUT_MS)) {
+            emergencyStopped = true;
+        }
+
+        return;
+    }
+    lastSignal = now;
+
+    //Steering Topic
+    //@see SteerController
+    steeringFiltered = filterSteering(steering, steeringFiltered);
+    int quadraticSteer = convertToQuadratic(steeringFiltered);
+
+    //Driving Topic
+    throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
+    drive = throttleFiltered;
+
+    hardware.setLCDText(
+        (String(&quot;RSteer: &quot;) + String(steeringFiltered)).c_str(),
+        (String(&quot;Quad: &quot;) + String(quadraticSteer)).c_str()
+    );
+
+    updateMotors(quadraticSteer, drive, now);
+}
+</code></pre>
+<p><strong><a href="./src/AutonomousHandler.cpp#L">AutonomousHandler</a></strong></p>
+<pre><code class="language-c++">void AutonomousHandler::handle() {
+    unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
+
+    //Light Color
+    hardware.setLightColor(LightColor::GREEN);
+
+    int newSteering;
+    if (readSteeringFromSerial(newSteering)) jetsonSteer = newSteering;
+    //Compared to other handlers, the steering value is -400..400 with 0 being the center, the raw value read from the Jetson
+    if (jetsonSteer &gt; AUTONOMOUS_STEERING_OFF) return onEmergencyStop(now);
+
+    //steering reversed in autonomous mode for some reason, so use -steering
+    int steerNorm = mapToClamped(-jetsonSteer, AUTONOMOUS_STEERING_LOW, AUTONOMOUS_STEERING_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
+    int correctedSteering = clamp(K_STEER * steerNorm, NORMALIZED_NEG, NORMALIZED_POS);
+    unsigned long steerPwm = mapToClamped(correctedSteering, NORMALIZED_NEG, NORMALIZED_POS, SERVO_LOW, SERVO_HIGH);
+
+    int pedalVal = findPedalTemp();
+    int throttleVal = hardware.getThrottle();
+    unsigned long drivePwm = pedalVal &lt;= PEDAL_LOW_RANGE + 50
+        ? throttleVal
+        : mapToClamped(pedalVal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+
+    hardware.setLCDText(
+        (String(&quot;Auto: &quot;) + String(jetsonSteer) + String(&quot; - Jetson&quot;)).c_str(),
+        (String(&quot;CSteer: &quot;) + String(steerPwm) + String(&quot;us&quot;)).c_str()
+    );
+    updateMotors(steerPwm, drivePwm, now);
+}
+</code></pre>
+<p>While the structure of the control flow is effectively the same, some parts differ, such as <code>RemoteHandler</code> "sending safe outputs" if the vehicle is emergency stopped, or <code>ManualHandler</code> sending a <strong>SERVO_OFF</strong> signal in <code>updateMotors()</code>, due to not wanting to activate the steering motor while in this mode, etc.</p>
+<h3 id="handle-general-control-flow">handle() General Control Flow</h3>
+<p>The <code>Handler::handle()</code> control flow should follow a general rule of thumb:</p>
+<ol>
+<li>
+<p>Assign the loop iteration's current time via <code>millis()</code> to be used in later functions/checks.</p>
+</li>
+<li>
+<p>Return early from the <code>handle()</code> function if an <code>Emergency Stop</code> is in effect. If necessary, also send safe outputs (e.g. the vehicle is not directly operator-controlled). This is often called via the base Handler class' <a href="./src/Handler.cpp#L30">onEmergencyStop(now) function</a></p>
+</li>
+<li>
+<p>Read in necessary values for drive/steering. This will vary from handler to handler. For example, <code>RemoteHandler</code> reads from the non-blocking signal functions:</p>
+</li>
+</ol>
+<pre><code class="language-c++">void RemoteHandler::handle() {
+    ...
+
+    steering = hardware.getSteering(); 
+    throttle = hardware.getThrottle();
+    ...
+}
+</code></pre>
+<ol>
+<li>Return early/active <code>Emergency Stop</code> in case any signals are outside of the expected/intended range. For example, <code>RemoteHandler</code> will initiate an <code>Emergency Stop</code> if a valid signal is not received for <code>TIMEOUT_MS</code> milliseconds:</li>
+</ol>
+<pre><code class="language-c++">void RemoteHandler::handle() {
+    ...
+    unsigned long now = millis();
+    ...
+
+    steering = hardware.getSteering(); 
+    throttle = hardware.getThrottle();
+
+    signal = checkSignal(throttle, steering);
+    if (!signal) {
+        if ((lastSignal != 0 &amp;&amp; now - lastSignal &gt; TIMEOUT_MS)) {
+            emergencyStopped = true;
+        }
+
+        return;
+    }
+    lastSignal = now;
+    ...
+}
+</code></pre>
+<ol>
+<li>Map any and all signals from their raw input range to the desired output signal range. For example, <code>ManualHandler</code> maps from the pedal's input range (170-640) to PWM (1500 - 1900):</li>
+</ol>
+<pre><code class="language-c++">void ManualHandler::handle() {
+    ...
+    pedal = findPedal();
+    drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
+    ...
+}
+</code></pre>
+<ol>
+<li>Send the mapped output signals to outputs (usually via <code>Handler::updateMotors(steerPwm, drivePwm, time)</code>).</li>
+</ol>
+<h2 id="brake-actuator">Brake Actuator</h2>
+<h6 id="via-pololu-usb-motor-controller-users-guide">via <a href="https://www.pololu.com/docs/0J38/all">Pololu USB Motor Controller User's Guide</a></h6>
+<p>The brake actuator used on the RTSA-2 vehicle is controlled by a <a href="https://www.pololu.com/product/1392">Pololu Jrk 21v3 Motor Controller</a>. The following will detail the setup process used for this type of motor controller. To begin setup, you will need the <a href="https://www.pololu.com/docs/0J38/all#3">jrk configuration software</a> (requires Windows).</p>
+<p>This controller has three primary input options: <strong>serial</strong>, <strong>analog voltage</strong> and <strong>pulse width</strong>. RTSA-2 uses PWM (pulse width) signals to send/receive information between most of its I/O, so this section will cover the setup scenario for this case, however the ideas for calibration/setup are the same regardless of communication method.</p>
+<h3 id="jrk-setup-steps">Jrk Setup Steps</h3>
+<ol>
+<li>
+<p>Dismount the brake actuator/motor that the Jrk motor controller is connected to, in order to prevent breakage of parts while configuring. Ensure that the motor/brake actuator is connected to the Jrk motor controller for proper setup measurements.</p>
+</li>
+<li>
+<p>Open the Jrk configuration software and connect to the Jrk motor controller's serial port via USB to your computer. The configuration software should automatically update the <code>Connected to:</code> area when the device is connected.</p>
+<p>Note that the configuration software is made up of three primary sections in its default tab (<code>Input</code>): <strong>input mode</strong>, <strong>scaling</strong> and <strong>manual target setting</strong>.</p>
+<p>In the <strong>Manual Target Setting</strong> section:</p>
+<p>It is recommended to experiment with the <strong>Manual set target</strong> option to determine the signal strength that will be necessary to fully actuate (but not over-extend) the brake actuator. Note that the value <code>4095</code> refers to a fully-extended actuation and <code>0</code> refers to no actuation. It is recommended to not fully extend the actuator while connected to the brake. To send this value to the motor controller, select <code>Run Motor</code> at the bottom of the configuration tool.</p>
+<p>Take measurements at which values used in the configuration utility are desirable for usage. In RTSA-2, this was done by setting the brake actuator to a value while connected to the brake and testing the degree to which the back wheel's movement was limited.</p>
+</li>
+<li>
+<p>If using a serial input method, this step may be skipped. In the <strong>scaling</strong> section:</p>
+<p>This section allows to <em>map</em> input signals to the output (0-4095) target of the motor controller. The <code>Minimum</code> zone refers to the lower range <code>set target</code> value and input signal value, and vice versa for the <code>Maximum</code> zone. The <code>Neutral</code> zone refers to a "middle" value for each, such as if the motor controller needs to be in a partial state during a non-active signal period.</p>
+<p>Using the <code>Learn...</code> option the input range can be automatically determined using the input used for signalling. The process will prompt to set the input to the extremes to determine signals and automatically provide a signal range of the input. For example, setting the switch of the RC controller and sending it to the motor controller using its receiver.</p>
+</li>
+<li>
+<p>If using a serial connection, this step can be skipped, as a serial connection sends an <code>absolute target</code> value to set the motor controller to. Set the <code>target</code> value range in <code>scaling</code> to the range determined in <code>Step 2</code>. If a neutral position is not required, set the <code>Minimum</code> and <code>Neutral</code> values to the same (usually 0).</p>
+</li>
+<li>
+<p>On the configuration tool, select <code>Apply Settings to Device</code> to ensure the motor controller has the new settings when disconnected.</p>
+</li>
+</ol>
+<p>[^1]: Human Machine Interface, how a system interacts with human inputs</p></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="../js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = "..",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="../js/base.js"></script>
+        <script src="../search/main.js"></script>
+
+        <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="dialog" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="searchModalLabel">Search</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>From here you can search these documents. Enter your search terms below.</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" placeholder="Search..." id="mkdocs-search-query" title="Type search term here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No results found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div><div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>

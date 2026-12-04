@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="auto">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="../img/favicon.ico">
+        <title>Steer Controller - Racing the Sun Autonomously</title>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/fontawesome.min.css" rel="stylesheet">
+        <link href="../css/brands.min.css" rel="stylesheet">
+        <link href="../css/solid.min.css" rel="stylesheet">
+        <link href="../css/v4-font-face.min.css" rel="stylesheet">
+        <link href="../css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" disabled>
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" disabled>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="..">Racing the Sun Autonomously</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href=".." class="nav-link">RTSA</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Arduino%20Setup/" class="nav-link">Arduino</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Arduino%20Structures/" class="nav-link">Structures</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Main%20Controller/" class="nav-link">Main Controller</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../Repository%20Setup/" class="nav-link">Repository Setup</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="./" class="nav-link active" aria-current="page">Steer Controller</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#mkdocs_search_modal">
+                                <i class="fa fa-search"></i> Search
+                            </a>
+                        </li>
+                            <li class="nav-item">
+                                <a rel="prev" href="../Repository%20Setup/" class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" class="nav-link disabled">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                              <button id="theme-menu" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme" class="nav-link dropdown-toggle">
+                                <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                <span class="d-lg-none ms-2">Toggle theme</span>
+                              </button>
+                              <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                    <i class="fa-solid fa-sun fa-fw"></i>
+                                    <span class="ms-2">Light</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="false">
+                                    <i class="fa-solid fa-moon fa-fw"></i>
+                                    <span class="ms-2">Dark</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="true">
+                                    <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                    <span class="ms-2">Auto</span>
+                                    <i class="fa-solid fa-check ms-auto"></i>
+                                  </button>
+                                </li>
+                              </ul>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <script src="../js/darkmode.js"></script>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#steer-controller" class="nav-link">Steer Controller</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#magnetic-encoders-and-i2c-setup" class="nav-link">Magnetic Encoders and I²C Setup</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#wheel-reading-and-calibration" class="nav-link">Wheel Reading and Calibration</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#value-filtering" class="nav-link">Value Filtering</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#pid-tuning" class="nav-link">PID &amp; Tuning</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#power-steering" class="nav-link">Power Steering</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="steer-controller">Steer Controller</h1>
+<p>The SteerController PlatformIO project refers to the frontal Arduino UNO R3 which controls the steering subsystem utilized by the RTSA2 system. This subsystem requires two inputs for functionality, an input PWM signal denoting the steering position to change to and a sensor for reading the position of the front wheels, often a potentiometer or magnetic encoder.</p>
+<h2 id="magnetic-encoders-and-i2c-setup">Magnetic Encoders and I²C Setup</h2>
+<p>The front Arduino Uno R3 reads two MT6701 magnetic encoders over I²C. The front-wheel encoder measures the position of the steered wheels. The driver's steering-wheel encoder measures steering input for power steering. The front Uno also polls the MainController for a steering command over I²C.</p>
+<table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>Uno pins</th>
+<th>Device</th>
+<th>Read type</th>
+<th>Register</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hardware I²C (<code>Wire</code>)</td>
+<td>A4 SDA, A5 SCL</td>
+<td>Front-wheel MT6701 (<code>0x06</code>)</td>
+<td>Two angle bytes, high byte first</td>
+<td><code>0x03</code> (high), <code>0x04</code> (low)</td>
+</tr>
+<tr>
+<td>Software I²C (<code>SoftwareWire</code>)</td>
+<td>D4 SDA, D5 SCL</td>
+<td>Driver's steering-wheel MT6701 (<code>0x06</code>)</td>
+<td>Two angle bytes, high byte first</td>
+<td><code>0x03</code> (high), <code>0x04</code> (low)</td>
+</tr>
+<tr>
+<td>Software I²C (<code>SoftwareWire</code>)</td>
+<td>D4 SDA, D5 SCL</td>
+<td>MainController (<code>0x12</code>)</td>
+<td>Three command bytes, low byte, high byte, then sequence byte</td>
+<td>None (direct read)</td>
+</tr>
+</tbody>
+</table>
+<p>The encoders share an address, so each has its own bus. The firmware initializes both buses at 100 kHz. <a href="src/SteerController.cpp#L13">Bus initialization</a></p>
+<p>The shared I²C read helper uses generics through C++ templates. <code>N</code> sets the number of bytes requested and the size of the returned <code>I2CPacket&lt;N&gt;</code>.</p>
+<h3 id="i2cpackets">I2CPackets</h3>
+<p>An <code>I2CPacket&lt;N&gt;</code> holds a validity flag and an array of exactly <code>N</code> bytes. Use the expected reply length to choose <code>N</code>, then use a <code>typedef</code> to give that packet type a device-specific name. The firmware uses two bytes for the MT6701 angle and three for the MainController command. <a href="include/SteerController.h#L14">Packet structure and typedefs</a></p>
+<pre><code class="language-cpp">template&lt;size_t N&gt;
+struct I2CPacket {
+    bool valid = false;
+    uint8_t data[N] = {};
+};
+
+typedef I2CPacket&lt;2&gt; MT6701Packet;
+typedef I2CPacket&lt;3&gt; I2CSteerPacket;
+</code></pre>
+<p>Use the alias to declare the result and pass the same byte count to <code>readI2CBus&lt;N&gt;()</code>. The helper sets <code>valid</code> only after it has read every expected byte. Check <code>valid</code> before interpreting <code>data</code>, which stores bytes in the order received. For the MT6701, <code>data[0]</code> is the high byte and <code>data[1]</code> is the low byte. </p>
+<p><a href="src/SteerController.cpp#L136">MT6701 Encoder Reading Example</a></p>
+<pre><code class="language-cpp">MT6701Packet packet = readI2CBus&lt;2&gt;(Wire, MAG_ENC_ADDR, MAG_ENC_HB_ADDR);
+if (!packet.valid) return ZERO;
+
+return rawMT6701Value(packet.data[0], packet.data[1]);
+</code></pre>
+<h2 id="wheel-reading-and-calibration">Wheel Reading and Calibration</h2>
+<p>Prior to setting up PID and autonomous control of the wheel on the RTSA2 system, the front wheel sensor's position should be read at the extremes (all the way left/right) and middle wheel positions to properly calibrate the constants that will be used. This is to ensure that the steering motor does not over-steer in a given direction (which could potentially break the assembly) as well as to properly associate the "resting"/no steer command wheel position.</p>
+<h3 id="reading-and-decoding-encoder-values">Reading and Decoding Encoder Values</h3>
+<p>The front-wheel position read uses the hardware I2C bus. It requests two bytes from the MT6701 starting at <code>MAG_ENC_HB_ADDR</code> (<code>0x03</code>). The function returns zero if the transaction fails. <a href="src/SteerController.cpp#L136"><code>frontWheelPosition()</code></a></p>
+<pre><code class="language-cpp">int SteerController::frontWheelPosition() {
+    MT6701Packet packet = readI2CBus&lt;2&gt;(Wire, MAG_ENC_ADDR, MAG_ENC_HB_ADDR);
+    if (!packet.valid) return ZERO;
+
+    return rawMT6701Value(packet.data[0], packet.data[1]);
+}
+</code></pre>
+<p>The decoder shifts the high byte left six bits and the low byte right two bits. Combining them produces a 14-bit angular count from 0 through 16383. <a href="src/SteerController.cpp#L112"><code>rawMT6701Value()</code></a></p>
+<pre><code class="language-cpp">return static_cast&lt;uint16_t&gt;(highByte) &lt;&lt; MAG_ENC_HB_SL | lowByte &gt;&gt; MAG_ENC_LB_SR;
+</code></pre>
+<p>For the driver's steering wheel, the same count is converted to degrees by multiplying by 360 and dividing by 16384. Front-wheel feedback uses the raw count, which the control loop maps from the calibrated endpoints to −1000 through +1000. <a href="src/SteerController.cpp#L116"><code>MT6701ByteToAngle()</code></a> · <a href="src/SteerController.cpp#L222">Front-wheel normalization</a></p>
+<pre><code class="language-cpp">int raw = rawMT6701Value(highByte, lowByte);
+float maxEncoderValue = (float)maxUnsignedInt(BITS_14);
+
+return raw * (DEGREES_CIRCLE / maxEncoderValue);
+</code></pre>
+<p>This can be uploaded using the Arduino IDE or modifying main.cpp temporarily for debug purposes. Ensure that the Serial Monitor is enabled when ran to view the output. The values should be changed in <code>SteeringConstants.h</code> relative to these steps:</p>
+<ol>
+<li>
+<p>With motor drive disabled, draft a temporary diagnostic using Arduino IDE/an alternative to print the raw encoder value after a successful read. Open the serial monitor at 115200 baud to read this value.</p>
+<p>e.g., MT6701 Magnetic Encoder</p>
+<pre><code>#include &lt;Wire.h&gt;
+
+constexpr uint8_t ENCODER_ADDRESS = 0x06;
+constexpr uint8_t ANGLE_HIGH_REGISTER = 0x03;
+constexpr uint8_t ANGLE_BYTE_COUNT = 2;
+
+bool readEncoderCount(uint16_t&amp; count) {
+    Wire.beginTransmission(ENCODER_ADDRESS);
+    Wire.write(ANGLE_HIGH_REGISTER);
+    if (Wire.endTransmission(false) != 0) {
+        return false;
+    }
+
+    if (Wire.requestFrom(ENCODER_ADDRESS, ANGLE_BYTE_COUNT) != ANGLE_BYTE_COUNT) {
+        return false;
+    }
+
+    const int highByte = Wire.read();
+    const int lowByte = Wire.read();
+    if (highByte &lt; 0 || lowByte &lt; 0) {
+        return false;
+    }
+
+    count = (static_cast&lt;uint16_t&gt;(highByte) &lt;&lt; 6) |
+            (static_cast&lt;uint16_t&gt;(lowByte) &gt;&gt; 2);
+    return true;
+}
+
+void setup() {
+    Serial.begin(115200);
+    Wire.begin();
+    Wire.setClock(100000);
+    Wire.setWireTimeout(25000, true);
+}
+
+void loop() {
+    uint16_t count = 0;
+    if (readEncoderCount(count)) {
+        Serial.println(count);
+    } else {
+        Serial.println(F("MT6701 read failed"));
+    }
+    delay(250);
+}
+</code></pre>
+</li>
+<li>
+<p>Determine the signal range of your reading sensor by manually finding its attachment point and moving it to the safe extremes (all the way left/all the way right). For the magnetic encoders attached to the cart currently, this should be 14-bit, or 0-16384.</p>
+</li>
+<li>
+<p>Find the mid-value for the reading sensor by adding its endpoint raw values and dividing by 2. Also record the value with the front wheels physically straight. The mid-value will be used for the midpoint to place the wheels when initialized <code>WHEEL_POS_MID</code>. The front wheel straight phyiscal location is used as <code>PWR_STEER_CENTER_DEG°</code> when converted to degrees (for RTSA, as 257.37), used as a deflection point in power steering.</p>
+<p><a href="include/SteeringConstants.h#L32">Midpoint Constant</a> |
+<a href="include/SteeringConstants.h#L33">Center Constant</a> |
+<a href="src/SteerController.cpp#L160">Center Subtraction</a></p>
+</li>
+</ol>
+<h2 id="value-filtering">Value Filtering</h2>
+<p>Some potentiometers can have unstable due to age, make, environmental, mounting or other factors that can cause jittery steering motor movements in response. For these cases, it's recommended to use a filtering method to reduce the noise caused by these instabilities.</p>
+<p>An example of a simple sample <strong>deadband/threshold filtering</strong> method, we can view <code>SteerController::calculatePID()</code>:</p>
+<pre><code class="language-c++">float SteerController::calculatePID(float target, float actual, float dt, float Kp, float Ki, float Kd) {
+    float error = target - actual;
+    if (abs(error) &lt; ERROR_THRES) error = 0;
+    ...
+}
+</code></pre>
+<p>This runs a sanity check to verify that the read encoder value is within a deadband range, preventing minute changes from affecting the PID response.</p>
+<p>Another filtering method can be to apply a <strong>weight system</strong> directly in PID (<code>SteerController::filterPid(float newPid, float oldPid)</code>):</p>
+<pre><code class="language-c++">float SteerController::filterPid(float newPid, float oldPid) {
+    return PID_FILTER_BETA * oldPId + PID_FILTER_ALPHA * newPid;
+}
+</code></pre>
+<p>With the constants <code>PID_FILTER_BETA</code> and <code>PID_FILTER_ALPHA</code>, this weights the new and old values differently to generate the "filtered" value.</p>
+<p>This process may not be necessary if changes in the potentiometer/PID calculations do not cause major changes, however may be useful in preventing unnecessary usage of the steering motor if the change is small.</p>
+<h2 id="pid-tuning">PID &amp; Tuning</h2>
+<p>PID, or a "Proportional-Integral-Derivative" controller, is a controller that adapts to changes in a value over a period of time as a feedback mechanism to re-orient to a desired value. PID follows the following formula:</p>
+<pre><code class="language-py">error = target - actual
+integral += error * dt # dt = time since last run
+derivative = (error - last_error) / dt
+PID = KP * error + KI * integral + KD * derivative
+</code></pre>
+<p>where KP, KI and KD are constants that determine how heavily each part of the equation affects the PID output.</p>
+<p>This algorithm is used in SteeringController to correct the desired steering wheel position relative to the position read by the potentiometer. </p>
+<h4 id="tuning-pid">Tuning PID</h4>
+<p><strong>NOTE:</strong> To properly test constant values, it is recommended to give an input to whatever controller is being used (e.g. RC) and release the input back to neutral, and monitor the behavior around the neutral zone. For RTSA2, this is done by testing in Remote mode.</p>
+<ol>
+<li>
+<p>Set all constants to 0 (<code>KP</code>, <code>KI</code>, <code>KD</code>). </p>
+</li>
+<li>
+<p>Slowly increase <code>KP</code> until an input causes a <strong>steady, continuous oscillating loop</strong>. This can be visualized on the Serial Plotter in Arduino IDE or reading values using the aforementioned setup program. High <code>KP</code> is okay to start at/use. </p>
+<p><em>It is recommended to start at a high <code>KP</code> and reduce it slowly or vice versa (starting at low KP and increasing it slowly).</em></p>
+</li>
+<li>
+<p>Reduce <code>KP</code> slightly (such that the <strong>oscillation is about half as prevalent</strong> to its previous value). Increase <code>KI</code> slowly from 0 (e.g. 0.1 at a time) until the system <strong>reaches the neutral point smoothly without destabilization</strong>.</p>
+</li>
+<li>
+<p>Increase derivative slowly to reduce overshooting/smoothing out rapid changes (e.g. moving from one direction extreme to neutral/the opposite direction).</p>
+</li>
+</ol>
+<p><a href="https://www.realpars.com/blog/pid-tuning">PID Tuning/Info Reference</a></p>
+<h3 id="loop-control-flow">Loop Control Flow</h3>
+<p>RTSA2's SteerController follows a similar Control Flow to its MainController, however independently controls its outputs based on the inputs it reads:</p>
+<ol>
+<li>
+<p>Use a variable to track the current time using Arduino's <code>millis()</code>. This will be used for <code>dt</code> in <code>PID control</code> as well as to track <code>Signal Timeout</code>.</p>
+</li>
+<li>
+<p>Read in the raw steering command from the <code>Main Controller</code> using a <a href="../ArduinoStructuresREADME.md#non-blocking-signal-reading">non-blocking</a> reading function. Verify that the signal is within an acceptable range (SERVO_LOW - SERVO_HIGH or 1100-1900 if using PWM). If not, return early after checking the steering signal timeout.</p>
+</li>
+<li>
+<p>If the time elapsed since the last valid signal has been received has exceeded the timeout, disable the steering motor and reset PID integral dependencies via <code>handleNoSignal()</code>.</p>
+</li>
+<li>
+<p>Calculate <code>dt</code> as the difference between the last time a valid signal was read (<code>lastTime</code>) and the variable used to track the current loop time. This will be used in PID calculations.</p>
+</li>
+<li>
+<p>Read in, filter and normalize the raw potentiometer reading. Filter and normalize the raw steering value if necessary. This is done to ensure that all values are in the same plane before attempting to synthesize them.</p>
+</li>
+<li>
+<p>With the normalized values, calculate PID to find the target (normalized) value to set the motor target to. Filter this value if necessary.</p>
+</li>
+<li>
+<p>Map the normalized value to the steering motor's value range. (e.g. <code>SteerController</code> maps normalized range 0-1000 to 0-255 read by steering motor). </p>
+</li>
+<li>
+<p>Send the remapped value to the steering motor. Some motors may have a separate pin for their direction. In this case, write to the direction pin based on the sign of the PID target value passed in.</p>
+</li>
+</ol>
+<p>Similar to <code>MainController</code>, base cases are handled at the beginning, but turning off/on the steering motor is purely based on the PWM input read from the Main Controller and the potentiometer reading. Therefore, <code>SteeringController</code> is a closed system. </p>
+<p><strong>Disabling the steering Arduino</strong> is as simple as sending an invalid signal to <code>SteeringController</code> (e.g. <code>SERVO_LOW</code>) as <a href="../MainController/src/ManualHandler.cpp">seen in ManualHandler</a> <code>updateMotors()</code> call.</p>
+<h2 id="power-steering">Power Steering</h2>
+<p>In Power mode, turning the driver's steering wheel changes the front-wheel target at a rate determined by how far the driver turns it from center. Holding a deflection continues to move the target until it reaches a limit. Returning the steering wheel to center holds the last target, so the front wheels can remain turned.</p>
+<h3 id="reading-steering-wheel-deflection">Reading steering-wheel deflection</h3>
+<p><code>powerSteer()</code> reads the driver's MT6701 over the software I²C bus and converts its two angle bytes to degrees. It subtracts the calibrated center angle and wraps the difference to the ±180° range. If the read fails, it keeps the last target. </p>
+<p><a href="src/SteerController.cpp#L152">Steering Wheel Encoder Read and Center Correction</a></p>
+<pre><code class="language-cpp">MT6701Packet packet = readI2CBus&lt;2&gt;(softwareWire, MAG_ENC_ADDR, MAG_ENC_HB_ADDR);
+if (!packet.valid) return currentSteerTarget;
+
+float absoluteAngle = MT6701ByteToAngle(
+    static_cast&lt;uint8_t&gt;(packet.data[0]),
+    static_cast&lt;uint8_t&gt;(packet.data[1])
+);
+float relativeAngle = absoluteAngle - PWR_STEER_CENTER_DEG;
+float wrappedRelativeAngle = wrapAngle(relativeAngle);
+</code></pre>
+<h3 id="front-wheel-target-updates">Front Wheel Target Updates</h3>
+<p>Deflection up to 0.8° gives a zero rate. Between 0.8° and 4.6°, the function maps the deflection magnitude to a value between 0 and 1 and blends a linear and cubic response. At 4.6° and beyond, the rate magnitude is capped at 1000 normalized units per second. The sign follows the direction of deflection.</p>
+<p>The controller multiplies the rate by elapsed time in seconds and adds it to the previous target. It clamps the result to −1000 through +1000. The same front-wheel PID loop then uses the sign-inverted target and actual front-wheel position to drive the motor. </p>
+<p><a href="src/SteerController.cpp#L163">Target Update</a> |
+<a href="src/SteerController.cpp#L218">Front-wheel PID</a></p>
+<pre><code class="language-cpp">float steerRate = calcSteerRate(wrappedRelativeAngle);
+
+return clamp(
+    currentSteerTarget + steerRate * dt,
+    NORMALIZED_NEG,
+    NORMALIZED_POS
+);
+</code></pre>
+<h3 id="power-steering-mode-condition">Power Steering Mode Condition</h3>
+<p>The controller starts in Power mode and waits at least 7 ms between cycle starts while in that mode. A valid MainController command in the inclusive range 1100–1900 selects Remote mode. A missing, failed, or out-of-range command selects Power on the next processed cycle. This includes the MainController's <code>SERVO_OFF</code> command (800), so the motor can still respond in Power mode. On a mode change, the controller resets PID state and initializes the Power target from the measured front-wheel position, using the configured midpoint if the reading is outside the calibrated range.</p>
+<p><a href="include/SteerController.h#L28">Startup Mode</a> |
+ <a href="src/SteerController.cpp#L182">Timing and Mode Selection</a> |
+ <a href="src/SteerController.cpp#L24">Reset</a></p></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="../js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = "..",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="../js/base.js"></script>
+        <script src="../search/main.js"></script>
+
+        <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="dialog" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="searchModalLabel">Search</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>From here you can search these documents. Enter your search terms below.</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" placeholder="Search..." id="mkdocs-search-query" title="Type search term here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No results found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div><div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>
