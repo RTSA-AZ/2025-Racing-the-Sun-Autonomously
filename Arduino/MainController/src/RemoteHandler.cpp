@@ -4,28 +4,22 @@
 #include "Servo.h"
 #include "HandlerConstants.h"
 
-RemoteHandler* RemoteHandler::instance = nullptr;
+// RemoteHandler* RemoteHandler::instance = nullptr;
 
 void RemoteHandler::init(long now) {
     lastMotorUpdate = now;
-    instance = this;
     
     //Maybe change to map/struct list and attach interrupts that way
-    attachInterrupt(digitalPinToInterrupt(THROTTLE_CMD_PIN), RemoteHandler::throttleISR, CHANGE);
-    attachInterrupt(digitalPinToInterrupt(STEERING_CMD_PIN), RemoteHandler::steerISR, CHANGE);
-}
-
-void RemoteHandler::activateEStop() {
-    emergencyStopped = true;
-    sendSafeOutputs();
+    // attachInterrupt(digitalPinToInterrupt(THROTTLE_CMD_PIN), RemoteHandler::throttleISR, CHANGE);
+    // attachInterrupt(digitalPinToInterrupt(STEERING_CMD_PIN), RemoteHandler::steerISR, CHANGE);
 }
 
 void RemoteHandler::reset() {
     //Signals
-    throttle = getThrottle();
+    throttle = hardware.getThrottle();
     throttleFiltered = SERVO_AWAIT;
 
-    steering = getSteering();
+    steering = hardware.getSteering();
     steeringFiltered = SERVO_AWAIT;
 
     signal = checkSignal(throttle, steering);
@@ -34,13 +28,6 @@ void RemoteHandler::reset() {
     //Driving Topic
     drive = SERVO_AWAIT;
     lastMotorUpdate = millis();
-}
-
-/** Sets the steering and driving motors off. */
-void RemoteHandler::sendSafeOutputs() {
-    hardware.sendSteer(SERVO_OFF);
-    hardware.sendDrive(SERVO_AWAIT);
-    hardware.setBrakeActuatorTarget(ENGAGE_BRAKE);
 }
 
 //SD/EStop: Determining Signal Strength
@@ -55,40 +42,12 @@ int RemoteHandler::filterSteering(int newSteering, int oldSteering) {
     return holdFilter(newSteering, oldSteering, RC_HOLD_THRES);
 }
 
-void RemoteHandler::steerISR() {
-    if (instance == nullptr) return;
+int RemoteHandler::convertToQuadratic(int steerValue) {
+    steerValue = mapToClamped(steerValue, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS);
+    int magnitude = (long)steerValue * (long)steerValue / 1000L;
+    int normalizedQuadratic = steerValue < 0 ? -magnitude : magnitude;
 
-    if (digitalRead(STEERING_CMD_PIN) == HIGH) {
-        instance->riseTimeSteering = micros();
-    } else {
-        instance->steerPulse = micros() - instance->riseTimeSteering;
-    }
-}
-
-void RemoteHandler::throttleISR() {
-    if (instance == nullptr) return;
-
-    if (digitalRead(THROTTLE_CMD_PIN) == HIGH) {
-        instance->riseTimeThrottle = micros();
-    } else {
-        instance->throttlePulse = micros() - instance->riseTimeThrottle;
-    }
-}
-
-int RemoteHandler::getSteering() {
-    noInterrupts();
-    int pulseWidth = steerPulse;
-    interrupts();
-
-    return pulseWidth;
-}
-
-int RemoteHandler::getThrottle() {
-    noInterrupts();
-    int pulseWidth = throttlePulse;
-    interrupts();
-
-    return pulseWidth;
+    return mapToClamped(normalizedQuadratic, NORMALIZED_NEG, NORMALIZED_POS, SERVO_LOW, SERVO_HIGH);
 }
 
 void RemoteHandler::onChange() {
@@ -98,17 +57,19 @@ void RemoteHandler::onChange() {
     reset();
     if (!emergencyStopped) hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
     updateMotors(steeringFiltered, SERVO_AWAIT, now);
-    hardware.setLightColor(LightColor::YELLOW);
 
     Serial.println("Remote Handler Outputs Updated.");
 }
 
 void RemoteHandler::handle() {
-    if (emergencyStopped) return sendSafeOutputs();
     unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
 
-    steering = getSteering(); 
-    throttle = getThrottle();
+    //Light Color
+    hardware.setLightColor(LightColor::YELLOW);
+    
+    int steering = hardware.getSteering(); 
+    int throttle = hardware.getThrottle();
 
     signal = checkSignal(throttle, steering);
     if (!signal) {
@@ -124,11 +85,17 @@ void RemoteHandler::handle() {
     //Steering Topic
     //@see SteerController
     steeringFiltered = filterSteering(steering, steeringFiltered);
-
+    int quadraticSteer = convertToQuadratic(steeringFiltered);
+    
     //Driving Topic
     throttleFiltered = holdFilter(throttle, throttleFiltered, RC_HOLD_THRES);
     drive = throttleFiltered;
 
-    updateMotors(steeringFiltered, drive, now);
+    hardware.setLCDText(
+        (String("RSteer: ") + String(steeringFiltered)).c_str(),
+        (String("Quad: ") + String(quadraticSteer)).c_str()
+    );
+    
+    updateMotors(quadraticSteer, drive, now);
 }
 
