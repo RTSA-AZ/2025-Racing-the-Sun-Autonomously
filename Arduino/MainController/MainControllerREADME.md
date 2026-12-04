@@ -223,5 +223,4 @@ This controller has three primary input options: **serial**, **analog voltage** 
 5. On the configuration tool, select `Apply Settings to Device` to ensure the motor controller has the new settings when disconnected.
 
 
-
 [^1]: Human Machine Interface, how a system interacts with human inputs

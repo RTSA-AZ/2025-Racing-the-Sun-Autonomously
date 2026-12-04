@@ -2,15 +2,48 @@
 
 This README will cover structures, concepts and design decisions used in Arduino applications across the RTSA-2 codebase. 
 
-## I2C Reading and Writing
+## Generics/Templates
 
-## Generics
+In Arduino C++, **templates** let you write a function or structure once and use it with different types. The compiler fills in the template parameters at compile time. Each type must support the operations used in the template.
 
-Generics are structures that are used to generalize variables and types within C++ and other languages. This makes it more convenient to make general functions that apply to multiple types, such as `number`s, `strings/bytes`, Arduino `Wire`s/`SoftwareWire`s, etc.
+### Function Template Example
 
-The declaration method can be seen as described below.
+The shared Arduino utilities use `swapVal` to exchange two values. In `template <typename T>`, `T` stands for a type. Both parameters are `T&`, so they refer to the original variables and must have the same type.
 
+```c++
+template <typename T>
+void swapVal(T& a, T& b) {
+    T temp = a;
+    a = b;
+    b = temp;
+}
 
+void setup() {
+    Serial.begin(9600);
+
+    int low = 10;
+    int high = 20;
+    swapVal(low, high); // The compiler deduces T as int.
+    Serial.println(low);  // 20
+    Serial.println(high); // 10
+
+    float left = 1.5f;
+    float right = 2.5f;
+    swapVal(left, right); // The compiler deduces T as float.
+    Serial.println(left, 1);  // 2.5
+    Serial.println(right, 1); // 1.5
+}
+
+void loop() {}
+```
+
+You can paste this example into a new Arduino sketch and open the Serial Monitor at 9600 baud. You could also write `swapVal<int>(low, high)` to specify the type explicitly. A call such as `swapVal(low, left)` fails to compile because the arguments give conflicting types for `T`.
+
+### Application to I2C
+
+In SteerController, `readI2CBus` uses `template <size_t N, typename Bus>`. The caller supplies the byte count `N` at compile time, and the compiler deduces `Bus` from the bus object passed by reference. The function can use either a hardware `TwoWire` object such as `Wire` or a `SoftwareWire` object because both provide the methods the function calls, including `requestFrom()` and `read()`. The same byte count also sets the size of the returned `I2CPacket<N>`.
+
+When several source files use a template, put its full definition in a header so the compiler can see it wherever it needs to generate code for a particular type or value. For example, `swapVal` is defined in `Arduino/shared_libs/include/ControllerUtils.h`.
 
 ## Blocking vs. Non-blocking Signals
 
