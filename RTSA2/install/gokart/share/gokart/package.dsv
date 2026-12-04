@@ -1,0 +1,6 @@
+source;share/gokart/hook/pythonpath.ps1
+source;share/gokart/hook/pythonpath.dsv
+source;share/gokart/hook/pythonpath.sh
+source;share/gokart/hook/ament_prefix_path.ps1
+source;share/gokart/hook/ament_prefix_path.dsv
+source;share/gokart/hook/ament_prefix_path.sh

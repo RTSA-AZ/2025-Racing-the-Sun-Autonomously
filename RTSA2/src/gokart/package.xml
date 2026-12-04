@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>gokart</name>
+  <version>5.0.0</version>
+  <description>Autonomous go-kart: camera, YOLO26s-sem road + obstacle steering, lidar avoidance</description>
+  <maintainer email="user@example.com">gokart</maintainer>
+  <license>AGPL-3.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
