@@ -1,23 +1,17 @@
 #include <Arduino.h>
+#include "ControllerUtils.h"
 #include "AutonomousHandler.h"
 #include "ManualHandler.h"
 #include "RemoteHandler.h"
 #include "HardwareManager.h"
 #include "HandlerConstants.h"
 
-enum ControlMode {
-  MODE_MANUAL,
-  MODE_REMOTE,
-  MODE_AUTONOMOUS
-};
-
 static constexpr uint8_t MODE_SELECT_PIN = 5; //same as Ch4 pin
-static constexpr uint8_t CLEAR_ESTOP_PIN = 4;
 
-static constexpr unsigned long RC_PULSE_TIMEOUT_US = 25000;
 static constexpr int MODE_REMOTE_LOW_US = 1300;
 static constexpr int MODE_REMOTE_HIGH_US = 1700;
 static constexpr int ESTOP_ACTIVE_US = 1100;
+static constexpr int MANUAL_ESTOP_ACTIVE_US = 5000;
 
 HardwareManager hardwareManager;
 ManualHandler manualHandler(hardwareManager);
@@ -39,9 +33,8 @@ ControlMode readRequestedMode() {
   return MODE_MANUAL;
 }
 
-int readEStopRequest() {
-  const unsigned long pulse = pulseIn(CLEAR_ESTOP_PIN, HIGH, RC_PULSE_TIMEOUT_US);
-  return pulse;
+unsigned long readRemoteEStopPulse() {
+  return pulseIn(ACTUATOR_CMD_PIN, HIGH, RC_PULSE_TIMEOUT_US);
 }
 
 Handler* handlerForMode(ControlMode mode) {
@@ -75,11 +68,10 @@ void setup() {
   Serial.begin(115200);
 
   pinMode(MODE_SELECT_PIN, INPUT);
-  pinMode(CLEAR_ESTOP_PIN, INPUT);
 
   //Each handler should call the base setup for pins and servos from hardwareManager.init().
   hardwareManager.init();
-  hardwareManager.sendSteer(SERVO_AWAIT);
+  hardwareManager.publishSteer(SERVO_AWAIT);
   hardwareManager.sendDrive(SERVO_AWAIT);
   hardwareManager.setBrakeActuatorTarget(DISENGAGE_BRAKE);
 
@@ -93,23 +85,31 @@ void setup() {
 }
 
 void loop() {
-  int estopPulse = readEStopRequest();
-  if(estopPulse > 0 && estopPulse < ESTOP_ACTIVE_US) {
-    clearAllEStops();
-  } else if (estopPulse >= ESTOP_ACTIVE_US) {
+  const unsigned long estopPulse = readRemoteEStopPulse();
+  const int manualEStopPulse = hardwareManager.readManualEStopPin();
+
+  if (estopPulse >= ESTOP_ACTIVE_US || manualEStopPulse >= MANUAL_ESTOP_ACTIVE_US) {
     activateAllEStops();
+  } else if (estopPulse < ESTOP_ACTIVE_US && manualEStopPulse == 0) {
+    clearAllEStops();
   }
 
-  //if (activeHandler != nullptr && activeHandler->emergencyStopped) return;
   // handlers should control estop requests in their respective files
-
   const ControlMode requestedMode = readRequestedMode();
-  if (requestedMode != activeMode) {
-    setActiveMode(requestedMode);
-  }
-  
+  if (requestedMode != activeMode) setActiveMode(requestedMode);
 
   if (activeHandler != nullptr) {
     activeHandler->handle();
+
+    const int throttle = hardwareManager.displayedDrive;
+    const int steering = hardwareManager.displayedSteer;
+    hardwareManager.sendDisplayText(
+      activeMode,
+      activeHandler->isEmergencyStopped(),
+      throttle,
+      mapToClamped(throttle, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS),
+      steering,
+      mapToClamped(steering, SERVO_LOW, SERVO_HIGH, NORMALIZED_NEG, NORMALIZED_POS)
+    );
   }
 }

@@ -2,9 +2,9 @@
 
 `Non-Impl` stands for files that have not been implemented directly/actively on the RTSA2 vehicle for the current design iteration. This is either due to lack of testing or phasing out of Arduino materials/implementations, that which were utilized by previous teams, not currently used, but are still present as a reference.
 
-## UI-Management
+## UI_Non_Impl
 
-This is a package of UI wrappers for [LVGL](https://lvgl.io/docs/open) designed for easier readability. `ScreenManager.cpp` describes similar implementation to RTSA-1's UI implementation. It has not been tested on monitor hardware. 
+This is a package using UI wrappers for [LVGL](https://lvgl.io/docs/open) designed for easier readability that can be found in the [Display Folder](../Display/UI-Management/LVGL-Wrappers/). `ScreenManager.cpp` describes similar implementation to RTSA-1's UI implementation, which has been phased out due to the RC Controller being used as mode selection in RTSA-2.
 
 ## RTSA_v1_integrated_REV_F
 

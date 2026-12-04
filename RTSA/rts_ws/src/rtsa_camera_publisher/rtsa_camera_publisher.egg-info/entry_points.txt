@@ -1,2 +1,0 @@
-[console_scripts]
-record_and_publish_node = rtsa_camera_publisher.record_and_publish_node:main

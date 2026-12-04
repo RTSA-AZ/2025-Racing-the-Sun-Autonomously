@@ -4,8 +4,11 @@
 #include "HandlerConstants.h"
 
 void ManualHandler::reset() {
+    //Signals
     pedal = findPedal();
     drive = SERVO_AWAIT;
+
+    //Motor
     lastMotorUpdate = millis();
 }
 
@@ -21,24 +24,24 @@ void ManualHandler::onChange() {
     reset();
     updateMotors(SERVO_OFF, drive, millis());
     hardware.setBrakeActuatorTarget(DISENGAGE_BRAKE);
-    
-    uint8_t disabledPins[3] = {GREEN_LIGHT_PIN, RED_LIGHT_PIN, HORN_PIN};
-    for (uint8_t pin : disabledPins) {
-        digitalWrite(pin, LOW);
-    }
 
     Serial.println("Manual Handler Outputs Updated.");
 }
 
 
 void ManualHandler::handle() {
-    if (emergencyStopped) return;
-
     unsigned long now = millis();
+    if (emergencyStopped) return onEmergencyStop(now);
+    //Light Color
+    hardware.setLightColor(LightColor::OFF);
 
     pedal = findPedal();
     drive = mapToClamped(pedal, PEDAL_LOW_RANGE, PEDAL_HIGH_RANGE, SERVO_AWAIT, SERVO_HIGH);
-
+   
+    hardware.setLCDText(
+        (String("Drive: ") + String(drive)).c_str(),
+        (String("Turn: ") + String(SERVO_OFF)).c_str()
+    );
     //Send low signal to steering motor when in manual mode to prevent steering motor from trying to turn
     updateMotors(SERVO_OFF, drive, now);  
 }

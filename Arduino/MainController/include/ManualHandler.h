@@ -3,9 +3,6 @@
 class ManualHandler : public Handler
 {
 private:
-    static constexpr int PEDAL_LOW_RANGE = 170,
-                        PEDAL_HIGH_RANGE = 640;
-
     int pedal = 0;
 
     /** 
